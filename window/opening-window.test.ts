@@ -1,10 +1,10 @@
 // "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
 //
-// An opening of a window, through the window's own open path: a press that fails
-// before its morph begins is no part of the next press.
+// 「[Opus 5.5] An opening of a window, through the window's own open path: a press that fails」
+// 「[Opus 5.5] before its morph begins is no part of the next press.」
 //
-// Personas:
-// - Spike: a body that throws as it is first asked for, and a second press that opens
+// 「[Opus 5.5] Personas:」
+// 「[Opus 5.5] - Spike: a body that throws as it is first asked for, and a second press that opens」
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { morphDotToWindow, morphWindowToDot } from './window';
@@ -15,7 +15,7 @@ import type { Element } from '../element';
 import { playAnimations, type Played } from '../test-animations';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-// A morph finishes on the next turn (test-animations.ts); this is well past it.
+// 「[Opus 5.5] A morph finishes on the next turn (test-animations.ts); this is well past it.」
 const SETTLED = 15;
 
 /** Until it holds: a morph finishes on a later turn, and the first test of a file runs slower than the rest. */
@@ -77,7 +77,7 @@ describe('Spike: a body that throws as it is first asked for', () => {
         expect(opened[0]!.tookMs).toBe(0);
     });
 
-    // The element axiom, checked as the morph is prepared: a host's check that throws stops the press there.
+    // 「[Opus 5.5] The element axiom, checked as the morph is prepared: a host's check that throws stops the press there.」
     const failsOnce = () => {
         let checked = 0;
         return () => { checked++; if (checked === 1) throw new Error('two elements with one id'); };
@@ -127,7 +127,7 @@ describe('Spike: a body that throws as it is first asked for', () => {
         morphDotToPanel(element, item, () => {}, () => {}, () => {});
         await until(() => element.textContent?.includes('the node was not there') ?? false);
 
-        // Whatever draws in it after is no opening of a body that threw.
+        // 「[Opus 5.5] Whatever draws in it after is no opening of a body that threw.」
         openingDrew(element);
         await wait(SETTLED);
         expect(opened).toHaveLength(0);
@@ -149,7 +149,7 @@ describe('Spike: a body that throws as it is first asked for', () => {
         morphDotToWindow(element, item, () => {}, () => {}, () => {});
         await until(() => element.dataset.form === 'window' && !element.classList.contains('morphing'));
 
-        // The person minimizes it before the transcript has come.
+        // 「[Opus 5.5] The person minimizes it before the transcript has come.」
         morphWindowToDot(element, item, () => {}, (el) => { document.querySelector('.tray-dots')!.appendChild(el); });
         await wait(SETTLED);
         arrived!();
