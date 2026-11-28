@@ -19,7 +19,7 @@ export function renderLateSpecimen(): void {
         renderContent: () => {
             const body = document.createElement('div');
             body.textContent = 'Reading the list…';
-            // What it was opened for is the list, not the line that says it is coming: it is open once the list is.
+            // 「[Opus 5.5] What it was opened for is the list, not the line that says it is coming: it is open once the list is.」
             const arrived = waitingOn(body, 'the list');
             setTimeout(() => {
                 body.replaceChildren();
