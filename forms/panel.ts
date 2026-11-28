@@ -35,7 +35,7 @@ import {
 } from '../dataset';
 import { prepareMorphTo, calculateTrayTarget, resetElement } from './morphology';
 import { SAY_HELD } from '../content/say';
-import { beganOpening, openingAbandoned } from '../content/opening';
+import { beganOpening, openingAbandoned, openingLeft } from '../content/opening';
 import { beginMorphToBox, beginMorphToDot } from '../morph-transaction';
 import {
     getOpenDuration,
@@ -439,8 +439,9 @@ export function morphDotToPanel(
                     escapeHandlers.delete(element);
                 }
                 cleanupResize(element);
-                // A closed element is not an element that failed to draw.
+                // A closed element is not an element that failed to draw, nor one that opened.
                 disarmContentWatch(element);
+                openingLeft(element);
                 onRemove(item.id);
                 element.remove();
                 try { item.onClose!(); } catch (error) {

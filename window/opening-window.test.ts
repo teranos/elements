@@ -7,10 +7,10 @@
 // - Spike: a body that throws as it is first asked for, and a second press that opens
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
-import { morphDotToWindow } from './window';
+import { morphDotToWindow, morphWindowToDot } from './window';
 import { morphDotToPanel } from '../forms/panel';
 import { configureElements } from '../config';
-import { clockOpeningsBy, openingDrew, type Opening } from '../content/opening';
+import { clockOpeningsBy, openingDrew, waitingOn, type Opening } from '../content/opening';
 import type { Element } from '../element';
 import { playAnimations, type Played } from '../test-animations';
 
@@ -130,6 +130,31 @@ describe('Spike: a body that throws as it is first asked for', () => {
         // Whatever draws in it after is no opening of a body that threw.
         openingDrew(element);
         await wait(SETTLED);
+        expect(opened).toHaveLength(0);
+    });
+
+    test('a window minimized while it still waits on something was not opened: no record, whenever that arrives', async () => {
+        let arrived: (() => void) | null = null;
+        const item: Element = {
+            id: 'flaky',
+            title: 'Flaky',
+            opensAs: 'window',
+            renderContent: () => {
+                const body = document.createElement('div');
+                body.textContent = 'Asking the node who answers…';
+                arrived = waitingOn(body, 'transcript');
+                return body;
+            },
+        };
+        morphDotToWindow(element, item, () => {}, () => {}, () => {});
+        await until(() => element.dataset.form === 'window' && !element.classList.contains('morphing'));
+
+        // The person minimizes it before the transcript has come.
+        morphWindowToDot(element, item, () => {}, (el) => { document.querySelector('.tray-dots')!.appendChild(el); });
+        await wait(SETTLED);
+        arrived!();
+        await wait(SETTLED);
+
         expect(opened).toHaveLength(0);
     });
 });

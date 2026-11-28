@@ -165,6 +165,17 @@ export function openingAbandoned(element: HTMLElement): void {
     timelines.delete(element);
 }
 
+/**
+ * The person left it before it opened: minimized to the tray, or closed. It was
+ * not opened, whatever arrives after. A window handing its body to the panel it
+ * becomes is not left: that opening goes on.
+ */
+export function openingLeft(element: HTMLElement): void {
+    const timeline = timelines.get(element);
+    if (!timeline || timeline.done || timeline.handingOff) return;
+    openingAbandoned(element);
+}
+
 /** The morph committed: the element is in its form, its body mounted. */
 export function openingCommitted(element: HTMLElement): void {
     const timeline = timelines.get(element);

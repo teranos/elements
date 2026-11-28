@@ -31,7 +31,7 @@ import { prepareMorphTo, calculateTrayTarget, resetElement } from '../forms/morp
 import { settleWindow } from './settle';
 import { backFromKeyboard } from './keyboard';
 import { beginMorphToBox, beginMorphToDot } from '../morph-transaction';
-import { beganOpening, openingAbandoned, openingContinues } from '../content/opening';
+import { beganOpening, openingAbandoned, openingContinues, openingLeft } from '../content/opening';
 import {
     getOpenDuration,
     getRestDuration,
@@ -209,8 +209,9 @@ export function morphDotToWindow(
             onClose: item.onClose ? () => {
                 teardownWindowDrag(element);
                 teardownWindowResize(element);
-                // A closed element is not an element that failed to draw.
+                // A closed element is not an element that failed to draw, nor one that opened.
                 disarmContentWatch(element);
+                openingLeft(element);
                 onRemove(item.id);
                 element.remove();
                 try {
