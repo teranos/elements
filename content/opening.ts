@@ -144,9 +144,9 @@ export function beganOpening(element: HTMLElement, subject: OpeningSubject, limi
 }
 
 /**
- * An element already open becomes another form (a window that holds more than a
- * window may becomes a panel): no press, so no new opening. One still opening
- * keeps the press it began with.
+ * 「[Opus 5.5] An element already open becomes another form (a window that holds more than a」
+ * 「[Opus 5.5] window may becomes a panel): no press, so no new opening. One still opening」
+ * 「[Opus 5.5] keeps the press it began with.」
  */
 export function openingContinues(element: HTMLElement): void {
     const timeline = timelines.get(element);
@@ -166,9 +166,9 @@ export function openingAbandoned(element: HTMLElement): void {
 }
 
 /**
- * The person left it before it opened: minimized to the tray, or closed. It was
- * not opened, whatever arrives after. A window handing its body to the panel it
- * becomes is not left: that opening goes on.
+ * 「[Opus 5.5] The person left it before it opened: minimized to the tray, or closed. It was」
+ * 「[Opus 5.5] not opened, whatever arrives after. A window handing its body to the panel it」
+ * 「[Opus 5.5] becomes is not left: that opening goes on.」
  */
 export function openingLeft(element: HTMLElement): void {
     const timeline = timelines.get(element);
@@ -180,7 +180,7 @@ export function openingLeft(element: HTMLElement): void {
 export function openingCommitted(element: HTMLElement): void {
     const timeline = timelines.get(element);
     if (!timeline) return;
-    // The next form has the body that was handed to it.
+    // 「[Opus 5.5] The next form has the body that was handed to it.」
     if (timeline.handingOff) {
         timeline.handingOff = false;
         if (timeline.handed) timeline.handed.to = now();
@@ -189,7 +189,7 @@ export function openingCommitted(element: HTMLElement): void {
     }
     if (timeline.committed !== null) return;
     timeline.committed = now();
-    // A body may have said it shows something before the morph committed (a button's, carried).
+    // 「[Opus 5.5] A body may have said it shows something before the morph committed (a button's, carried).」
     if (timeline.drew !== null) check(element);
 }
 
@@ -246,7 +246,7 @@ function check(element: HTMLElement): void {
         const mine = Array.from(waits).filter(wait => element.contains(wait.node));
         for (const wait of mine) wait.in = element;
         if (mine.some(wait => wait.to === null)) {
-            // A wait's node may leave the element without arriving: the host drew something else.
+            // 「[Opus 5.5] A wait's node may leave the element without arriving: the host drew something else.」
             watchForLeaving(element, timeline);
             return;
         }
@@ -276,7 +276,7 @@ function forget(): void {
         if (at - (wait.to ?? wait.from) <= FORGOTTEN_MS) continue;
         const element = owner(wait.node) ?? wait.in;
         const timeline = element ? timelines.get(element) : undefined;
-        // An element taken out of the page will not finish opening.
+        // 「[Opus 5.5] An element taken out of the page will not finish opening.」
         if (timeline && !timeline.done && element!.isConnected) continue;
         waits.delete(wait);
     }
@@ -286,10 +286,10 @@ function stepsOf(timeline: Timeline, mine: Wait[]): OpeningStep[] {
     const from = timeline.began;
     const steps: OpeningStep[] = [
         { what: 'morph', fromMs: 0, toMs: round(timeline.committed! - from) },
-        // A body that showed before the morph committed (a button's, carried) showed by the commit.
+        // 「[Opus 5.5] A body that showed before the morph committed (a button's, carried) showed by the commit.」
         { what: 'body', fromMs: round(timeline.committed! - from), toMs: round(Math.max(timeline.drew!, timeline.committed!) - from) },
     ];
-    // The panel an open window became: open once the panel has the body.
+    // 「[Opus 5.5] The panel an open window became: open once the panel has the body.」
     if (timeline.handed?.to != null) {
         steps.push({ what: 'panel', fromMs: round(timeline.handed.from - from), toMs: round(timeline.handed.to - from) });
     }
@@ -330,7 +330,7 @@ function stillOpening(element: HTMLElement, timeline: Timeline): void {
     const limitMs = timeline.limitMs;
     if (timelines.get(element) !== timeline) return;
     const from = timeline.began;
-    // While its body is in the stash on its way to the panel, its waits are the ones it counted before.
+    // 「[Opus 5.5] While its body is in the stash on its way to the panel, its waits are the ones it counted before.」
     const pending = Array.from(waits).filter(wait => wait.to === null
         && (element.contains(wait.node) || (timeline.handingOff && wait.in === element)));
     const steps: Array<{ what: string; fromMs: number; toMs?: number }> = [];
