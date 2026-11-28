@@ -1,28 +1,28 @@
 /**
- * How long an element took to open, said by the element.
+ * 「[Opus 5.5] How long an element took to open, said by the element.」
  *
  * "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
  * "App knows about battery usage and reports it. Live"
  *
- * A chat on a phone opened onto 16 seconds of waiting, and nothing the system
- * keeps said so: the content watch (watch.ts) counts "Asking the node who
- * answers…" as a body that drew, and it did. What the person opened it for
- * had not arrived. Only the element knows what that is, so the element names
- * what it waits on (`waitingOn`), and the opening is not over until each of
- * those has arrived.
+ * 「[Opus 5.5] A chat on a phone opened onto 16 seconds of waiting, and nothing the system」
+ * 「[Opus 5.5] keeps said so: the content watch (watch.ts) counts "Asking the node who」
+ * 「[Opus 5.5] answers…" as a body that drew, and it did. What the person opened it for」
+ * 「[Opus 5.5] had not arrived. Only the element knows what that is, so the element names」
+ * 「[Opus 5.5] what it waits on (`waitingOn`), and the opening is not over until each of」
+ * 「[Opus 5.5] those has arrived.」
  *
- * An opening runs from the press (a window or panel beginning its morph from a
- * dot) to the body showing what it was opened for: the morph committed, the
- * body drew, and nothing named is still awaited. It is then one record, said
- * to the host (`configureElements({ onOpened })`), to the log (warn when over
- * OPENING_LIMIT_MS), and on the element (`data-opened`, in ms).
+ * 「[Opus 5.5] An opening runs from the press (a window or panel beginning its morph from a」
+ * 「[Opus 5.5] dot) to the body showing what it was opened for: the morph committed, the」
+ * 「[Opus 5.5] body drew, and nothing named is still awaited. It is then one record, said」
+ * 「[Opus 5.5] to the host (`configureElements({ onOpened })`), to the log (warn when over」
+ * 「[Opus 5.5] OPENING_LIMIT_MS), and on the element (`data-opened`, in ms).」
  *
- * An opening still going when the limit passes is said then, with what it is
- * still waiting on: a wait that never ends is the worst of them, and would
- * otherwise never be said at all.
+ * 「[Opus 5.5] An opening still going when the limit passes is said then, with what it is」
+ * 「[Opus 5.5] still waiting on: a wait that never ends is the worst of them, and would」
+ * 「[Opus 5.5] otherwise never be said at all.」
  *
- * Scope, as watch.ts's: a window or panel opened from a tray dot. A workspace
- * and an element lifted off the canvas are not timed.
+ * 「[Opus 5.5] Scope, as watch.ts's: a window or panel opened from a tray dot. A workspace」
+ * 「[Opus 5.5] and an element lifted off the canvas are not timed.」
  */
 
 import { getLogger, getLogSegment, getOnOpened } from '../config';
@@ -84,8 +84,8 @@ const now = (): number => performance.now();
 const round = (ms: number): number => Math.round(ms);
 
 /**
- * A press began opening this element. A window that turns out to be a panel
- * begins once: the opening is from the first press.
+ * 「[Opus 5.5] A press began opening this element. A window that turns out to be a panel」
+ * 「[Opus 5.5] begins once: the opening is from the first press.」
  */
 export function beganOpening(element: HTMLElement, subject: OpeningSubject, limitMs: number = OPENING_LIMIT_MS): void {
     const going = timelines.get(element);
@@ -122,16 +122,16 @@ export function openingDrew(element: HTMLElement): void {
 }
 
 /**
- * Say that what this node is in waits on something: the element is not open
- * until it arrives. Call what is returned when it has, or has failed: either
- * way it is no longer awaited. The node may be one not yet in its element.
+ * 「[Opus 5.5] Say that what this node is in waits on something: the element is not open」
+ * 「[Opus 5.5] until it arrives. Call what is returned when it has, or has failed: either」
+ * 「[Opus 5.5] way it is no longer awaited. The node may be one not yet in its element.」
  */
 export function waitingOn(node: Node, what: string): () => void {
     if (typeof what !== 'string' || what.trim() === '') {
         throw new TypeError('a wait is named by what it waits on, and this one says nothing');
     }
     const wait: Wait = { node, what: what.trim(), from: now(), to: null };
-    // In an element whose opening was said, or that is not opening: no opening waits on it.
+    // 「[Opus 5.5] In an element whose opening was said, or that is not opening: no opening waits on it.」
     const element = owner(node);
     const timeline = element ? timelines.get(element) : undefined;
     if (!element || (timeline && !timeline.done)) waits.add(wait);
