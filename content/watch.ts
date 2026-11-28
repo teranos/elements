@@ -172,7 +172,7 @@ export function declareContent(node: Node, state: ContentState): void {
     if (!element) return;
     if (isSettled(state)) disarmContentWatch(element);
     setContentState(element, state);
-    // The element's own word that its body shows something, or that there is nothing to show.
+    // 「[Opus 5.5] The element's own word that its body shows something, or that there is nothing to show.」
     if (state === 'present' || state === 'empty') openingDrew(element);
 }
 
