@@ -11,8 +11,12 @@ const touching = (): boolean => !!test.info().project.use.hasTouch;
 
 /** Presses the element open, and answers with the record it said of that opening. */
 async function opened(page: Page, selector: string): Promise<Opening> {
-    const said = page.waitForEvent('console', { predicate: (message) => message.text().startsWith('[Opened] {') });
     const element = page.locator(selector);
+    const id = await element.getAttribute('data-element-id');
+    // This element's record: others the page opens on their own may say theirs meanwhile.
+    const said = page.waitForEvent('console', {
+        predicate: (message) => message.text().startsWith('[Opened] {') && (JSON.parse(message.text().slice('[Opened] '.length)) as Opening).id === id,
+    });
     if (touching()) await element.tap();
     else await element.click();
     return JSON.parse((await said).text().slice('[Opened] '.length)) as Opening;
