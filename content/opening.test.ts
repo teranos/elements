@@ -14,12 +14,12 @@
  * 「[Opus 5.5] - Jenny: Complex scenarios — waits one after another, a wait that never ends, a body replaced」
  */
 
-import { describe, test, expect, beforeEach } from 'bun:test';
+import { describe, test, expect, beforeEach, jest } from 'bun:test';
 import { configureElements } from '../config';
 import { OPENING_LIMIT_MS } from '../element';
 import {
     beganOpening, openingCommitted, openingDrew, openingAbandoned, openingContinues, waitingOn,
-    clockOpeningsBy, heldWaits, type Opening,
+    clockOpeningsBy, holds, type Opening,
 } from './opening';
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -430,18 +430,39 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         expect(opened.map(o => o.id)).toEqual(['chat:other', 'chat:agent']);
     });
 
-    test('a wait no opening will count is let go a minute after it was last heard of, without another opening', async () => {
-        // Whatever earlier openings left is a minute old and let go first.
-        pass(60001);
-        waitingOn(document.createElement('div'), 'settling');
-        const before = heldWaits();
-        // Named for a body that never reaches an element.
-        waitingOn(document.createElement('div'), 'harnesses');
-        expect(heldWaits()).toBe(before + 1);
-        pass(60001);
-        waitingOn(document.createElement('div'), 'transcript');
+    test('a wait no opening will count is let go a minute after it was last heard of, with nothing else happening', () => {
+        jest.useFakeTimers();
+        try {
+            // Named for a body that never reaches an element.
+            const body = document.createElement('div');
+            waitingOn(body, 'harnesses');
+            expect(holds(body)).toBe(true);
 
-        // 'settling' and 'harnesses', a minute old, are let go; 'transcript', just named, is held.
-        expect(heldWaits()).toBe(before + 1 - 2 + 1);
+            // Nothing else is named, and nothing else opens: only the time passes.
+            pass(60001);
+            jest.advanceTimersByTime(60001);
+
+            expect(holds(body)).toBe(false);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('a wait an opening in the page still holds is not let go when the minute passes', async () => {
+        jest.useFakeTimers();
+        try {
+            const { element, body } = anElement();
+            beganOpening(element, NODE_AGENT);
+            waitingOn(body, 'transcript');
+            element.appendChild(body);
+            openingCommitted(element);
+
+            pass(60001);
+            jest.advanceTimersByTime(60001);
+
+            expect(holds(body)).toBe(true);
+        } finally {
+            jest.useRealTimers();
+        }
     });
 });

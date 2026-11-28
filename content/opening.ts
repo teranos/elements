@@ -93,9 +93,21 @@ export function clockOpeningsBy(clock: () => number): void {
     now = clock;
 }
 
-/** How many waits are held. For tests. */
-export function heldWaits(): number {
-    return waits.size;
+/** Whether a wait named for this node is held. For tests. */
+export function holds(node: Node): boolean {
+    return Array.from(waits).some(wait => wait.node === node);
+}
+
+/** The sweep that lets go of what no opening will count, a minute after the last wait was named. */
+let sweep: ReturnType<typeof setTimeout> | null = null;
+
+function sweepLater(): void {
+    if (sweep !== null) clearTimeout(sweep);
+    sweep = setTimeout(() => {
+        sweep = null;
+        forget();
+        if (waits.size > 0) sweepLater();
+    }, FORGOTTEN_MS + 1);
 }
 const round = (ms: number): number => Math.round(ms);
 
@@ -185,7 +197,10 @@ export function waitingOn(node: Node, what: string): () => void {
     // 「[Opus 5.5] In an element whose opening was said, or that is not opening: no opening waits on it.」
     const element = owner(node);
     const timeline = element ? timelines.get(element) : undefined;
-    if (!element || (timeline && !timeline.done)) waits.add(wait);
+    if (!element || (timeline && !timeline.done)) {
+        waits.add(wait);
+        sweepLater();
+    }
     return () => {
         if (wait.to !== null) return;
         wait.to = now();
