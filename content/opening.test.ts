@@ -273,6 +273,24 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         expect(line.message).toContain('who answers');
     });
 
+    test('a limit that passes while the body is handed to the panel still says what the opening waits on', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT, 20);
+        waitingOn(body, 'transcript');
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        await settled();
+        // The window becomes a panel, and the limit passes with its body in the stash.
+        openingContinues(element);
+        const stash = document.createElement('div');
+        stash.appendChild(body);
+        await sleep(40);
+
+        const line = lines.find(l => l.message.startsWith('[Opening] chat:agent'))!;
+        expect(line.message).toContain('transcript');
+    });
+
     test('a wait whose body was taken out holds nothing', async () => {
         const { element, body } = anElement();
         beganOpening(element, NODE_AGENT);

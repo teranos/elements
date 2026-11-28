@@ -319,7 +319,9 @@ function stillOpening(element: HTMLElement, timeline: Timeline): void {
     const limitMs = timeline.limitMs;
     if (timelines.get(element) !== timeline) return;
     const from = timeline.began;
-    const pending = Array.from(waits).filter(wait => wait.to === null && element.contains(wait.node));
+    // While its body is in the stash on its way to the panel, its waits are the ones it counted before.
+    const pending = Array.from(waits).filter(wait => wait.to === null
+        && (element.contains(wait.node) || (timeline.handingOff && wait.in === element)));
     const steps: Array<{ what: string; fromMs: number; toMs?: number }> = [];
     steps.push({ what: 'morph', fromMs: 0, ...(timeline.committed !== null ? { toMs: round(timeline.committed - from) } : {}) });
     for (const wait of pending) steps.push({ what: wait.what, fromMs: round(wait.from - from) });
