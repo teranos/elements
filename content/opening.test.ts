@@ -1,17 +1,17 @@
 /**
- * How long an element took to open, said by the element.
+ * 「[Opus 5.5] How long an element took to open, said by the element.」
  *
  * "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
  *
- * A chat on a phone opened onto 6 seconds of an empty window, then 10 more of
+ * 「[Opus 5.5] A chat on a phone opened onto 6 seconds of an empty window, then 10 more of」
  * "Asking the node who answers…", then the transcript: 16 seconds, and no
- * test, log, trace or metric anywhere said so. Three screenshots were the only
- * record. These are the assertions that would have said it instead.
+ * 「[Opus 5.5] test, log, trace or metric anywhere said so. Three screenshots were the only」
+ * 「[Opus 5.5] record. These are the assertions that would have said it instead.」
  *
- * Personas:
- * - Tim: Happy path — an opening is one record: when it began, each step, how long it took
- * - Spike: Edge cases — a wait never named, a wait that ends before the body is mounted, past the limit
- * - Jenny: Complex scenarios — waits one after another, a wait that never ends, a body replaced
+ * 「[Opus 5.5] Personas:」
+ * 「[Opus 5.5] - Tim: Happy path — an opening is one record: when it began, each step, how long it took」
+ * 「[Opus 5.5] - Spike: Edge cases — a wait never named, a wait that ends before the body is mounted, past the limit」
+ * 「[Opus 5.5] - Jenny: Complex scenarios — waits one after another, a wait that never ends, a body replaced」
  */
 
 import { describe, test, expect, beforeEach } from 'bun:test';
@@ -66,7 +66,7 @@ describe('Tim: an opening is one record', () => {
         expect(one!.steps.map(s => s.what)).toEqual(['morph', 'body']);
         expect(one!.steps[0]!.fromMs).toBe(0);
         expect(one!.steps[0]!.toMs).toBeGreaterThanOrEqual(20);
-        // A wall clock, for the record to be found by.
+        // 「[Opus 5.5] A wall clock, for the record to be found by.」
         expect(Number.isNaN(Date.parse(one!.at))).toBe(false);
     });
 
@@ -79,7 +79,7 @@ describe('Tim: an opening is one record', () => {
         body.textContent = 'Asking the node who answers…';
         openingDrew(element);
         await settled();
-        // Drawn, but not what it was opened for: no record yet.
+        // 「[Opus 5.5] Drawn, but not what it was opened for: no record yet.」
         expect(opened).toHaveLength(0);
 
         await sleep(30);
@@ -126,7 +126,7 @@ describe('Spike: what an opening does not wait for, and past the limit', () => {
     test('a wait that arrives before the body is mounted is still a step of its opening', async () => {
         const { element, body } = anElement();
         beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
-        // Asked while the body is being measured, off the element, and answered during the morph.
+        // 「[Opus 5.5] Asked while the body is being measured, off the element, and answered during the morph.」
         waitingOn(body, 'harnesses')();
         await sleep(10);
         element.appendChild(body);
@@ -170,7 +170,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         openingCommitted(element);
         openingDrew(element);
         await sleep(10);
-        // As a .then does: the next is asked in the same task the last arrived in.
+        // 「[Opus 5.5] As a .then does: the next is asked in the same task the last arrived in.」
         harnesses();
         const who = waitingOn(body, 'who answers');
         await sleep(10);
@@ -221,7 +221,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         openingCommitted(element);
         openingDrew(element);
         await settled();
-        // As the chat reads its session again while a turn goes on.
+        // 「[Opus 5.5] As the chat reads its session again while a turn goes on.」
         const again = waitingOn(body, 'transcript');
         again();
         await settled();
