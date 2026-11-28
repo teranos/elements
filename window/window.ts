@@ -31,7 +31,7 @@ import { prepareMorphTo, calculateTrayTarget, resetElement } from '../forms/morp
 import { settleWindow } from './settle';
 import { backFromKeyboard } from './keyboard';
 import { beginMorphToBox, beginMorphToDot } from '../morph-transaction';
-import { beganOpening } from '../content/opening';
+import { beganOpening, openingAbandoned, openingContinues } from '../content/opening';
 import {
     getOpenDuration,
     getRestDuration,
@@ -223,6 +223,8 @@ export function morphDotToWindow(
         log.warn(seg, `[Window] Animation failed for ${item.id}: ${error instanceof Error ? error.message : String(error)}`);
         // Element stays in element state with the classes it had, can retry
         morph.rollbackClass();
+        // The next press is an opening of its own (content/opening.ts).
+        openingAbandoned(element);
     });
 }
 
@@ -247,6 +249,8 @@ function becomePanelOutOfRoom(
         watch.disconnect();
         getLogger().debug(getLogSegment(), `[Window] ${item.id} holds more than a window may: a panel`);
         leaveWindow(element);
+        // No press: the opening it is in, if it is still in one, goes on (content/opening.ts).
+        openingContinues(element);
         morphDotToPanel(element, item, verifyElement, onRemove, onMinimize);
     };
     // What it holds changing, once a frame however much changed.

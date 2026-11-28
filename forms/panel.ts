@@ -35,7 +35,7 @@ import {
 } from '../dataset';
 import { prepareMorphTo, calculateTrayTarget, resetElement } from './morphology';
 import { SAY_HELD } from '../content/say';
-import { beganOpening } from '../content/opening';
+import { beganOpening, openingAbandoned } from '../content/opening';
 import { beginMorphToBox, beginMorphToDot } from '../morph-transaction';
 import {
     getOpenDuration,
@@ -467,6 +467,8 @@ export function morphDotToPanel(
         keepClearOfKeyboard(element);
     }).catch(error => {
         log.warn(seg, `[Panel] Animation failed for ${item.id}: ${error instanceof Error ? error.message : String(error)}`);
+        // The next press is an opening of its own (content/opening.ts).
+        openingAbandoned(element);
         const handler = escapeHandlers.get(element);
         if (handler) {
             document.removeEventListener('keydown', handler);

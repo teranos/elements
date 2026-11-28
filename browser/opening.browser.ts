@@ -47,6 +47,12 @@ test('Jenny: what the element waits on is a step, and the opening lasts until it
 
 test('Spike: an element opened again is said again, an opening of its own', async ({ page }) => {
     const first = await opened(page, YTTRIUM);
+    // Settled first: on a phone its list has it become a panel after it opened, and a minimize
+    // during that morph loses its body (its own issue; this test is of a second opening).
+    const settled = () => page.locator(YTTRIUM).evaluate((el) => !el.classList.contains('morphing') && (el as HTMLElement).dataset.form !== 'dot');
+    await expect.poll(settled).toBe(true);
+    await page.waitForTimeout(600);
+    await expect.poll(settled).toBe(true);
     // 「[Opus 5.5] Back to the tray, and opened again.」
     await page.locator(YTTRIUM).getByRole('button', { name: 'Minimize' }).evaluate((press) => (press as HTMLElement).click());
     await expect.poll(() => page.locator(YTTRIUM).evaluate((el) => (el as HTMLElement).dataset.form)).toBe('dot');

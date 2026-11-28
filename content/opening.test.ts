@@ -17,11 +17,18 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { configureElements } from '../config';
 import { OPENING_LIMIT_MS } from '../element';
-import { beganOpening, openingCommitted, openingDrew, waitingOn, type Opening } from './opening';
+import {
+    beganOpening, openingCommitted, openingDrew, openingAbandoned, openingContinues, waitingOn,
+    clockOpeningsBy, heldWaits, type Opening,
+} from './opening';
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 /** After every check the package has queued (a check runs once what is said in one task has been said). */
 const settled = () => sleep(5);
+
+/** The clock the openings read: time passes when a test says it does, by exactly as much. */
+let clock = 0;
+const pass = (ms: number) => { clock += ms; };
 
 let opened: Opening[] = [];
 let lines: Array<{ level: string; message: string; metadata?: Record<string, unknown> }> = [];
@@ -30,6 +37,8 @@ beforeEach(() => {
     document.body.innerHTML = '';
     opened = [];
     lines = [];
+    clock = 1000;
+    clockOpeningsBy(() => clock);
     const said = (level: string) => (_: string, message: string, metadata?: Record<string, unknown>) => { lines.push({ level, message, metadata }); };
     configureElements({
         logger: { debug: said('debug'), info: said('info'), warn: said('warn'), error: said('error') },
@@ -46,14 +55,17 @@ function anElement(id = 'chat:agent'): { element: HTMLElement; body: HTMLElement
     return { element, body };
 }
 
+const NODE_AGENT = { id: 'chat:agent', title: 'Node Agent' };
+
 describe('Tim: an opening is one record', () => {
     test('a body that draws on mount: began, committed, drew, said once', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
-        await sleep(20);
+        beganOpening(element, NODE_AGENT);
+        pass(450);
         element.appendChild(body);
         openingCommitted(element);
         body.textContent = 'hello';
+        pass(2);
         openingDrew(element);
         await settled();
 
@@ -61,19 +73,21 @@ describe('Tim: an opening is one record', () => {
         const [one] = opened;
         expect(one!.id).toBe('chat:agent');
         expect(one!.title).toBe('Node Agent');
-        expect(one!.tookMs).toBeGreaterThanOrEqual(20);
+        expect(one!.tookMs).toBe(452);
         expect(one!.over).toBe(false);
-        expect(one!.steps.map(s => s.what)).toEqual(['morph', 'body']);
-        expect(one!.steps[0]!.fromMs).toBe(0);
-        expect(one!.steps[0]!.toMs).toBeGreaterThanOrEqual(20);
+        expect(one!.steps).toEqual([
+            { what: 'morph', fromMs: 0, toMs: 450 },
+            { what: 'body', fromMs: 450, toMs: 452 },
+        ]);
         // 「[Opus 5.5] A wall clock, for the record to be found by.」
         expect(Number.isNaN(Date.parse(one!.at))).toBe(false);
     });
 
     test('a wait the element names holds the opening until it arrives, and is a step', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
+        beganOpening(element, NODE_AGENT);
         const arrived = waitingOn(body, 'transcript');
+        pass(450);
         element.appendChild(body);
         openingCommitted(element);
         body.textContent = 'Asking the node who answers…';
@@ -82,31 +96,31 @@ describe('Tim: an opening is one record', () => {
         // 「[Opus 5.5] Drawn, but not what it was opened for: no record yet.」
         expect(opened).toHaveLength(0);
 
-        await sleep(30);
+        pass(10000);
         arrived();
         await settled();
 
         expect(opened).toHaveLength(1);
-        const transcript = opened[0]!.steps.find(s => s.what === 'transcript')!;
-        expect(transcript.toMs - transcript.fromMs).toBeGreaterThanOrEqual(30);
-        expect(opened[0]!.tookMs).toBeGreaterThanOrEqual(transcript.toMs);
+        expect(opened[0]!.steps.find(s => s.what === 'transcript')).toEqual({ what: 'transcript', fromMs: 0, toMs: 10450 });
+        expect(opened[0]!.tookMs).toBe(10450);
     });
 
     test('the element carries how long it took, and the log says each step', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
+        beganOpening(element, NODE_AGENT);
         const arrived = waitingOn(body, 'who answers');
         element.appendChild(body);
         openingCommitted(element);
         openingDrew(element);
+        pass(87);
         arrived();
         await settled();
 
-        expect(element.dataset.opened).toBe(String(opened[0]!.tookMs));
+        expect(element.dataset.opened).toBe('87');
         const line = lines.find(l => l.message.startsWith('[Opened] chat:agent'))!;
         expect(line.level).toBe('info');
-        expect(line.message).toContain('who answers');
-        expect(line.metadata).toMatchObject({ item: 'chat:agent', tookMs: opened[0]!.tookMs });
+        expect(line.message).toBe('[Opened] chat:agent in 87ms: morph 0–0, body 0–0, who answers 0–87');
+        expect(line.metadata).toMatchObject({ item: 'chat:agent', tookMs: 87 });
     });
 });
 
@@ -125,31 +139,48 @@ describe('Spike: what an opening does not wait for, and past the limit', () => {
 
     test('a wait that arrives before the body is mounted is still a step of its opening', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
+        beganOpening(element, NODE_AGENT);
         // 「[Opus 5.5] Asked while the body is being measured, off the element, and answered during the morph.」
-        waitingOn(body, 'harnesses')();
-        await sleep(10);
+        pass(1);
+        const arrived = waitingOn(body, 'harnesses');
+        pass(18);
+        arrived();
+        pass(431);
         element.appendChild(body);
         openingCommitted(element);
         openingDrew(element);
         await settled();
 
-        expect(opened[0]!.steps.map(s => s.what)).toContain('harnesses');
+        expect(opened[0]!.steps.find(s => s.what === 'harnesses')).toEqual({ what: 'harnesses', fromMs: 1, toMs: 19 });
     });
 
     test('an opening past the limit is said as over, at warn', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' }, 20);
+        beganOpening(element, NODE_AGENT);
         const arrived = waitingOn(body, 'transcript');
         element.appendChild(body);
         openingCommitted(element);
         openingDrew(element);
-        await sleep(40);
+        pass(OPENING_LIMIT_MS + 1);
         arrived();
         await settled();
 
         expect(opened[0]!.over).toBe(true);
         expect(lines.some(l => l.level === 'warn' && l.message.startsWith('[Opened] chat:agent'))).toBe(true);
+    });
+
+    test('at the limit to the millisecond is not over', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        const arrived = waitingOn(body, 'transcript');
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        pass(OPENING_LIMIT_MS);
+        arrived();
+        await settled();
+
+        expect(opened[0]!.over).toBe(false);
     });
 
     test('the limit is 2.5 seconds: the most a page\'s main content takes and is called good (LCP)', () => {
@@ -159,34 +190,75 @@ describe('Spike: what an opening does not wait for, and past the limit', () => {
     test('a waiting on a name that says nothing is refused', () => {
         expect(() => waitingOn(document.createElement('div'), '  ')).toThrow(TypeError);
     });
+
+    test('a morph that failed is no part of the next press: that one is timed from its own press', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        pass(200);
+        // The morph was cancelled, and the element went back to the tray.
+        openingAbandoned(element);
+        pass(60000);
+        beganOpening(element, NODE_AGENT);
+        pass(450);
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        await settled();
+
+        expect(opened).toHaveLength(1);
+        expect(opened[0]!.tookMs).toBe(450);
+    });
+
+    test('a body that says it shows something before the morph has committed is said once the morph has', async () => {
+        // A button's body is carried into the window, and draws before the window has settled.
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        element.appendChild(body);
+        pass(100);
+        openingDrew(element);
+        await settled();
+        expect(opened).toHaveLength(0);
+        pass(350);
+        openingCommitted(element);
+        await settled();
+
+        expect(opened).toHaveLength(1);
+        expect(opened[0]!.tookMs).toBe(450);
+    });
 });
 
 describe('Jenny: waits one after another, one that never ends, a body replaced', () => {
     test('a wait named as the last arrives is waited for too', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
+        beganOpening(element, NODE_AGENT);
         const harnesses = waitingOn(body, 'harnesses');
         element.appendChild(body);
         openingCommitted(element);
         openingDrew(element);
-        await sleep(10);
+        pass(6010);
         // 「[Opus 5.5] As a .then does: the next is asked in the same task the last arrived in.」
         harnesses();
         const who = waitingOn(body, 'who answers');
-        await sleep(10);
+        pass(87);
         who();
         const transcript = waitingOn(body, 'transcript');
-        await sleep(10);
+        pass(10079);
         transcript();
         await settled();
 
         expect(opened).toHaveLength(1);
-        expect(opened[0]!.steps.map(s => s.what)).toEqual(['morph', 'body', 'harnesses', 'who answers', 'transcript']);
+        expect(opened[0]!.steps).toEqual([
+            { what: 'morph', fromMs: 0, toMs: 0 },
+            { what: 'body', fromMs: 0, toMs: 0 },
+            { what: 'harnesses', fromMs: 0, toMs: 6010 },
+            { what: 'who answers', fromMs: 6010, toMs: 6097 },
+            { what: 'transcript', fromMs: 6097, toMs: 16176 },
+        ]);
     });
 
     test('a wait that never ends is said when the limit passes, with what it is still waiting on', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' }, 20);
+        beganOpening(element, NODE_AGENT, 20);
         waitingOn(body, 'who answers');
         element.appendChild(body);
         openingCommitted(element);
@@ -201,7 +273,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
 
     test('a wait whose body was taken out holds nothing', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
+        beganOpening(element, NODE_AGENT);
         const inner = document.createElement('div');
         body.appendChild(inner);
         waitingOn(inner, 'sessions');
@@ -214,9 +286,28 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         expect(opened).toHaveLength(1);
     });
 
+    test('a wait whose body is taken out after the opening was checked lets it end then', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        const inner = document.createElement('div');
+        body.appendChild(inner);
+        waitingOn(inner, 'sessions');
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        await settled();
+        expect(opened).toHaveLength(0);
+
+        // The host replaces what it drew, and what waited went with it, never having arrived.
+        inner.remove();
+        await settled();
+
+        expect(opened).toHaveLength(1);
+    });
+
     test('a wait named after the opening was said says nothing more of it', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
+        beganOpening(element, NODE_AGENT);
         element.appendChild(body);
         openingCommitted(element);
         openingDrew(element);
@@ -232,7 +323,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
     test('an element opened again is a record of its own', async () => {
         const { element, body } = anElement();
         for (let i = 0; i < 2; i++) {
-            beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
+            beganOpening(element, NODE_AGENT);
             element.appendChild(body);
             openingCommitted(element);
             openingDrew(element);
@@ -243,15 +334,81 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
 
     test('an opening begun by a window that becomes a panel is one opening, from the first', async () => {
         const { element, body } = anElement();
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
-        await sleep(15);
-        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
+        beganOpening(element, NODE_AGENT);
+        pass(15);
+        beganOpening(element, NODE_AGENT);
+        pass(450);
         element.appendChild(body);
         openingCommitted(element);
         openingDrew(element);
         await settled();
 
         expect(opened).toHaveLength(1);
-        expect(opened[0]!.steps[0]!.toMs).toBeGreaterThanOrEqual(15);
+        expect(opened[0]!.steps[0]).toEqual({ what: 'morph', fromMs: 0, toMs: 465 });
+    });
+
+    test('a window already open that becomes a panel is no new opening, and one still opening keeps its press', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        const transcript = waitingOn(body, 'transcript');
+        pass(450);
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        pass(200);
+        // What arrived has it wider than a window may be: it becomes a panel (window.ts, becomePanelOutOfRoom).
+        openingContinues(element);
+        beganOpening(element, NODE_AGENT);
+        openingCommitted(element);
+        pass(800);
+        transcript();
+        await settled();
+
+        expect(opened).toHaveLength(1);
+        expect(opened[0]!.tookMs).toBe(1450);
+
+        // Open, and becoming a panel again: no record without a press.
+        openingContinues(element);
+        beganOpening(element, NODE_AGENT);
+        openingCommitted(element);
+        openingDrew(element);
+        await settled();
+        expect(opened).toHaveLength(1);
+    });
+
+    test('an opening that waits longer than a minute still ends when what it waits on arrives', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        const transcript = waitingOn(body, 'transcript');
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        pass(61000);
+        // Another element opens and is said meanwhile.
+        const other = anElement('chat:other');
+        beganOpening(other.element, { id: 'chat:other', title: 'Other' });
+        other.element.appendChild(other.body);
+        openingCommitted(other.element);
+        openingDrew(other.element);
+        await settled();
+        transcript();
+        await settled();
+
+        expect(opened.map(o => o.id)).toEqual(['chat:other', 'chat:agent']);
+    });
+
+    test('a wait no opening will count is let go a minute after it was last heard of, without another opening', async () => {
+        // Whatever earlier openings left is a minute old and let go first.
+        pass(60001);
+        waitingOn(document.createElement('div'), 'settling');
+        const before = heldWaits();
+        // Named for a body that never reaches an element.
+        waitingOn(document.createElement('div'), 'harnesses');
+        expect(heldWaits()).toBe(before + 1);
+        pass(60001);
+        waitingOn(document.createElement('div'), 'transcript');
+
+        // 'settling' and 'harnesses', a minute old, are let go; 'transcript', just named, is held.
+        expect(heldWaits()).toBe(before + 1 - 2 + 1);
     });
 });

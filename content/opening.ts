@@ -65,6 +65,10 @@ interface Timeline {
     checking: boolean;
     /** Said: what is waited on after it is no part of it. */
     done: boolean;
+    /** Becoming another form while open, or still opening: the press it began with stands. */
+    continues: boolean;
+    /** Watches for a wait's node leaving the element, while one is awaited. */
+    watch: MutationObserver | null;
 }
 
 interface Wait {
@@ -80,7 +84,17 @@ const waits = new Set<Wait>();
 /** A wait never counted in an opening, arrived or not, is let go this long after it was last heard of. */
 const FORGOTTEN_MS = 60000;
 
-const now = (): number => performance.now();
+let now = (): number => performance.now();
+
+/** The clock openings are timed by. For tests, which say exactly how much time passed. */
+export function clockOpeningsBy(clock: () => number): void {
+    now = clock;
+}
+
+/** How many waits are held. For tests. */
+export function heldWaits(): number {
+    return waits.size;
+}
 const round = (ms: number): number => Math.round(ms);
 
 /**
@@ -89,8 +103,9 @@ const round = (ms: number): number => Math.round(ms);
  */
 export function beganOpening(element: HTMLElement, subject: OpeningSubject, limitMs: number = OPENING_LIMIT_MS): void {
     const going = timelines.get(element);
+    if (going?.continues) { going.continues = false; return; }
     if (going && going.committed === null && !going.done) return;
-    if (going?.limit) clearTimeout(going.limit);
+    if (going) stop(going);
     const timeline: Timeline = {
         subject: { id: subject.id, title: subject.title },
         began: now(),
@@ -101,9 +116,30 @@ export function beganOpening(element: HTMLElement, subject: OpeningSubject, limi
         limit: null,
         checking: false,
         done: false,
+        continues: false,
+        watch: null,
     };
     timeline.limit = setTimeout(() => stillOpening(element, timeline), limitMs);
     timelines.set(element, timeline);
+}
+
+/**
+ * An element already open becomes another form (a window that holds more than a
+ * window may becomes a panel): no press, so no new opening. One still opening
+ * keeps the press it began with.
+ */
+export function openingContinues(element: HTMLElement): void {
+    const timeline = timelines.get(element);
+    if (timeline) timeline.continues = true;
+}
+
+/** The morph failed, and the element went back: the next press is an opening of its own. */
+export function openingAbandoned(element: HTMLElement): void {
+    const timeline = timelines.get(element);
+    if (!timeline || timeline.done) return;
+    stop(timeline);
+    timeline.done = true;
+    timelines.delete(element);
 }
 
 /** The morph committed: the element is in its form, its body mounted. */
@@ -111,6 +147,8 @@ export function openingCommitted(element: HTMLElement): void {
     const timeline = timelines.get(element);
     if (!timeline || timeline.committed !== null) return;
     timeline.committed = now();
+    // A body may have said it shows something before the morph committed (a button's, carried).
+    if (timeline.drew !== null) check(element);
 }
 
 /** The body shows something (watch.ts). */
@@ -130,6 +168,7 @@ export function waitingOn(node: Node, what: string): () => void {
     if (typeof what !== 'string' || what.trim() === '') {
         throw new TypeError('a wait is named by what it waits on, and this one says nothing');
     }
+    forget();
     const wait: Wait = { node, what: what.trim(), from: now(), to: null };
     // 「[Opus 5.5] In an element whose opening was said, or that is not opening: no opening waits on it.」
     const element = owner(node);
@@ -159,17 +198,40 @@ function check(element: HTMLElement): void {
         if (timelines.get(element) !== timeline || timeline.done) return;
         if (timeline.committed === null || timeline.drew === null) return;
         const mine = Array.from(waits).filter(wait => element.contains(wait.node));
-        if (mine.some(wait => wait.to === null)) return;
+        if (mine.some(wait => wait.to === null)) {
+            // A wait's node may leave the element without arriving: the host drew something else.
+            watchForLeaving(element, timeline);
+            return;
+        }
         for (const wait of mine) waits.delete(wait);
         forget();
         ended(element, timeline, mine);
     }, 0);
 }
 
+function watchForLeaving(element: HTMLElement, timeline: Timeline): void {
+    if (timeline.watch || typeof MutationObserver !== 'function') return;
+    timeline.watch = new MutationObserver(() => check(element));
+    timeline.watch.observe(element, { childList: true, subtree: true });
+}
+
+function stop(timeline: Timeline): void {
+    if (timeline.limit) clearTimeout(timeline.limit);
+    timeline.limit = null;
+    timeline.watch?.disconnect();
+    timeline.watch = null;
+}
+
+/** Lets go of a wait no opening will count: a minute after it was last heard of, unless an opening in the page still waits on it. */
 function forget(): void {
     const at = now();
     for (const wait of waits) {
-        if (at - (wait.to ?? wait.from) > FORGOTTEN_MS) waits.delete(wait);
+        if (at - (wait.to ?? wait.from) <= FORGOTTEN_MS) continue;
+        const element = owner(wait.node);
+        const timeline = element ? timelines.get(element) : undefined;
+        // An element taken out of the page will not finish opening.
+        if (timeline && !timeline.done && element!.isConnected) continue;
+        waits.delete(wait);
     }
 }
 
@@ -191,8 +253,7 @@ function said(steps: Array<{ what: string; fromMs: number; toMs?: number }>): st
 
 function ended(element: HTMLElement, timeline: Timeline, mine: Wait[]): void {
     timeline.done = true;
-    if (timeline.limit) clearTimeout(timeline.limit);
-    timeline.limit = null;
+    stop(timeline);
     const steps = stepsOf(timeline, mine);
     const tookMs = Math.max(...steps.map(step => step.toMs));
     const opening: Opening = {
