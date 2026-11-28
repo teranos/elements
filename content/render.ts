@@ -32,7 +32,7 @@ export function renderContent(
 ): RenderContentResult {
     const log = getLogger();
     const seg = getLogSegment();
-    // The morph committed and the body goes in (content/opening.ts).
+    // 「[Opus 5.5] The morph committed and the body goes in (content/opening.ts).」
     openingCommitted(element);
     // An element that arrives already carrying its title bar brought its body
     // with it (forms/button.ts): restored, not drawn a second time.
