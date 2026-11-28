@@ -111,8 +111,8 @@ export interface ElementConfig {
      */
     spawn?: SpawnHost;
     /**
-     * Told of every opening of a window or panel, once its body shows what it was
-     * opened for: how long it took, and each step (content/opening.ts).
+     * 「[Opus 5.5] Told of every opening of a window or panel, once its body shows what it was」
+     * 「[Opus 5.5] opened for: how long it took, and each step (content/opening.ts).」
      */
     onOpened?: (opening: Opening) => void;
 }
