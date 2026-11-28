@@ -360,7 +360,7 @@ export function morphDotToPanel(
 ): void {
     const log = getLogger();
     const seg = getLogSegment();
-    // The press, unless this is a window that turned out a panel: then it began there (content/opening.ts).
+    // 「[Opus 5.5] The press, unless this is a window that turned out a panel: then it began there (content/opening.ts).」
     beganOpening(element, item);
     const morph = prepareMorphTo(element, item, verifyElement, 'panel', PANEL_Z_INDEX);
     const fromRect = morph.rect;
