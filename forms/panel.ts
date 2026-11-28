@@ -362,7 +362,14 @@ export function morphDotToPanel(
     const seg = getLogSegment();
     // 「[Opus 5.5] The press, unless this is a window that turned out a panel: then it began there (content/opening.ts).」
     beganOpening(element, item);
-    const morph = prepareMorphTo(element, item, verifyElement, 'panel', PANEL_Z_INDEX);
+    let morph: ReturnType<typeof prepareMorphTo>;
+    try {
+        morph = prepareMorphTo(element, item, verifyElement, 'panel', PANEL_Z_INDEX);
+    } catch (error) {
+        // No morph began: the next press is an opening of its own (content/opening.ts).
+        openingAbandoned(element);
+        throw error;
+    }
     const fromRect = morph.rect;
 
     const direction = detectSlideDirection();

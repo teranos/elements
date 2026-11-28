@@ -8,14 +8,24 @@
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { morphDotToWindow } from './window';
+import { morphDotToPanel } from '../forms/panel';
 import { configureElements } from '../config';
-import { clockOpeningsBy, type Opening } from '../content/opening';
+import { clockOpeningsBy, openingDrew, type Opening } from '../content/opening';
 import type { Element } from '../element';
 import { playAnimations, type Played } from '../test-animations';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // A morph finishes on the next turn (test-animations.ts); this is well past it.
 const SETTLED = 15;
+
+/** Until it holds: a morph finishes on a later turn, and the first test of a file runs slower than the rest. */
+async function until(holds: () => boolean, within = 2000): Promise<void> {
+    const by = Date.now() + within;
+    while (!holds()) {
+        if (Date.now() > by) throw new Error('it never held');
+        await wait(5);
+    }
+}
 
 let animations: Played;
 let element: HTMLElement;
@@ -61,9 +71,66 @@ describe('Spike: a body that throws as it is first asked for', () => {
 
         clock = 60000;
         morphDotToWindow(element, item, verify, () => {}, () => {});
-        await wait(SETTLED);
+        await until(() => opened.length > 0);
 
         expect(opened).toHaveLength(1);
         expect(opened[0]!.tookMs).toBe(0);
     });
+
+    // The element axiom, checked as the morph is prepared: a host's check that throws stops the press there.
+    const failsOnce = () => {
+        let checked = 0;
+        return () => { checked++; if (checked === 1) throw new Error('two elements with one id'); };
+    };
+    const steady = (opensAs: 'window' | 'panel'): Element => ({
+        id: 'flaky',
+        title: 'Flaky',
+        opensAs,
+        renderContent: () => {
+            const body = document.createElement('div');
+            body.textContent = 'here';
+            return body;
+        },
+    });
+
+    test('a window whose morph could not be prepared is no part of the next press', async () => {
+        const verify = failsOnce();
+        expect(() => morphDotToWindow(element, steady('window'), verify, () => {}, () => {})).toThrow('two elements with one id');
+
+        clock = 60000;
+        morphDotToWindow(element, steady('window'), verify, () => {}, () => {});
+        await until(() => opened.length > 0);
+
+        expect(opened).toHaveLength(1);
+        expect(opened[0]!.tookMs).toBe(0);
+    });
+
+    test('a panel whose morph could not be prepared is no part of the next press', async () => {
+        const verify = failsOnce();
+        expect(() => morphDotToPanel(element, steady('panel'), verify, () => {}, () => {})).toThrow('two elements with one id');
+
+        clock = 60000;
+        morphDotToPanel(element, steady('panel'), verify, () => {}, () => {});
+        await until(() => opened.length > 0);
+
+        expect(opened).toHaveLength(1);
+        expect(opened[0]!.tookMs).toBe(0);
+    });
+
+    test('a panel whose body threw as it was drawn is not still opening: it ended there', async () => {
+        const item: Element = {
+            id: 'flaky',
+            title: 'Flaky',
+            opensAs: 'panel',
+            renderContent: () => { throw new Error('the node was not there'); },
+        };
+        morphDotToPanel(element, item, () => {}, () => {}, () => {});
+        await until(() => element.textContent?.includes('the node was not there') ?? false);
+
+        // Whatever draws in it after is no opening of a body that threw.
+        openingDrew(element);
+        await wait(SETTLED);
+        expect(opened).toHaveLength(0);
+    });
 });
+

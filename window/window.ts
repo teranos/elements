@@ -106,7 +106,14 @@ export function morphDotToWindow(
     }
 
     // settleWindow() hands out the settled stacking value on commit.
-    const morph = prepareMorphTo(element, item, verifyElement, 'window', MORPHING_Z_INDEX);
+    let morph: ReturnType<typeof prepareMorphTo>;
+    try {
+        morph = prepareMorphTo(element, item, verifyElement, 'window', MORPHING_Z_INDEX);
+    } catch (error) {
+        // No morph began: the next press is an opening of its own (content/opening.ts).
+        openingAbandoned(element);
+        throw error;
+    }
     const fromRect = morph.rect;
 
     const titleBarHeight = parseInt(TITLE_BAR_HEIGHT);

@@ -12,7 +12,7 @@ import { createSymbolSpan } from '../symbol-span';
 import { restoreContent } from './stash';
 import { setContentState } from '../dataset';
 import { watchContent } from './watch';
-import { openingCommitted } from './opening';
+import { openingCommitted, openingAbandoned } from './opening';
 import { holdBody } from './body';
 import { watchScroll } from './scroll';
 import { sizeText } from '../text';
@@ -123,6 +123,8 @@ export function renderContent(
             contentElement = errorContent;
             // The body is settled and says why. No watch: nothing more is coming.
             setContentState(element, 'refused');
+            // Its opening ended here, and the error above says why (content/opening.ts).
+            openingAbandoned(element);
         }
     }
 
