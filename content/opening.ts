@@ -80,6 +80,8 @@ interface Wait {
     what: string;
     from: number;
     to: number | null;
+    /** The element it was counted in, once it was: its node may leave it for a while (a handoff's stash). */
+    in: HTMLElement | null;
 }
 
 const timelines = new WeakMap<HTMLElement, Timeline>();
@@ -198,10 +200,11 @@ export function waitingOn(node: Node, what: string): () => void {
         throw new TypeError('a wait is named by what it waits on, and this one says nothing');
     }
     forget();
-    const wait: Wait = { node, what: what.trim(), from: now(), to: null };
+    const wait: Wait = { node, what: what.trim(), from: now(), to: null, in: null };
     // 「[Opus 5.5] In an element whose opening was said, or that is not opening: no opening waits on it.」
     const element = owner(node);
     const timeline = element ? timelines.get(element) : undefined;
+    wait.in = element;
     if (!element || (timeline && !timeline.done)) {
         waits.add(wait);
         sweepLater();
@@ -230,6 +233,7 @@ function check(element: HTMLElement): void {
         if (timelines.get(element) !== timeline || timeline.done || timeline.handingOff) return;
         if (timeline.committed === null || timeline.drew === null) return;
         const mine = Array.from(waits).filter(wait => element.contains(wait.node));
+        for (const wait of mine) wait.in = element;
         if (mine.some(wait => wait.to === null)) {
             // A wait's node may leave the element without arriving: the host drew something else.
             watchForLeaving(element, timeline);
@@ -259,7 +263,7 @@ function forget(): void {
     const at = now();
     for (const wait of waits) {
         if (at - (wait.to ?? wait.from) <= FORGOTTEN_MS) continue;
-        const element = owner(wait.node);
+        const element = owner(wait.node) ?? wait.in;
         const timeline = element ? timelines.get(element) : undefined;
         // An element taken out of the page will not finish opening.
         if (timeline && !timeline.done && element!.isConnected) continue;

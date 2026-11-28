@@ -439,6 +439,34 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         expect(element.dataset.opened).toBe('800');
     });
 
+    test('a wait more than a minute old is kept while its body is in the stash on its way to the panel', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        const transcript = waitingOn(body, 'transcript');
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        await settled();
+        pass(61000);
+        // The window becomes a panel: its body is in the stash.
+        openingContinues(element);
+        const stash = document.createElement('div');
+        stash.appendChild(body);
+        // Something else is waited on meanwhile, and what no opening will count is let go.
+        waitingOn(document.createElement('div'), 'elsewhere');
+        beganOpening(element, NODE_AGENT);
+        element.appendChild(body);
+        openingCommitted(element);
+        await settled();
+        expect(opened).toHaveLength(0);
+
+        pass(500);
+        transcript();
+        await settled();
+        expect(opened).toHaveLength(1);
+        expect(opened[0]!.steps.find(s => s.what === 'transcript')).toEqual({ what: 'transcript', fromMs: 0, toMs: 61500 });
+    });
+
     test('an opening that waits longer than a minute still ends when what it waits on arrives', async () => {
         const { element, body } = anElement();
         beganOpening(element, NODE_AGENT);
