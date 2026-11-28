@@ -13,7 +13,7 @@ const touching = (): boolean => !!test.info().project.use.hasTouch;
 async function opened(page: Page, selector: string): Promise<Opening> {
     const element = page.locator(selector);
     const id = await element.getAttribute('data-element-id');
-    // This element's record: others the page opens on their own may say theirs meanwhile.
+    // 「[Opus 5.5] This element's record: others the page opens on their own may say theirs meanwhile.」
     const said = page.waitForEvent('console', {
         predicate: (message) => message.text().startsWith('[Opened] {') && (JSON.parse(message.text().slice('[Opened] '.length)) as Opening).id === id,
     });
@@ -51,8 +51,8 @@ test('Jenny: what the element waits on is a step, and the opening lasts until it
 
 test('Spike: an element opened again is said again, an opening of its own', async ({ page }) => {
     const first = await opened(page, YTTRIUM);
-    // Settled first: on a phone its list has it become a panel after it opened, and a minimize
-    // during that morph loses its body (its own issue; this test is of a second opening).
+    // 「[Opus 5.5] Settled first: on a phone its list has it become a panel after it opened, and a minimize」
+    // 「[Opus 5.5] during that morph loses its body (its own issue; this test is of a second opening).」
     const settled = () => page.locator(YTTRIUM).evaluate((el) => !el.classList.contains('morphing') && (el as HTMLElement).dataset.form !== 'dot');
     await expect.poll(settled).toBe(true);
     await page.waitForTimeout(600);
