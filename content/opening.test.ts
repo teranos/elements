@@ -195,7 +195,7 @@ describe('Spike: what an opening does not wait for, and past the limit', () => {
         const { element, body } = anElement();
         beganOpening(element, NODE_AGENT);
         pass(200);
-        // The morph was cancelled, and the element went back to the tray.
+        // 「[Opus 5.5] The morph was cancelled, and the element went back to the tray.」
         openingAbandoned(element);
         pass(60000);
         beganOpening(element, NODE_AGENT);
@@ -210,7 +210,7 @@ describe('Spike: what an opening does not wait for, and past the limit', () => {
     });
 
     test('a body that says it shows something before the morph has committed is said once the morph has', async () => {
-        // A button's body is carried into the window, and draws before the window has settled.
+        // 「[Opus 5.5] A button's body is carried into the window, and draws before the window has settled.」
         const { element, body } = anElement();
         beganOpening(element, NODE_AGENT);
         element.appendChild(body);
@@ -224,7 +224,7 @@ describe('Spike: what an opening does not wait for, and past the limit', () => {
 
         expect(opened).toHaveLength(1);
         expect(opened[0]!.tookMs).toBe(450);
-        // The body showed by the time the morph committed: its step does not run backwards.
+        // 「[Opus 5.5] The body showed by the time the morph committed: its step does not run backwards.」
         expect(opened[0]!.steps[1]).toEqual({ what: 'body', fromMs: 450, toMs: 450 });
     });
 });
@@ -281,7 +281,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         openingCommitted(element);
         openingDrew(element);
         await settled();
-        // The window becomes a panel, and the limit passes with its body in the stash.
+        // 「[Opus 5.5] The window becomes a panel, and the limit passes with its body in the stash.」
         openingContinues(element);
         const stash = document.createElement('div');
         stash.appendChild(body);
@@ -318,7 +318,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         await settled();
         expect(opened).toHaveLength(0);
 
-        // The host replaces what it drew, and what waited went with it, never having arrived.
+        // 「[Opus 5.5] The host replaces what it drew, and what waited went with it, never having arrived.」
         inner.remove();
         await settled();
 
@@ -376,7 +376,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         openingCommitted(element);
         openingDrew(element);
         pass(200);
-        // What arrived has it wider than a window may be: it becomes a panel (window.ts, becomePanelOutOfRoom).
+        // 「[Opus 5.5] What arrived has it wider than a window may be: it becomes a panel (window.ts, becomePanelOutOfRoom).」
         openingContinues(element);
         beganOpening(element, NODE_AGENT);
         openingCommitted(element);
@@ -387,7 +387,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         expect(opened).toHaveLength(1);
         expect(opened[0]!.tookMs).toBe(1450);
 
-        // Open, and becoming a panel again: no record without a press.
+        // 「[Opus 5.5] Open, and becoming a panel again: no record without a press.」
         openingContinues(element);
         beganOpening(element, NODE_AGENT);
         openingCommitted(element);
@@ -405,7 +405,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         openingCommitted(element);
         openingDrew(element);
         await settled();
-        // window.ts, becomePanelOutOfRoom: the opening goes on, and leaveWindow puts the body in the stash.
+        // 「[Opus 5.5] window.ts, becomePanelOutOfRoom: the opening goes on, and leaveWindow puts the body in the stash.」
         openingContinues(element);
         const stash = document.createElement('div');
         stash.appendChild(body);
@@ -414,7 +414,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
 
         beganOpening(element, NODE_AGENT);
         pass(350);
-        // The panel's morph commits, and the body is back.
+        // 「[Opus 5.5] The panel's morph commits, and the body is back.」
         element.appendChild(body);
         openingCommitted(element);
         await settled();
@@ -435,7 +435,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         element.appendChild(body);
         openingCommitted(element);
         openingDrew(element);
-        // What arrived has it wider than a window may be: it becomes a panel.
+        // 「[Opus 5.5] What arrived has it wider than a window may be: it becomes a panel.」
         pass(50);
         openingContinues(element);
         const stash = document.createElement('div');
@@ -466,11 +466,11 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         openingDrew(element);
         await settled();
         pass(61000);
-        // The window becomes a panel: its body is in the stash.
+        // 「[Opus 5.5] The window becomes a panel: its body is in the stash.」
         openingContinues(element);
         const stash = document.createElement('div');
         stash.appendChild(body);
-        // Something else is waited on meanwhile, and what no opening will count is let go.
+        // 「[Opus 5.5] Something else is waited on meanwhile, and what no opening will count is let go.」
         waitingOn(document.createElement('div'), 'elsewhere');
         beganOpening(element, NODE_AGENT);
         element.appendChild(body);
@@ -493,7 +493,7 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         openingCommitted(element);
         openingDrew(element);
         pass(61000);
-        // Another element opens and is said meanwhile.
+        // 「[Opus 5.5] Another element opens and is said meanwhile.」
         const other = anElement('chat:other');
         beganOpening(other.element, { id: 'chat:other', title: 'Other' });
         other.element.appendChild(other.body);
@@ -509,12 +509,12 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
     test('a wait no opening will count is let go a minute after it was last heard of, with nothing else happening', () => {
         jest.useFakeTimers();
         try {
-            // Named for a body that never reaches an element.
+            // 「[Opus 5.5] Named for a body that never reaches an element.」
             const body = document.createElement('div');
             waitingOn(body, 'harnesses');
             expect(holds(body)).toBe(true);
 
-            // Nothing else is named, and nothing else opens: only the time passes.
+            // 「[Opus 5.5] Nothing else is named, and nothing else opens: only the time passes.」
             pass(60001);
             jest.advanceTimersByTime(60001);
 
