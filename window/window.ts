@@ -68,7 +68,14 @@ export function morphDotToWindow(
         // A body the element already carries (forms/button.ts) is the one measured, and is never drawn twice.
         // A body waiting in the stash is the one measured too, and goes back into it.
         const carried = carriedBody(element) ?? stashedBody(element);
-        const body = carried ?? (preRenderedContent = item.renderContent());
+        let body: HTMLElement;
+        try {
+            body = carried ?? (preRenderedContent = item.renderContent());
+        } catch (error) {
+            // No morph began: the next press is an opening of its own (content/opening.ts).
+            openingAbandoned(element);
+            throw error;
+        }
         const home = body.parentNode;
         const next = body.nextSibling;
         const measurer = document.createElement('div');
@@ -248,9 +255,9 @@ function becomePanelOutOfRoom(
         if (fitsAsWindow(naturalWidth(element), window.innerWidth)) return;
         watch.disconnect();
         getLogger().debug(getLogSegment(), `[Window] ${item.id} holds more than a window may: a panel`);
-        leaveWindow(element);
         // No press: the opening it is in, if it is still in one, goes on (content/opening.ts).
         openingContinues(element);
+        leaveWindow(element);
         morphDotToPanel(element, item, verifyElement, onRemove, onMinimize);
     };
     // What it holds changing, once a frame however much changed.

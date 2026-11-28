@@ -224,6 +224,8 @@ describe('Spike: what an opening does not wait for, and past the limit', () => {
 
         expect(opened).toHaveLength(1);
         expect(opened[0]!.tookMs).toBe(450);
+        // The body showed by the time the morph committed: its step does not run backwards.
+        expect(opened[0]!.steps[1]).toEqual({ what: 'body', fromMs: 450, toMs: 450 });
     });
 });
 
@@ -374,6 +376,37 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         openingDrew(element);
         await settled();
         expect(opened).toHaveLength(1);
+    });
+
+    test('a window handing its body to the panel it becomes is still opening while the body is in the stash', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        const transcript = waitingOn(body, 'transcript');
+        pass(450);
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        await settled();
+        // window.ts, becomePanelOutOfRoom: the opening goes on, and leaveWindow puts the body in the stash.
+        openingContinues(element);
+        const stash = document.createElement('div');
+        stash.appendChild(body);
+        await settled();
+        expect(opened).toHaveLength(0);
+
+        beganOpening(element, NODE_AGENT);
+        pass(350);
+        // The panel's morph commits, and the body is back.
+        element.appendChild(body);
+        openingCommitted(element);
+        await settled();
+        expect(opened).toHaveLength(0);
+
+        pass(200);
+        transcript();
+        await settled();
+        expect(opened).toHaveLength(1);
+        expect(opened[0]!.tookMs).toBe(1000);
     });
 
     test('an opening that waits longer than a minute still ends when what it waits on arrives', async () => {

@@ -67,6 +67,8 @@ interface Timeline {
     done: boolean;
     /** Becoming another form while open, or still opening: the press it began with stands. */
     continues: boolean;
+    /** Its body is in the stash on its way to the next form: not said until that form has it. */
+    handingOff: boolean;
     /** Watches for a wait's node leaving the element, while one is awaited. */
     watch: MutationObserver | null;
 }
@@ -117,6 +119,7 @@ export function beganOpening(element: HTMLElement, subject: OpeningSubject, limi
         checking: false,
         done: false,
         continues: false,
+        handingOff: false,
         watch: null,
     };
     timeline.limit = setTimeout(() => stillOpening(element, timeline), limitMs);
@@ -130,7 +133,9 @@ export function beganOpening(element: HTMLElement, subject: OpeningSubject, limi
  */
 export function openingContinues(element: HTMLElement): void {
     const timeline = timelines.get(element);
-    if (timeline) timeline.continues = true;
+    if (!timeline) return;
+    timeline.continues = true;
+    timeline.handingOff = true;
 }
 
 /** The morph failed, and the element went back: the next press is an opening of its own. */
@@ -145,7 +150,14 @@ export function openingAbandoned(element: HTMLElement): void {
 /** The morph committed: the element is in its form, its body mounted. */
 export function openingCommitted(element: HTMLElement): void {
     const timeline = timelines.get(element);
-    if (!timeline || timeline.committed !== null) return;
+    if (!timeline) return;
+    // The next form has the body that was handed to it.
+    if (timeline.handingOff) {
+        timeline.handingOff = false;
+        check(element);
+        return;
+    }
+    if (timeline.committed !== null) return;
     timeline.committed = now();
     // A body may have said it shows something before the morph committed (a button's, carried).
     if (timeline.drew !== null) check(element);
@@ -195,7 +207,7 @@ function check(element: HTMLElement): void {
     timeline.checking = true;
     setTimeout(() => {
         timeline.checking = false;
-        if (timelines.get(element) !== timeline || timeline.done) return;
+        if (timelines.get(element) !== timeline || timeline.done || timeline.handingOff) return;
         if (timeline.committed === null || timeline.drew === null) return;
         const mine = Array.from(waits).filter(wait => element.contains(wait.node));
         if (mine.some(wait => wait.to === null)) {
@@ -239,7 +251,8 @@ function stepsOf(timeline: Timeline, mine: Wait[]): OpeningStep[] {
     const from = timeline.began;
     const steps: OpeningStep[] = [
         { what: 'morph', fromMs: 0, toMs: round(timeline.committed! - from) },
-        { what: 'body', fromMs: round(timeline.committed! - from), toMs: round(timeline.drew! - from) },
+        // A body that showed before the morph committed (a button's, carried) showed by the commit.
+        { what: 'body', fromMs: round(timeline.committed! - from), toMs: round(Math.max(timeline.drew!, timeline.committed!) - from) },
     ];
     for (const wait of [...mine].sort((a, b) => a.from - b.from)) {
         steps.push({ what: wait.what, fromMs: round(wait.from - from), toMs: round(wait.to! - from) });
