@@ -123,7 +123,7 @@ export function renderContent(
             contentElement = errorContent;
             // The body is settled and says why. No watch: nothing more is coming.
             setContentState(element, 'refused');
-            // Its opening ended here, and the error above says why (content/opening.ts).
+            // 「[Opus 5.5] Its opening ended here, and the error above says why (content/opening.ts).」
             openingAbandoned(element);
         }
     }
