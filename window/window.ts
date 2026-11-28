@@ -52,7 +52,7 @@ export function morphDotToWindow(
 ): void {
     const log = getLogger();
     const seg = getLogSegment();
-    // The press: how long until the body shows what it was opened for (content/opening.ts).
+    // 「[Opus 5.5] The press: how long until the body shows what it was opened for (content/opening.ts).」
     beganOpening(element, item);
 
     // An element never declares its size. A window is the size a person gave
