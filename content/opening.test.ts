@@ -409,6 +409,36 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         expect(opened[0]!.tookMs).toBe(1000);
     });
 
+    test('a handoff that ends after what was waited on arrived is a step, and the opening lasts until it ends', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        const transcript = waitingOn(body, 'transcript');
+        pass(450);
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        // What arrived has it wider than a window may be: it becomes a panel.
+        pass(50);
+        openingContinues(element);
+        const stash = document.createElement('div');
+        stash.appendChild(body);
+        beganOpening(element, NODE_AGENT);
+        pass(100);
+        transcript();
+        await settled();
+        expect(opened).toHaveLength(0);
+
+        pass(200);
+        element.appendChild(body);
+        openingCommitted(element);
+        await settled();
+
+        expect(opened).toHaveLength(1);
+        expect(opened[0]!.steps).toContainEqual({ what: 'panel', fromMs: 500, toMs: 800 });
+        expect(opened[0]!.tookMs).toBe(800);
+        expect(element.dataset.opened).toBe('800');
+    });
+
     test('an opening that waits longer than a minute still ends when what it waits on arrives', async () => {
         const { element, body } = anElement();
         beganOpening(element, NODE_AGENT);

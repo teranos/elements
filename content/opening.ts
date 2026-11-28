@@ -69,6 +69,8 @@ interface Timeline {
     continues: boolean;
     /** Its body is in the stash on its way to the next form: not said until that form has it. */
     handingOff: boolean;
+    /** When an open window began handing its body to a panel, and when the panel had it. */
+    handed: { from: number; to: number | null } | null;
     /** Watches for a wait's node leaving the element, while one is awaited. */
     watch: MutationObserver | null;
 }
@@ -132,6 +134,7 @@ export function beganOpening(element: HTMLElement, subject: OpeningSubject, limi
         done: false,
         continues: false,
         handingOff: false,
+        handed: null,
         watch: null,
     };
     timeline.limit = setTimeout(() => stillOpening(element, timeline), limitMs);
@@ -148,6 +151,7 @@ export function openingContinues(element: HTMLElement): void {
     if (!timeline) return;
     timeline.continues = true;
     timeline.handingOff = true;
+    if (!timeline.done) timeline.handed = { from: now(), to: null };
 }
 
 /** The morph failed, and the element went back: the next press is an opening of its own. */
@@ -166,6 +170,7 @@ export function openingCommitted(element: HTMLElement): void {
     // The next form has the body that was handed to it.
     if (timeline.handingOff) {
         timeline.handingOff = false;
+        if (timeline.handed) timeline.handed.to = now();
         check(element);
         return;
     }
@@ -269,6 +274,10 @@ function stepsOf(timeline: Timeline, mine: Wait[]): OpeningStep[] {
         // A body that showed before the morph committed (a button's, carried) showed by the commit.
         { what: 'body', fromMs: round(timeline.committed! - from), toMs: round(Math.max(timeline.drew!, timeline.committed!) - from) },
     ];
+    // The panel an open window became: open once the panel has the body.
+    if (timeline.handed?.to != null) {
+        steps.push({ what: 'panel', fromMs: round(timeline.handed.from - from), toMs: round(timeline.handed.to - from) });
+    }
     for (const wait of [...mine].sort((a, b) => a.from - b.from)) {
         steps.push({ what: wait.what, fromMs: round(wait.from - from), toMs: round(wait.to! - from) });
     }
