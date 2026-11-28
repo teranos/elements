@@ -1,4 +1,4 @@
-// How long an element took to open, said by the element, in a real browser.
+// 「[Opus 5.5] How long an element took to open, said by the element, in a real browser.」
 // "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
 
 import { test, expect, type Page } from '@playwright/test';
@@ -28,7 +28,7 @@ test('Tim: an opening is said once its body shows what it was opened for, morph 
 
     expect(opening.id).toBe('germanium-button');
     expect(opening.steps[0]!.what).toBe('morph');
-    // The opening morph is 450ms: no opening is said before it has committed.
+    // 「[Opus 5.5] The opening morph is 450ms: no opening is said before it has committed.」
     expect(opening.steps[0]!.toMs).toBeGreaterThanOrEqual(400);
     expect(opening.tookMs).toBeGreaterThanOrEqual(opening.steps[0]!.toMs);
     expect(opening.over).toBe(false);
@@ -40,14 +40,14 @@ test('Jenny: what the element waits on is a step, and the opening lasts until it
 
     const list = opening.steps.find((step) => step.what === 'the list')!;
     expect(list).toBeDefined();
-    // Asked while the body was measured, before the morph, and there 100ms later.
+    // 「[Opus 5.5] Asked while the body was measured, before the morph, and there 100ms later.」
     expect(list.toMs - list.fromMs).toBeGreaterThanOrEqual(90);
     expect(opening.tookMs).toBeGreaterThanOrEqual(list.toMs);
 });
 
 test('Spike: an element opened again is said again, an opening of its own', async ({ page }) => {
     const first = await opened(page, YTTRIUM);
-    // Back to the tray, and opened again.
+    // 「[Opus 5.5] Back to the tray, and opened again.」
     await page.locator(YTTRIUM).getByRole('button', { name: 'Minimize' }).evaluate((press) => (press as HTMLElement).click());
     await expect.poll(() => page.locator(YTTRIUM).evaluate((el) => (el as HTMLElement).dataset.form)).toBe('dot');
     const again = await opened(page, YTTRIUM);
