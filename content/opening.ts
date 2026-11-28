@@ -63,6 +63,8 @@ interface Timeline {
     drew: number | null;
     limit: ReturnType<typeof setTimeout> | null;
     checking: boolean;
+    /** Said: what is waited on after it is no part of it. */
+    done: boolean;
 }
 
 interface Wait {
@@ -75,7 +77,7 @@ interface Wait {
 const timelines = new WeakMap<HTMLElement, Timeline>();
 /** Every wait named and not yet counted in an opening: its node may not be in its element yet. */
 const waits = new Set<Wait>();
-/** A wait that arrived and was never counted is let go after this long. */
+/** A wait never counted in an opening, arrived or not, is let go this long after it was last heard of. */
 const FORGOTTEN_MS = 60000;
 
 const now = (): number => performance.now();
@@ -87,7 +89,7 @@ const round = (ms: number): number => Math.round(ms);
  */
 export function beganOpening(element: HTMLElement, subject: OpeningSubject, limitMs: number = OPENING_LIMIT_MS): void {
     const going = timelines.get(element);
-    if (going && going.committed === null) return;
+    if (going && going.committed === null && !going.done) return;
     if (going?.limit) clearTimeout(going.limit);
     const timeline: Timeline = {
         subject: { id: subject.id, title: subject.title },
@@ -98,6 +100,7 @@ export function beganOpening(element: HTMLElement, subject: OpeningSubject, limi
         drew: null,
         limit: null,
         checking: false,
+        done: false,
     };
     timeline.limit = setTimeout(() => stillOpening(element, timeline), limitMs);
     timelines.set(element, timeline);
@@ -128,12 +131,16 @@ export function waitingOn(node: Node, what: string): () => void {
         throw new TypeError('a wait is named by what it waits on, and this one says nothing');
     }
     const wait: Wait = { node, what: what.trim(), from: now(), to: null };
-    waits.add(wait);
+    // In an element whose opening was said, or that is not opening: no opening waits on it.
+    const element = owner(node);
+    const timeline = element ? timelines.get(element) : undefined;
+    if (!element || (timeline && !timeline.done)) waits.add(wait);
     return () => {
         if (wait.to !== null) return;
         wait.to = now();
-        const element = owner(node);
-        if (element) check(element);
+        if (!waits.has(wait)) return;
+        const at = owner(node);
+        if (at) check(at);
     };
 }
 
@@ -145,11 +152,11 @@ function owner(node: Node): HTMLElement | null {
 /** Once what is said in this task has been said: the next wait is named in the task the last arrived in. */
 function check(element: HTMLElement): void {
     const timeline = timelines.get(element);
-    if (!timeline || timeline.checking) return;
+    if (!timeline || timeline.checking || timeline.done) return;
     timeline.checking = true;
     setTimeout(() => {
         timeline.checking = false;
-        if (timelines.get(element) !== timeline) return;
+        if (timelines.get(element) !== timeline || timeline.done) return;
         if (timeline.committed === null || timeline.drew === null) return;
         const mine = Array.from(waits).filter(wait => element.contains(wait.node));
         if (mine.some(wait => wait.to === null)) return;
@@ -162,7 +169,7 @@ function check(element: HTMLElement): void {
 function forget(): void {
     const at = now();
     for (const wait of waits) {
-        if (wait.to !== null && at - wait.to > FORGOTTEN_MS) waits.delete(wait);
+        if (at - (wait.to ?? wait.from) > FORGOTTEN_MS) waits.delete(wait);
     }
 }
 
@@ -183,6 +190,7 @@ function said(steps: Array<{ what: string; fromMs: number; toMs?: number }>): st
 }
 
 function ended(element: HTMLElement, timeline: Timeline, mine: Wait[]): void {
+    timeline.done = true;
     if (timeline.limit) clearTimeout(timeline.limit);
     timeline.limit = null;
     const steps = stepsOf(timeline, mine);

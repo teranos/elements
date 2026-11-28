@@ -214,6 +214,21 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
         expect(opened).toHaveLength(1);
     });
 
+    test('a wait named after the opening was said says nothing more of it', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, { id: 'chat:agent', title: 'Node Agent' });
+        element.appendChild(body);
+        openingCommitted(element);
+        openingDrew(element);
+        await settled();
+        // As the chat reads its session again while a turn goes on.
+        const again = waitingOn(body, 'transcript');
+        again();
+        await settled();
+
+        expect(opened).toHaveLength(1);
+    });
+
     test('an element opened again is a record of its own', async () => {
         const { element, body } = anElement();
         for (let i = 0; i < 2; i++) {
