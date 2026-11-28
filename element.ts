@@ -117,12 +117,12 @@ export function getTooltipDuration(): number {
 export const CONTENT_DEADLINE_MS = 10000;
 
 /**
- * How long an element may take to open, from the press to its body showing
- * what it was opened for (content/opening.ts). An opening longer than this is
- * said as over.
+ * 「[Opus 5.5] How long an element may take to open, from the press to its body showing」
+ * 「[Opus 5.5] what it was opened for (content/opening.ts). An opening longer than this is」
+ * 「[Opus 5.5] said as over.」
  *
  * "You yourself set the acceptable limit": 2.5 seconds is the most a page's
- * main content may take to show and be called good (Largest Contentful Paint).
+ * 「[Opus 5.5] main content may take to show and be called good (Largest Contentful Paint).」
  */
 export const OPENING_LIMIT_MS = 2500;
 
