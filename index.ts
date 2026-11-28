@@ -84,7 +84,7 @@ export {
     showsSomething,
     isWatched,
 } from './content/watch';
-// How long an element took to open, and what it waited on (content/opening.ts)
+// 「[Opus 5.5] How long an element took to open, and what it waited on (content/opening.ts)」
 export { waitingOn, type Opening, type OpeningStep } from './content/opening';
 
 // Proximity engine
