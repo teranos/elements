@@ -12,6 +12,7 @@ import { createSymbolSpan } from '../symbol-span';
 import { restoreContent } from './stash';
 import { setContentState } from '../dataset';
 import { watchContent } from './watch';
+import { openingCommitted } from './opening';
 import { holdBody } from './body';
 import { watchScroll } from './scroll';
 import { sizeText } from '../text';
@@ -31,6 +32,8 @@ export function renderContent(
 ): RenderContentResult {
     const log = getLogger();
     const seg = getLogSegment();
+    // The morph committed and the body goes in (content/opening.ts).
+    openingCommitted(element);
     // An element that arrives already carrying its title bar brought its body
     // with it (forms/button.ts): restored, not drawn a second time.
     const restored = restoreContent(element) || carriesTitleBar(element);

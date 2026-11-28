@@ -12,6 +12,7 @@ import type { CompositionState } from './canvas/composition';
 import type { Meldability } from './canvas/meld/meldability';
 import { installSpawn } from './canvas/spawn';
 import type { SpawnHost } from './canvas/spawn';
+import type { Opening } from './content/opening';
 
 export interface Logger {
     debug(segment: string, message: string, metadata?: Record<string, unknown>): void;
@@ -109,6 +110,11 @@ export interface ElementConfig {
      * choice to where it is put down. Unset, no canvas has one.
      */
     spawn?: SpawnHost;
+    /**
+     * Told of every opening of a window or panel, once its body shows what it was
+     * opened for: how long it took, and each step (content/opening.ts).
+     */
+    onOpened?: (opening: Opening) => void;
 }
 
 // Default no-op logger
@@ -162,6 +168,7 @@ let config: {
     trayZIndex: number;
     meldability: Meldability;
     spawn: SpawnHost | null;
+    onOpened: ((opening: Opening) => void) | null;
 } = {
     logger: noopLogger,
     logSegment: 'ELEMENT',
@@ -175,6 +182,7 @@ let config: {
     trayZIndex: 100002,
     meldability: {},
     spawn: null,
+    onOpened: null,
 };
 
 /**
@@ -193,6 +201,7 @@ export function configureElements(opts: ElementConfig): void {
     if (typeof opts.trayZIndex === 'number') config.trayZIndex = opts.trayZIndex;
     if (opts.meldability !== undefined) config.meldability = opts.meldability;
     if (opts.spawn) { config.spawn = opts.spawn; installSpawn(); }
+    if (opts.onOpened) config.onOpened = opts.onOpened;
     if (opts.dotGeometry) {
         // Field by field, so a partial geometry merges instead of replacing, and
         // so 0 means 0 (a truthiness check would silently drop a zero radius).
@@ -215,6 +224,11 @@ export function getTrayZIndex(): number {
 /** Whether a resting tray dot shows its element's symbol. */
 export function getDotSymbol(): boolean {
     return config.dotSymbol;
+}
+
+/** Who is told of each opening, if anyone is. */
+export function getOnOpened(): ((opening: Opening) => void) | null {
+    return config.onOpened;
 }
 
 /** Get the active logger */

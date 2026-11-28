@@ -31,6 +31,7 @@ import { prepareMorphTo, calculateTrayTarget, resetElement } from '../forms/morp
 import { settleWindow } from './settle';
 import { backFromKeyboard } from './keyboard';
 import { beginMorphToBox, beginMorphToDot } from '../morph-transaction';
+import { beganOpening } from '../content/opening';
 import {
     getOpenDuration,
     getRestDuration,
@@ -51,6 +52,8 @@ export function morphDotToWindow(
 ): void {
     const log = getLogger();
     const seg = getLogSegment();
+    // The press: how long until the body shows what it was opened for (content/opening.ts).
+    beganOpening(element, item);
 
     // An element never declares its size. A window is the size a person gave
     // it (window/resize.ts), kept across the tray, or else what its content

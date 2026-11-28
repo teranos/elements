@@ -35,6 +35,7 @@ import {
 } from '../dataset';
 import { prepareMorphTo, calculateTrayTarget, resetElement } from './morphology';
 import { SAY_HELD } from '../content/say';
+import { beganOpening } from '../content/opening';
 import { beginMorphToBox, beginMorphToDot } from '../morph-transaction';
 import {
     getOpenDuration,
@@ -359,6 +360,8 @@ export function morphDotToPanel(
 ): void {
     const log = getLogger();
     const seg = getLogSegment();
+    // The press, unless this is a window that turned out a panel: then it began there (content/opening.ts).
+    beganOpening(element, item);
     const morph = prepareMorphTo(element, item, verifyElement, 'panel', PANEL_Z_INDEX);
     const fromRect = morph.rect;
 

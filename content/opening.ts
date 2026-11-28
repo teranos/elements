@@ -1,0 +1,223 @@
+/**
+ * How long an element took to open, said by the element.
+ *
+ * "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
+ * "App knows about battery usage and reports it. Live"
+ *
+ * A chat on a phone opened onto 16 seconds of waiting, and nothing the system
+ * keeps said so: the content watch (watch.ts) counts "Asking the node who
+ * answers…" as a body that drew, and it did. What the person opened it for
+ * had not arrived. Only the element knows what that is, so the element names
+ * what it waits on (`waitingOn`), and the opening is not over until each of
+ * those has arrived.
+ *
+ * An opening runs from the press (a window or panel beginning its morph from a
+ * dot) to the body showing what it was opened for: the morph committed, the
+ * body drew, and nothing named is still awaited. It is then one record, said
+ * to the host (`configureElements({ onOpened })`), to the log (warn when over
+ * OPENING_LIMIT_MS), and on the element (`data-opened`, in ms).
+ *
+ * An opening still going when the limit passes is said then, with what it is
+ * still waiting on: a wait that never ends is the worst of them, and would
+ * otherwise never be said at all.
+ *
+ * Scope, as watch.ts's: a window or panel opened from a tray dot. A workspace
+ * and an element lifted off the canvas are not timed.
+ */
+
+import { getLogger, getLogSegment, getOnOpened } from '../config';
+import { OPENING_LIMIT_MS } from '../element';
+
+/** One step of an opening, in ms from the press. */
+export interface OpeningStep {
+    /** `morph`, `body`, or what the element named it waited on. */
+    what: string;
+    fromMs: number;
+    toMs: number;
+}
+
+/** One opening of one element, from the press to its body showing what it was opened for. */
+export interface Opening {
+    id: string;
+    title: string;
+    /** When the press was, on the wall clock (ISO 8601). */
+    at: string;
+    tookMs: number;
+    /** Took longer than OPENING_LIMIT_MS. */
+    over: boolean;
+    steps: OpeningStep[];
+}
+
+/** Who an opening is of: an Element satisfies it. */
+export interface OpeningSubject {
+    id: string;
+    title: string;
+}
+
+interface Timeline {
+    subject: OpeningSubject;
+    began: number;
+    at: string;
+    limitMs: number;
+    committed: number | null;
+    drew: number | null;
+    limit: ReturnType<typeof setTimeout> | null;
+    checking: boolean;
+}
+
+interface Wait {
+    node: Node;
+    what: string;
+    from: number;
+    to: number | null;
+}
+
+const timelines = new WeakMap<HTMLElement, Timeline>();
+/** Every wait named and not yet counted in an opening: its node may not be in its element yet. */
+const waits = new Set<Wait>();
+/** A wait that arrived and was never counted is let go after this long. */
+const FORGOTTEN_MS = 60000;
+
+const now = (): number => performance.now();
+const round = (ms: number): number => Math.round(ms);
+
+/**
+ * A press began opening this element. A window that turns out to be a panel
+ * begins once: the opening is from the first press.
+ */
+export function beganOpening(element: HTMLElement, subject: OpeningSubject, limitMs: number = OPENING_LIMIT_MS): void {
+    const going = timelines.get(element);
+    if (going && going.committed === null) return;
+    if (going?.limit) clearTimeout(going.limit);
+    const timeline: Timeline = {
+        subject: { id: subject.id, title: subject.title },
+        began: now(),
+        at: new Date().toISOString(),
+        limitMs,
+        committed: null,
+        drew: null,
+        limit: null,
+        checking: false,
+    };
+    timeline.limit = setTimeout(() => stillOpening(element, timeline), limitMs);
+    timelines.set(element, timeline);
+}
+
+/** The morph committed: the element is in its form, its body mounted. */
+export function openingCommitted(element: HTMLElement): void {
+    const timeline = timelines.get(element);
+    if (!timeline || timeline.committed !== null) return;
+    timeline.committed = now();
+}
+
+/** The body shows something (watch.ts). */
+export function openingDrew(element: HTMLElement): void {
+    const timeline = timelines.get(element);
+    if (!timeline || timeline.drew !== null) return;
+    timeline.drew = now();
+    check(element);
+}
+
+/**
+ * Say that what this node is in waits on something: the element is not open
+ * until it arrives. Call what is returned when it has, or has failed: either
+ * way it is no longer awaited. The node may be one not yet in its element.
+ */
+export function waitingOn(node: Node, what: string): () => void {
+    if (typeof what !== 'string' || what.trim() === '') {
+        throw new TypeError('a wait is named by what it waits on, and this one says nothing');
+    }
+    const wait: Wait = { node, what: what.trim(), from: now(), to: null };
+    waits.add(wait);
+    return () => {
+        if (wait.to !== null) return;
+        wait.to = now();
+        const element = owner(node);
+        if (element) check(element);
+    };
+}
+
+function owner(node: Node): HTMLElement | null {
+    const start = node.nodeType === 1 ? (node as HTMLElement) : node.parentElement;
+    return (start?.closest('[data-element-id]') as HTMLElement | null) ?? null;
+}
+
+/** Once what is said in this task has been said: the next wait is named in the task the last arrived in. */
+function check(element: HTMLElement): void {
+    const timeline = timelines.get(element);
+    if (!timeline || timeline.checking) return;
+    timeline.checking = true;
+    setTimeout(() => {
+        timeline.checking = false;
+        if (timelines.get(element) !== timeline) return;
+        if (timeline.committed === null || timeline.drew === null) return;
+        const mine = Array.from(waits).filter(wait => element.contains(wait.node));
+        if (mine.some(wait => wait.to === null)) return;
+        for (const wait of mine) waits.delete(wait);
+        forget();
+        ended(element, timeline, mine);
+    }, 0);
+}
+
+function forget(): void {
+    const at = now();
+    for (const wait of waits) {
+        if (wait.to !== null && at - wait.to > FORGOTTEN_MS) waits.delete(wait);
+    }
+}
+
+function stepsOf(timeline: Timeline, mine: Wait[]): OpeningStep[] {
+    const from = timeline.began;
+    const steps: OpeningStep[] = [
+        { what: 'morph', fromMs: 0, toMs: round(timeline.committed! - from) },
+        { what: 'body', fromMs: round(timeline.committed! - from), toMs: round(timeline.drew! - from) },
+    ];
+    for (const wait of [...mine].sort((a, b) => a.from - b.from)) {
+        steps.push({ what: wait.what, fromMs: round(wait.from - from), toMs: round(wait.to! - from) });
+    }
+    return steps;
+}
+
+function said(steps: Array<{ what: string; fromMs: number; toMs?: number }>): string {
+    return steps.map(step => `${step.what} ${step.fromMs}–${step.toMs ?? '…'}`).join(', ');
+}
+
+function ended(element: HTMLElement, timeline: Timeline, mine: Wait[]): void {
+    if (timeline.limit) clearTimeout(timeline.limit);
+    timeline.limit = null;
+    const steps = stepsOf(timeline, mine);
+    const tookMs = Math.max(...steps.map(step => step.toMs));
+    const opening: Opening = {
+        id: timeline.subject.id,
+        title: timeline.subject.title,
+        at: timeline.at,
+        tookMs,
+        over: tookMs > timeline.limitMs,
+        steps,
+    };
+    element.dataset.opened = String(tookMs);
+    const log = getLogger();
+    const message = `[Opened] ${opening.id} in ${tookMs}ms: ${said(steps)}`;
+    const metadata = { item: opening.id, title: opening.title, at: opening.at, tookMs, over: opening.over, steps };
+    if (opening.over) log.warn(getLogSegment(), message, metadata);
+    else log.info(getLogSegment(), message, metadata);
+    getOnOpened()?.(opening);
+}
+
+function stillOpening(element: HTMLElement, timeline: Timeline): void {
+    timeline.limit = null;
+    const limitMs = timeline.limitMs;
+    if (timelines.get(element) !== timeline) return;
+    const from = timeline.began;
+    const pending = Array.from(waits).filter(wait => wait.to === null && element.contains(wait.node));
+    const steps: Array<{ what: string; fromMs: number; toMs?: number }> = [];
+    steps.push({ what: 'morph', fromMs: 0, ...(timeline.committed !== null ? { toMs: round(timeline.committed - from) } : {}) });
+    for (const wait of pending) steps.push({ what: wait.what, fromMs: round(wait.from - from) });
+    getLogger().warn(getLogSegment(), `[Opening] ${timeline.subject.id} still opening after ${limitMs}ms: ${said(steps)}`, {
+        item: timeline.subject.id,
+        title: timeline.subject.title,
+        at: timeline.at,
+        limitMs,
+        waitingOn: pending.map(wait => wait.what),
+    });
+}
