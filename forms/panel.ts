@@ -366,7 +366,7 @@ export function morphDotToPanel(
     try {
         morph = prepareMorphTo(element, item, verifyElement, 'panel', PANEL_Z_INDEX);
     } catch (error) {
-        // No morph began: the next press is an opening of its own (content/opening.ts).
+        // 「[Opus 5.5] No morph began: the next press is an opening of its own (content/opening.ts).」
         openingAbandoned(element);
         throw error;
     }
@@ -439,7 +439,7 @@ export function morphDotToPanel(
                     escapeHandlers.delete(element);
                 }
                 cleanupResize(element);
-                // A closed element is not an element that failed to draw, nor one that opened.
+                // 「[Opus 5.5] A closed element is not an element that failed to draw, nor one that opened.」
                 disarmContentWatch(element);
                 openingLeft(element);
                 onRemove(item.id);
@@ -475,7 +475,7 @@ export function morphDotToPanel(
         keepClearOfKeyboard(element);
     }).catch(error => {
         log.warn(seg, `[Panel] Animation failed for ${item.id}: ${error instanceof Error ? error.message : String(error)}`);
-        // The next press is an opening of its own (content/opening.ts).
+        // 「[Opus 5.5] The next press is an opening of its own (content/opening.ts).」
         openingAbandoned(element);
         const handler = escapeHandlers.get(element);
         if (handler) {
