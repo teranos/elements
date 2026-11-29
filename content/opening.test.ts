@@ -16,11 +16,13 @@
 
 import { describe, test, expect, beforeEach, jest } from 'bun:test';
 import { configureElements } from '../config';
+import { getContentState } from '../dataset';
 import { OPENING_LIMIT_MS } from '../element';
 import {
     beganOpening, openingCommitted, openingDrew, openingAbandoned, openingContinues, waitingOn,
     clockOpeningsBy, holds, type Opening,
 } from './opening';
+import { declareContent, disarmContentWatch, watchContent } from './watch';
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 /** After every check the package has queued (a check runs once what is said in one task has been said). */
@@ -230,6 +232,59 @@ describe('Spike: what an opening does not wait for, and past the limit', () => {
 });
 
 describe('Jenny: waits one after another, one that never ends, a body replaced', () => {
+    test('the deadline reports only unfinished waits, and completion keeps their first arrival times', () => {
+        jest.useFakeTimers();
+        const { element, body } = anElement();
+        const advance = (ms: number) => {
+            pass(ms);
+            jest.advanceTimersByTime(ms);
+        };
+        try {
+            beganOpening(element, NODE_AGENT);
+            element.appendChild(body);
+            const transcript = waitingOn(body, 'transcript');
+            advance(10);
+            const account = waitingOn(body.appendChild(document.createTextNode('Loading…')), ' account ');
+            openingCommitted(element);
+            openingDrew(element);
+
+            advance(10);
+            account();
+            advance(OPENING_LIMIT_MS - 21);
+            expect(lines).toHaveLength(0);
+            advance(1);
+
+            expect(opened).toHaveLength(0);
+            expect(element.dataset.opened).toBeUndefined();
+            expect(lines).toEqual([expect.objectContaining({
+                level: 'warn',
+                message: expect.stringContaining('[Opening]'),
+                metadata: expect.objectContaining({ waitingOn: ['transcript'] }),
+            })]);
+
+            advance(10);
+            account();
+            transcript();
+            advance(1);
+
+            expect(opened).toEqual([expect.objectContaining({
+                tookMs: OPENING_LIMIT_MS + 10,
+                over: true,
+                steps: [
+                    { what: 'morph', fromMs: 0, toMs: 10 },
+                    { what: 'body', fromMs: 10, toMs: 10 },
+                    { what: 'transcript', fromMs: 0, toMs: OPENING_LIMIT_MS + 10 },
+                    { what: 'account', fromMs: 10, toMs: 20 },
+                ],
+            })]);
+            expect(element.dataset.opened).toBe(String(OPENING_LIMIT_MS + 10));
+            expect(lines.map(line => line.level)).toEqual(['warn', 'warn']);
+        } finally {
+            openingAbandoned(element);
+            jest.useRealTimers();
+        }
+    });
+
     test('a wait named as the last arrives is waited for too', async () => {
         const { element, body } = anElement();
         beganOpening(element, NODE_AGENT);
@@ -538,6 +593,86 @@ describe('Jenny: waits one after another, one that never ends, a body replaced',
 
             expect(holds(body)).toBe(true);
         } finally {
+            jest.useRealTimers();
+        }
+    });
+});
+
+describe('Tim: the content watch times when the body becomes visible', () => {
+    test('an initially blank body opens when its content appears after the morph', async () => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        try {
+            pass(450);
+            element.appendChild(body);
+            openingCommitted(element);
+            watchContent(element, body, NODE_AGENT, 'Window');
+            await settled();
+            expect(opened).toHaveLength(0);
+
+            const reported = new Promise<Opening>(resolve => {
+                configureElements({ onOpened: resolve });
+            });
+            pass(175);
+            body.textContent = 'Here is the transcript.';
+
+            expect(await reported).toMatchObject({
+                tookMs: 625,
+                steps: [
+                    { what: 'morph', fromMs: 0, toMs: 450 },
+                    { what: 'body', fromMs: 450, toMs: 625 },
+                ],
+            });
+        } finally {
+            disarmContentWatch(element);
+            openingAbandoned(element);
+        }
+    });
+});
+
+describe('Spike: content states that cannot be inferred from visible text', () => {
+    test.each(['present', 'empty'] as const)('a declaration of %s opens a blank body', async state => {
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        try {
+            pass(450);
+            element.appendChild(body);
+            openingCommitted(element);
+            watchContent(element, body, NODE_AGENT, 'Panel');
+            pass(50);
+            declareContent(body, state);
+            await settled();
+
+            expect(opened).toEqual([expect.objectContaining({
+                tookMs: 500,
+                steps: [
+                    { what: 'morph', fromMs: 0, toMs: 450 },
+                    { what: 'body', fromMs: 450, toMs: 500 },
+                ],
+            })]);
+        } finally {
+            disarmContentWatch(element);
+            openingAbandoned(element);
+        }
+    });
+
+    test('a refusal notice after the content deadline does not count as a drawn body', () => {
+        jest.useFakeTimers();
+        const { element, body } = anElement();
+        beganOpening(element, NODE_AGENT);
+        try {
+            element.appendChild(body);
+            openingCommitted(element);
+            watchContent(element, body, NODE_AGENT, 'Window', 50);
+            pass(51);
+            jest.advanceTimersByTime(51);
+
+            expect(getContentState(element)).toBe('refused');
+            expect(opened).toHaveLength(0);
+            expect(element.dataset.opened).toBeUndefined();
+        } finally {
+            disarmContentWatch(element);
+            openingAbandoned(element);
             jest.useRealTimers();
         }
     });

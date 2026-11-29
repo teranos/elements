@@ -6,12 +6,13 @@
 // 「[Opus 5.5] Personas:」
 // 「[Opus 5.5] - Spike: a body that throws as it is first asked for, and a second press that opens」
 
-import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
+import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { morphDotToWindow, morphWindowToDot } from './window';
 import { morphDotToPanel } from '../forms/panel';
 import { configureElements } from '../config';
 import { clockOpeningsBy, openingDrew, waitingOn, type Opening } from '../content/opening';
 import type { Element } from '../element';
+import { cancelMorph } from '../morph-transaction';
 import { playAnimations, type Played } from '../test-animations';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -45,6 +46,73 @@ beforeEach(() => {
     element = document.createElement('div');
     element.dataset.elementId = 'flaky';
     tray.appendChild(element);
+});
+
+const openingForms = [
+    ['window', morphDotToWindow],
+    ['panel', morphDotToPanel],
+] as const;
+
+describe('Spike: an interrupted opening', () => {
+    test.each(openingForms)('closing a %s discards the opening even when its wait later resolves', async (form, open) => {
+        const onClose = mock(() => {});
+        const body = document.createElement('div');
+        body.textContent = 'Loading the transcript…';
+        let arrived = () => {};
+        const item: Element = {
+            id: 'flaky',
+            title: 'Flaky',
+            opensAs: form,
+            onClose,
+            renderContent: () => {
+                arrived = waitingOn(body, 'transcript');
+                return body;
+            },
+        };
+
+        open(element, item, () => {}, () => {}, () => {});
+        const closeButton = () => element.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
+        await until(() => closeButton() !== null && element.contains(body));
+        expect(opened).toHaveLength(0);
+
+        closeButton()!.click();
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(element.isConnected).toBe(false);
+        clock = 500;
+        arrived();
+        await wait(SETTLED);
+
+        expect(opened).toHaveLength(0);
+        expect(element.dataset.opened).toBeUndefined();
+    });
+
+    test.each(openingForms)('retrying a cancelled %s morph is timed from the retry', async (form, open) => {
+        const tray = element.parentElement!;
+        const item: Element = {
+            id: 'flaky',
+            title: 'Flaky',
+            opensAs: form,
+            renderContent: () => {
+                const body = document.createElement('div');
+                body.textContent = 'The transcript';
+                return body;
+            },
+        };
+        const putBack = (dot: HTMLElement) => { tray.appendChild(dot); };
+        open(element, item, () => {}, () => {}, putBack);
+        expect(animations.of(element)).toHaveLength(1);
+        cancelMorph(element);
+        await until(() => !element.classList.contains('morphing'));
+        expect(opened).toHaveLength(0);
+
+        clock = 500;
+        open(element, item, () => {}, () => {}, putBack);
+        clock = 550;
+        await until(() => opened.length > 0);
+
+        expect(opened).toEqual([expect.objectContaining({ tookMs: 50, over: false })]);
+        expect(element.dataset.opened).toBe('50');
+    });
 });
 
 afterEach(() => {
