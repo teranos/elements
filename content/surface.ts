@@ -16,6 +16,7 @@ import { pressFrom, MEANS } from '../forms/press';
 import { pillFrom } from '../forms/pill';
 import { fieldFrom } from '../forms/field';
 import { sizeText } from '../text';
+import { gapAt } from '../gap';
 import { approvalFrom, renderApprovals, MARKS, type Approval, type ApprovalHandle, type ApprovalOption, type ApprovalRoll, type ApprovalStep } from '../approvals/approvals';
 import { declareScroller } from './scroll';
 import type { SegmentState } from '../approvals/segments';
@@ -128,7 +129,7 @@ const JUSTIFY: Record<string, string> = {
 const ALIGN: Record<string, string> = { start: 'flex-start', end: 'flex-end', center: 'center', stretch: 'stretch' };
 
 /** A choice's options: a list, one under another. */
-const LIST: Record<string, string> = { display: 'flex', 'flex-direction': 'column', gap: '4px' };
+const LIST: Record<string, string> = { display: 'flex', 'flex-direction': 'column' };
 /** An option in that list: the whole line, its words at its start. */
 const IN_LIST: Record<string, string> = { display: 'block', width: '100%', 'text-align': 'left' };
 
@@ -233,7 +234,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     const laid = (c: Json, direction: 'row' | 'column', node: HTMLElement) => {
         node.style.setProperty('display', 'flex');
         node.style.setProperty('flex-direction', direction);
-        node.style.setProperty('gap', '8px');
+        gapAt(node, 'md');
         if (direction === 'row') node.style.setProperty('flex-wrap', 'wrap');
         if (typeof c.justify === 'string' && JUSTIFY[c.justify]) node.style.setProperty('justify-content', JUSTIFY[c.justify]);
         if (typeof c.align === 'string' && ALIGN[c.align]) node.style.setProperty('align-items', ALIGN[c.align]);
@@ -497,6 +498,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             if (label) group.setAttribute('aria-label', label);
             // 「[Fable 5.2] A list: one under another, each saying what it is.」
             for (const [prop, v] of Object.entries(LIST)) group.style.setProperty(prop, v, 'important');
+            // 「[Opus 5.5] Spaced by the package's set, as everything inside an element is (gap.ts).」
+            gapAt(group, 'sm');
             const presses: HTMLButtonElement[] = [];
             const mark = () => {
                 const are = chosen();

@@ -13,6 +13,7 @@ import { outboxFrom } from './outbox';
 import { exchangeFrom } from './exchange';
 import { waitingFrom } from './waiting';
 import { saidFrom } from './said';
+import { gapAt } from '../gap';
 
 export function renderChatSpecimen(): void {
     const item: Element = {
@@ -29,7 +30,7 @@ export function renderChatSpecimen(): void {
             // 「[Opus 5.5] The row a chat says from, as a host draws it.」
             const row = document.createElement('div');
             row.style.display = 'flex';
-            row.style.gap = '4px';
+            gapAt(row, 'sm');
             // "Why not do it like anthropic does, where its a combined model+effort pill"
             const choices = choicesFrom({
                 id: 'xenon-choices',

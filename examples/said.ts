@@ -15,6 +15,7 @@
 
 import { pillFrom, PILL_RESTED } from '../forms/pill';
 import { MEANS, CREATES, ARMED_FOR_MS } from '../forms/press';
+import { gapAt } from '../gap';
 
 interface Said {
     id: string;
@@ -139,7 +140,7 @@ function pilled(said: Said): HTMLElement {
         const whole = document.createElement('div');
         whole.style.setProperty('display', 'flex');
         whole.style.setProperty('flex-direction', 'column');
-        whole.style.setProperty('gap', '8px');
+        gapAt(whole, 'md');
         whole.style.setProperty('width', '100%');
 
         // 「[Fable 5.2] When, who and what was said, in ag's order and on one line of text: the time first and subtle, then the」
@@ -176,7 +177,7 @@ function pilled(said: Said): HTMLElement {
             field.rows = Math.min(8, Math.max(2, says.split('\n').length + 1));
             field.value = says;
             // 「[Fable 5.2] A line of its own under the name, the whole width, in the words' own font.」
-            for (const [name, value] of Object.entries({ display: 'block', width: '100%', 'box-sizing': 'border-box', 'font-family': 'inherit', margin: '4px 0 0' })) {
+            for (const [name, value] of Object.entries({ display: 'block', width: '100%', 'box-sizing': 'border-box', 'font-family': 'inherit' })) {
                 field.style.setProperty(name, value);
             }
             what.replaceWith(field);
@@ -213,7 +214,7 @@ function pilled(said: Said): HTMLElement {
         acts.dataset.saidActs = '';
         acts.style.setProperty('display', 'grid');
         acts.style.setProperty('grid-template-columns', 'repeat(4, 1fr)');
-        acts.style.setProperty('gap', '8px');
+        gapAt(acts, 'md');
         acts.append(
             round('send', 'Send now', away, 'yes'),
             edit,
