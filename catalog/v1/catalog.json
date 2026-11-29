@@ -128,9 +128,10 @@
                 "enum": [
                   "yes",
                   "no",
-                  "merge"
+                  "merge",
+                  "later"
                 ],
-                "description": "Drawn in place of the label, which a screen reader still says."
+                "description": "Drawn in place of the label, which a screen reader still says. 'later' is an option that puts the thing off, neither yes nor no."
               },
               "steps": {
                 "type": "array",

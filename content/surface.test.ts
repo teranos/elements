@@ -569,3 +569,16 @@ describe('Jenny: a pull request being worked on, a surface of its own', () => {
         expect(element.querySelector('[data-surface-undrawn="Pill"]')!.textContent).toBe('Pill is the root of its surface: it is not drawn inside another');
     });
 });
+
+// "its more important to me that laye actually gets it"
+// 「[Opus 5.5] Every mark the catalog lets an agent say is one the package draws, and none it draws goes unsaid:」
+// 「[Opus 5.5] laye says 'later' on what it puts off, and the island draws it (teranos/ios-common island/shared/Shown.swift).」
+describe('Spike: the catalog\'s marks and the drawn ones are one list', () => {
+    test('each mark an option may say is drawn, and each drawn mark may be said', async () => {
+        const { MARKS } = await import('../approvals/approvals');
+        const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
+        const said: string[] = catalog.components.Approval.properties.options.items.properties.mark.enum;
+        expect([...said].sort()).toEqual(Object.keys(MARKS).sort());
+        expect(said).toContain('later');
+    });
+});
