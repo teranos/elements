@@ -70,13 +70,13 @@ const ELEMENT = '[data-element-id]:not(.dot)';
 const EDITOR = '[contenteditable]:not([contenteditable="false"])';
 
 // "elements should own gaps right? So no consumers can disagree": the sizes on the page's root, for what a host draws
-// outside any element, said by the package and by no host (an important rule in a layer outranks the host's).
+// 「[Opus 5.5] outside any element, said by the package and by no host (an important rule in a layer outranks the host's).」
 const ROOT = (): string => `:root { ${Object.entries(GAPS).map(([name, px]) => `--gap-${name}: ${px}px !important;`).join(' ')} ${
     Object.entries(TEXT_SIZES).map(([name, px]) => `--font-size-${name}: ${written(px)} !important;`).join(' ')} --font-size-field: ${written(FIELD_TEXT_SIZE)} !important; }`;
 
-// What a host puts in an element's body stands md apart, one under the other: a margin there is a host's and none,
-// so the package spaces what the body holds itself (a body is a block, and a field pinned in it is laid out by its row). Deeper, what a host lays out it spaces by a gap of the set (gapAt): CSS cannot tell a host's row
-// from its column, and a margin added there would move a row's things down.
+// 「[Opus 5.5] What a host puts in an element's body stands md apart, one under the other: a margin there is a host's and none,」
+// 「[Opus 5.5] so the package spaces what the body holds itself (a body is a block, and a field pinned in it is laid out by its row). Deeper, what a host lays out it spaces by a gap of the set (gapAt): CSS cannot tell a host's row」
+// 「[Opus 5.5] from its column, and a margin added there would move a row's things down.」
 const rule = (): string => `@layer elements {
 ${ROOT()}
 ${ELEMENT} { font-size: ${written(TEXT_SIZES[DEFAULT])} !important; }
