@@ -42,11 +42,13 @@ export interface ApprovalOption {
     mark?: keyof typeof MARKS;
 }
 
-/** The standard marks an option can be drawn as: ✓, ✗, a merge. */
+// "its more important to me that laye actually gets it"
+/** The standard marks an option can be drawn as: ✓, ✗, a merge, and 「[Opus 5.5] a clock turning on, for later.」 */
 export const MARKS = {
     yes: 'M3 8.5l3.5 3.5L13 4.5',
     no: 'M4 4l8 8M12 4l-8 8',
     merge: 'M5 3v10M5 5c0 4 6 2 6 6M11 13a1.5 1.5 0 1 0 0 .01M5 3a1.5 1.5 0 1 0 0 .01M5 13a1.5 1.5 0 1 0 0 .01',
+    later: 'M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2.5v3h-3M8 5v3l2 1.5',
 } as const;
 
 /** Something to open that chooses nothing: the mail and the CV, the agent's table. */
@@ -554,6 +556,14 @@ function sortApprovals(body: HTMLElement, rendered: Rendered[], end: HTMLElement
             r.card.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 140, easing: 'ease-out' });
         }
     }
+}
+
+/**
+ * 「[Fable 5.2] One approval on its own, with no roll around it: for what holds a single one, a pill an agent's surface is in」
+ * 「[Fable 5.2] (content/surface.ts). Drawn and sent as every approval is.」
+ */
+export function approvalFrom(approval: Approval, host: ApprovalHost): ApprovalHandle {
+    return renderApproval(approval, host, () => {});
 }
 
 /** The element's scroller: the nearest one up from the list that scrolls. */
