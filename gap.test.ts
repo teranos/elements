@@ -1,20 +1,20 @@
 /**
- * The space between things is the package's, entirely.
+ * 「[Opus 5.5] The space between things is the package's, entirely.」
  *
  * "elements should own gaps right? So no consumers can disagree"
  *
- * The package holds one set of gaps. Inside an element the one way to space
- * things is a container's gap, at a size from that set, by gapAt(). A margin is
- * space too: inside an element it is the package's, and it is none. What the
- * compiler cannot see (a host stylesheet, a style attribute) is inert inside an
- * element: the package's rule outranks it. The sizes are on the page's root as
- * well, for what a host draws outside any element, and no host sets them there.
+ * 「[Opus 5.5] The package holds one set of gaps. Inside an element the one way to space」
+ * 「[Opus 5.5] things is a container's gap, at a size from that set, by gapAt(). A margin is」
+ * 「[Opus 5.5] space too: inside an element it is the package's, and it is none. What the」
+ * 「[Opus 5.5] compiler cannot see (a host stylesheet, a style attribute) is inert inside an」
+ * 「[Opus 5.5] element: the package's rule outranks it. The sizes are on the page's root as」
+ * 「[Opus 5.5] well, for what a host draws outside any element, and no host sets them there.」
  *
- * Personas:
- * - Tim: Happy path — the set; a node spaced from it; the rule says it
- * - Spike: Edge cases — a gap not in the set does not compile, and throws for a caller with no types;
- *   a style attribute written important is taken off
- * - Jenny: Complex scenarios — the package's own sizes are the set's; the package spaces nothing but by it
+ * 「[Opus 5.5] Personas:」
+ * 「[Opus 5.5] - Tim: Happy path — the set; a node spaced from it; the rule says it」
+ * 「[Opus 5.5] - Spike: Edge cases — a gap not in the set does not compile, and throws for a caller with no types;」
+ *   「[Opus 5.5] a style attribute written important is taken off」
+ * 「[Opus 5.5] - Jenny: Complex scenarios — the package's own sizes are the set's; the package spaces nothing but by it」
  */
 
 import { describe, test, expect, beforeEach } from 'bun:test';
@@ -59,7 +59,7 @@ describe('Tim: the set, and a node spaced from it', () => {
         holdTextSize();
         const css = rule()!.textContent!;
 
-        // A body spaced by a gap of its own (gapAt) is not spaced twice: margins add to a flex gap.
+        // 「[Opus 5.5] A body spaced by a gap of its own (gapAt) is not spaced twice: margins add to a flex gap.」
         expect(css).toContain(`[data-element-id]:not(.dot) [data-scroller="body"]:not([data-gap]) > * + * { margin-block-start: ${GAPS.md}px !important; }`);
     });
 
@@ -69,7 +69,7 @@ describe('Tim: the set, and a node spaced from it', () => {
 
         for (const [name, px] of Object.entries(GAPS)) {
             expect(css).toContain(`[data-gap="${name}"] { gap: ${px}px !important; }`);
-            // An element's own root spaced by gapAt, not only what is inside it.
+            // 「[Opus 5.5] An element's own root spaced by gapAt, not only what is inside it.」
             expect(css).toContain(`[data-element-id]:not(.dot)[data-gap="${name}"]`);
         }
     });
@@ -132,8 +132,8 @@ describe('Spike: a gap not in the set', () => {
         const node = document.createElement('div');
         const written = ['gap', 'row-gap', 'column-gap', 'margin-top', 'margin-inline-start'];
         for (const name of written) node.style.setProperty(name, '10px', 'important');
-        // JSDOM keeps no priority for a gap (cssstyle): there it is no important style attribute, and the
-        // package's rule outranks it as it is (browser/gap.browser.ts sees it in a real browser).
+        // 「[Opus 5.5] JSDOM keeps no priority for a gap (cssstyle): there it is no important style attribute, and the」
+        // 「[Opus 5.5] package's rule outranks it as it is (browser/gap.browser.ts sees it in a real browser).」
         const important = written.filter((name) => node.style.getPropertyPriority(name) === 'important');
         expect(important).toContain('margin-top');
         takeOffFit(node);
@@ -150,11 +150,11 @@ describe('Jenny: the package itself', () => {
 
     test('spaces nothing but by the set, and its examples neither', () => {
         const glob = new Bun.Glob('**/*.ts');
-        // A gap or a margin written as a number: a margin of 0 is none, and auto is no space.
+        // 「[Opus 5.5] A gap or a margin written as a number: a margin of 0 is none, and auto is no space.」
         const spacing = /\b(gap|row-gap|column-gap|rowGap|columnGap)['"]?\s*[:=]\s*['"]?\d|\bmargin[\w-]*['"]?\s*[:=]\s*['"]?-?[1-9]|setProperty\(\s*['"](gap|row-gap|column-gap|margin[\w-]*)['"]/i;
         const found: string[] = [];
         for (const file of glob.scanSync({ cwd: import.meta.dir })) {
-            // The examples are the pattern a host copies: they space by the set too.
+            // 「[Opus 5.5] The examples are the pattern a host copies: they space by the set too.」
             if (file.startsWith('node_modules/') || file.startsWith('browser/')) continue;
             if (file.endsWith('.test.ts') || file === 'gap.ts') continue;
             readFileSync(resolve(import.meta.dir, file), 'utf8').split('\n').forEach((line, i) => {
