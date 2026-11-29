@@ -21,7 +21,7 @@ export function paintSegment(el: HTMLElement, state: SegmentState): void {
     ensureStyle();
     el.dataset.state = state;
     el.className = state === 'running' ? 'segment-running' : '';
-    // Its colour alone: the background shorthand would put a segment's clip back to its border, over its hairline.
+    // 「[Opus 5.5] Its colour alone: the background shorthand would put a segment's clip back to its border, over its hairline.」
     el.style.backgroundColor = { done: '#fff', failed: FAILED, waiting: '#000', running: '' }[state];
 }
 
