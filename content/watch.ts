@@ -29,6 +29,7 @@ import { setContentState, getContentState } from '../dataset';
 import { isSettled, type ContentState } from './state';
 import { sizeText } from '../text';
 import { gapAt } from '../gap';
+import { openingDrew } from './opening';
 
 /**
  * Who the body belongs to. A `Element` satisfies it, and so does a path that has
@@ -95,6 +96,7 @@ export function watchContent(
 
     if (showsSomething(contentArea)) {
         setContentState(element, 'present');
+        openingDrew(element);
         return;
     }
 
@@ -103,6 +105,7 @@ export function watchContent(
     const settle = (state: ContentState): void => {
         disarmContentWatch(element);
         setContentState(element, state);
+        if (state === 'present') openingDrew(element);
     };
 
     const watch: Watch = { observer: null, timer: null };
@@ -114,6 +117,7 @@ export function watchContent(
             const said = getContentState(element);
             if (said !== null && isSettled(said)) {
                 disarmContentWatch(element);
+                if (said !== 'refused') openingDrew(element);
                 return;
             }
             if (showsSomething(contentArea)) settle('present');
@@ -169,6 +173,8 @@ export function declareContent(node: Node, state: ContentState): void {
     if (!element) return;
     if (isSettled(state)) disarmContentWatch(element);
     setContentState(element, state);
+    // 「[Opus 5.5] The element's own word that its body shows something, or that there is nothing to show.」
+    if (state === 'present' || state === 'empty') openingDrew(element);
 }
 
 /** The element a node sits inside, or null if it sits in no element. */

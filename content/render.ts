@@ -12,6 +12,7 @@ import { createSymbolSpan } from '../symbol-span';
 import { restoreContent } from './stash';
 import { setContentState } from '../dataset';
 import { watchContent } from './watch';
+import { openingCommitted, openingAbandoned } from './opening';
 import { holdBody } from './body';
 import { watchScroll } from './scroll';
 import { sizeText } from '../text';
@@ -32,6 +33,8 @@ export function renderContent(
 ): RenderContentResult {
     const log = getLogger();
     const seg = getLogSegment();
+    // 「[Opus 5.5] The morph committed and the body goes in (content/opening.ts).」
+    openingCommitted(element);
     // An element that arrives already carrying its title bar brought its body
     // with it (forms/button.ts): restored, not drawn a second time.
     const restored = restoreContent(element) || carriesTitleBar(element);
@@ -123,6 +126,8 @@ export function renderContent(
             contentElement = errorContent;
             // The body is settled and says why. No watch: nothing more is coming.
             setContentState(element, 'refused');
+            // 「[Opus 5.5] Its opening ended here, and the error above says why (content/opening.ts).」
+            openingAbandoned(element);
         }
     }
 

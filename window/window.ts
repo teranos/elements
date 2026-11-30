@@ -31,6 +31,7 @@ import { prepareMorphTo, calculateTrayTarget, resetElement } from '../forms/morp
 import { settleWindow } from './settle';
 import { backFromKeyboard } from './keyboard';
 import { beginMorphToBox, beginMorphToDot } from '../morph-transaction';
+import { beganOpening, openingAbandoned, openingContinues, openingLeft } from '../content/opening';
 import {
     getOpenDuration,
     getRestDuration,
@@ -51,6 +52,8 @@ export function morphDotToWindow(
 ): void {
     const log = getLogger();
     const seg = getLogSegment();
+    // 「[Opus 5.5] The press: how long until the body shows what it was opened for (content/opening.ts).」
+    beganOpening(element, item);
 
     // An element never declares its size. A window is the size a person gave
     // it (window/resize.ts), kept across the tray, or else what its content
@@ -65,7 +68,14 @@ export function morphDotToWindow(
         // A body the element already carries (forms/button.ts) is the one measured, and is never drawn twice.
         // A body waiting in the stash is the one measured too, and goes back into it.
         const carried = carriedBody(element) ?? stashedBody(element);
-        const body = carried ?? (preRenderedContent = item.renderContent());
+        let body: HTMLElement;
+        try {
+            body = carried ?? (preRenderedContent = item.renderContent());
+        } catch (error) {
+            // 「[Opus 5.5] No morph began: the next press is an opening of its own (content/opening.ts).」
+            openingAbandoned(element);
+            throw error;
+        }
         const home = body.parentNode;
         const next = body.nextSibling;
         const measurer = document.createElement('div');
@@ -96,7 +106,14 @@ export function morphDotToWindow(
     }
 
     // settleWindow() hands out the settled stacking value on commit.
-    const morph = prepareMorphTo(element, item, verifyElement, 'window', MORPHING_Z_INDEX);
+    let morph: ReturnType<typeof prepareMorphTo>;
+    try {
+        morph = prepareMorphTo(element, item, verifyElement, 'window', MORPHING_Z_INDEX);
+    } catch (error) {
+        // 「[Opus 5.5] No morph began: the next press is an opening of its own (content/opening.ts).」
+        openingAbandoned(element);
+        throw error;
+    }
     const fromRect = morph.rect;
 
     const titleBarHeight = parseInt(TITLE_BAR_HEIGHT);
@@ -192,8 +209,9 @@ export function morphDotToWindow(
             onClose: item.onClose ? () => {
                 teardownWindowDrag(element);
                 teardownWindowResize(element);
-                // A closed element is not an element that failed to draw.
+                // 「[Opus 5.5] A closed element is not an element that failed to draw, nor one that opened.」
                 disarmContentWatch(element);
+                openingLeft(element);
                 onRemove(item.id);
                 element.remove();
                 try {
@@ -220,6 +238,8 @@ export function morphDotToWindow(
         log.warn(seg, `[Window] Animation failed for ${item.id}: ${error instanceof Error ? error.message : String(error)}`);
         // Element stays in element state with the classes it had, can retry
         morph.rollbackClass();
+        // 「[Opus 5.5] The next press is an opening of its own (content/opening.ts).」
+        openingAbandoned(element);
     });
 }
 
@@ -243,6 +263,8 @@ function becomePanelOutOfRoom(
         if (fitsAsWindow(naturalWidth(element), window.innerWidth)) return;
         watch.disconnect();
         getLogger().debug(getLogSegment(), `[Window] ${item.id} holds more than a window may: a panel`);
+        // 「[Opus 5.5] No press: the opening it is in, if it is still in one, goes on (content/opening.ts).」
+        openingContinues(element);
         leaveWindow(element);
         morphDotToPanel(element, item, verifyElement, onRemove, onMinimize);
     };

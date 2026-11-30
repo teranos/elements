@@ -3,6 +3,7 @@
 
 import { tray } from '../tray/tray';
 import type { Element } from '../element';
+import { waitingOn } from '../content/opening';
 
 /** Inside the opening morph (OPEN_DURATION_MS): the list is there before the window has settled. */
 const ARRIVES_MS = 100;
@@ -18,6 +19,8 @@ export function renderLateSpecimen(): void {
         renderContent: () => {
             const body = document.createElement('div');
             body.textContent = 'Reading the list…';
+            // 「[Opus 5.5] What it was opened for is the list, not the line that says it is coming: it is open once the list is.」
+            const arrived = waitingOn(body, 'the list');
             setTimeout(() => {
                 body.replaceChildren();
                 for (let i = 1; i <= 30; i++) {
@@ -26,6 +29,7 @@ export function renderLateSpecimen(): void {
                     row.textContent = `${i} a person sets up something with a long name, on a node`;
                     body.appendChild(row);
                 }
+                arrived();
             }, ARRIVES_MS);
             return body;
         },

@@ -22,6 +22,7 @@ export {
     OPEN_DURATION_MS,
     REST_DURATION_MS,
     CONTENT_DEADLINE_MS,
+    OPENING_LIMIT_MS,
     getOpenDuration,
     getRestDuration,
     WINDOW_BORDER_RADIUS,
@@ -83,6 +84,8 @@ export {
     showsSomething,
     isWatched,
 } from './content/watch';
+// 「[Opus 5.5] How long an element took to open, and what it waited on (content/opening.ts)」
+export { waitingOn, type Opening, type OpeningStep } from './content/opening';
 
 // Proximity engine
 export { Proximity, applyRestingDotGeometry } from './tray/proximity';

@@ -17,6 +17,8 @@ import { renderSpawnSpecimen } from './spawn';
 configureElements({
     windowBorderRadius: '0',
     dotSymbol: true,
+    // 「[Opus 5.5] Each opening, how long it took and each step, where a host sends it on: here, the console.」
+    onOpened: (opening) => console.info(`[Opened] ${JSON.stringify(opening)}`),
 });
 tray.init();
 

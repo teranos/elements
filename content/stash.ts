@@ -11,6 +11,7 @@
 
 import { removeWindowControls } from '../forms/title-bar-controls';
 import { disarmContentWatch } from './watch';
+import { openingLeft } from './opening';
 
 const stash = new WeakMap<HTMLElement, DocumentFragment>();
 
@@ -29,6 +30,8 @@ export function stashContent(element: HTMLElement): void {
     // 2. End any content watch: a body on its way to the tray is not a body
     //    that failed to draw, and the deadline must not fire into a stash.
     disarmContentWatch(element);
+    // 「[Opus 5.5] An opening still going ends here: on its way to the tray, it was not opened (content/opening.ts).」
+    openingLeft(element);
 
     // 3. Strip form-added window controls from any title bar
     const titleBar = element.querySelector('.title-bar') as HTMLElement | null;
