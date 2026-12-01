@@ -47,7 +47,7 @@ Rectangle selection (click-drag on canvas background) is registered unconditiona
 
 ## Offline Capability (WASM)
 
-The browser WASM module (`web/wasm/`) provides local compute without a server connection. See [wasm-capabilities.md](wasm-capabilities.md) for the full capability matrix and migration candidates.
+The browser WASM module (`web/wasm/`) provides local compute without a server connection. See [wasm-capabilities.md](wasm.md) for the full capability matrix and migration candidates.
 
 ## Remaining Work
 
