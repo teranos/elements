@@ -69,4 +69,4 @@ composition is a graph the user can see because it is the layout itself.
 
 A host expresses itself through elements — its symbols, its panels, its
 grammar. What a host builds on top of the primitive is the host's vision. Where the primitive
-ends and a host begins is the Boundary section of the [README](README.md).
+ends and a host begins is the Boundary section of the [README](teranos/elements/README.md).
