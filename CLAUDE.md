@@ -1,6 +1,6 @@
 [AXIOMAS.md](AXIOMAS.md) — read it before changing anything here.
 
-[README.md](README.md) — what this project is.
+[README.md](teranos/elements/README.md) — what this project is.
 
 `bun examples/serve.ts` runs the live examples at http://localhost:5180 — look at a change there, not only in tests.
 
