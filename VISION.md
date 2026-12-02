@@ -13,7 +13,7 @@ relationship unmistakable.
 At rest an element is a dot. 
 As the cursor approaches it expands, 
 interaction commits it to form, 
-a window, a pill,
+a window, a pill, a tool
 a fullscreen panel, 
 a canvas.
 Leaving a form is the same road driven backwards, down to the dot
