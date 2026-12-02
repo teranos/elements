@@ -11,4 +11,4 @@ Terminal on canvas. Drop a PTY element, get a real shell. Rust plugin (`pty-elem
 - No copy/paste integration
 - Element not resizable
 
-TODO: Move it to Elements
+TODO: Move it to Elements and demonstrate it in examples
