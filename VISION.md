@@ -1,6 +1,6 @@
 # Elements
 
-The element is the universal UI primitive: exactly one DOM element for its
+The element is  UI primitive: exactly one DOM element for its
 entire lifetime, morphing between forms while its identity never
 changes. The axioms are in [AXIOMAS.md](AXIOMAS.md); this is why they exist.
 
