@@ -1,12 +1,5 @@
 # Elements
 
-The element is a UI/UX primitive that never breaks this rule:
-exactly one DOM element for its
-entire lifetime, morphing between forms while its identity never
-changes. The axioms are in [AXIOMAS.md](AXIOMAS.md); this is why they exist.
-
-## The element IS the window
-
 The element resting as a dot in the tray is the element that becomes the
 window: it grows out of its place, takes chrome, and is the window until it
 shrinks back. Nothing is created, nothing is destroyed, nothing teleports.
