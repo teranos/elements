@@ -10,3 +10,5 @@ Terminal on canvas. Drop a PTY element, get a real shell. Rust plugin (`pty-elem
 - Backend URL hardcoded to `localhost:8772` in `terminal.html`
 - No copy/paste integration
 - Element not resizable
+
+TODO: Move it to Elements
