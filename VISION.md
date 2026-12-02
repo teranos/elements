@@ -13,16 +13,13 @@ relationship unmistakable.
 At rest an element is a dot. 
 As the cursor approaches it expands, 
 interaction commits it to form, 
-a window, a pill, a tool
+a window, a pill, a tooltip,
 a fullscreen panel, 
 a canvas.
-Leaving a form is the same road driven backwards, down to the dot
-it never stopped being.
 
 A morph between states is a transaction. It ends one of two ways: the element
 takes the new state, or the attempt is abandoned and the element keeps the one
-it had. Nothing about a morph outlives the morph.
-
+it had. 
 ## Universal form
 
 A form is a state, not a component. The same element, the same
