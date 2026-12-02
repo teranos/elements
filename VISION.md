@@ -17,7 +17,8 @@ a window, a pill, a tooltip,
 a fullscreen panel, 
 a canvas itself.
 
-A morph between states is a transaction. It ends one of two ways: the element
+A morph between states is a transaction.
+It ends one of two ways: the element
 takes the new state, or the attempt is abandoned and the element keeps the one
 it had. 
 
