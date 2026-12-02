@@ -5,7 +5,7 @@ window: it grows out of its place, and is the window until it shrinks back.
 
 No Creation, No Destruction, No teleportation.
 
-The user watches one element change state, 
+The user watches one element change form, 
 and the visual continuity makes the relationship unmistakable.
 
 ## The state continuum
