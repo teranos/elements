@@ -21,10 +21,7 @@ A morph between states is a transaction. It ends one of two ways: the element
 takes the new state, or the attempt is abandoned and the element keeps the one
 it had. 
 
-A form is a defined state. The same element, the same
-identity, another form — and any form an interface needs tomorrow is a new
-form type, not a new primitive.
-
+A form is a defined state. The same element, the same identity, another form.
 ```
 element → [intent] → form → [interaction] → another form, or back
 ```
