@@ -18,9 +18,9 @@ a fullscreen panel,
 a canvas itself.
 
 A morph between states is a transaction.
-It ends one of two ways: the element
-takes the new state, or the attempt is abandoned and the element keeps the one
-it had. 
+It ends one of two ways: 
+- the element takes the new state, 
+- or the attempt is abandoned and the element keeps the one it had. 
 
 A form is a defined state. 
 The same element, same identity, another form.
@@ -37,7 +37,7 @@ never left.
 
 ## The tray
 
-The tray is where elements rest. It holds every minimized element as a dot and
+The tray is where elements rest. It holds every minimised element as a dot and
 answers proximity — pointer and thumb alike. The tray is the continuum made
 visible: a screen of windows and a tray of dots are one population in
 different states.
@@ -48,9 +48,3 @@ Elements compose by touch. Dragged close enough, they fuse into spatial
 compositions with typed, directed edges — data flows along the geometry the
 user built by hand. Each side of an element accepts one connection; the
 composition is a graph the user can see because it is the layout itself.
-
-## The host
-
-A host expresses itself through elements — its symbols, its panels, its
-grammar. What a host builds on top of the primitive is the host's vision. Where the primitive
-ends and a host begins is the Boundary section of the [README](teranos/elements/README.md).
