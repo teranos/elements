@@ -10,8 +10,8 @@ relationship unmistakable.
 
 ## The state continuum
 
-At rest an element is a dot — presence without demand. As the pointer
-approaches it grows, and its symbol and title fade in: attention is answered
+At rest an element is a dot. 
+As the cursor approaches it grows, and its symbol and title fade in: attention is answered
 before commitment. Interaction commits it to a form — a window with
 chrome, a fullscreen panel, a canvas, an element placed on a workspace.
 Leaving a form is the same road driven backwards, down to the dot
