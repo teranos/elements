@@ -32,12 +32,6 @@ element → [intent] → form → [interaction] → another form, or back
 
 Users learn the morphing grammar once, not each UI.
 
-## Visual identity
-
-What an element wears is data on the element, never a property of a
-form: its symbol, its color, its border. Every form reads
-them and every form shows them — the dot a note minimizes into
-wears the note's border. Everything about an element survives every transition.
 
 ## Memory
 
