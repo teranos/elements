@@ -11,8 +11,7 @@ relationship unmistakable.
 ## The state continuum
 
 At rest an element is a dot. 
-As the cursor approaches it expands, interaction commits it to form, a window with
-chrome, a fullscreen panel, a canvas, an element placed on a workspace.
+As the cursor approaches it expands, interaction commits it to form, a window, a fullscreen panel, a canvas, an element placed on a workspace.
 Leaving a form is the same road driven backwards, down to the dot
 it never stopped being.
 
