@@ -20,7 +20,6 @@ a canvas itself.
 A morph between states is a transaction. It ends one of two ways: the element
 takes the new state, or the attempt is abandoned and the element keeps the one
 it had. 
-## Universal form
 
 A form is a state, not a component. The same element, the same
 identity, another form — and any form an interface needs tomorrow is a new
@@ -29,9 +28,6 @@ form type, not a new primitive.
 ```
 element → [intent] → form → [interaction] → another form, or back
 ```
-
-Users learn the morphing grammar once, not each UI.
-
 
 ## Memory
 
