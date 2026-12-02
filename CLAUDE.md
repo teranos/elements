@@ -1,4 +1,4 @@
-[AXIOMAS.md](AXIOMAS.md) — read it before changing anything here.
+[AXIOMAS.md](AXIOMAS.md) — read it before cworki.
 
 [README.md](teranos/elements/README.md) — what this project is.
 
