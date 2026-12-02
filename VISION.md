@@ -1,7 +1,10 @@
 # Elements
 
 The element resting as a dot in the tray is the element that becomes the
-window: it grows out of its place, and is the window until it shrinks back. Nothing is created, nothing is destroyed, nothing teleports.
+window: it grows out of its place, and is the window until it shrinks back. 
+
+Nothing is created, nothing is destroyed, nothing teleports.
+
 The user watches one thing change state, and the visual continuity makes the
 relationship unmistakable.
 
