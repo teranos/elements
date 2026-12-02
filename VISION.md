@@ -5,7 +5,8 @@ window: it grows out of its place, and is the window until it shrinks back.
 
 Nothing is created, nothing is destroyed, nothing teleports.
 
-The user watches one thing change state, and the visual continuity makes the
+The user watches one thing change state, 
+and the visual continuity makes the
 relationship unmistakable.
 
 ## The state continuum
