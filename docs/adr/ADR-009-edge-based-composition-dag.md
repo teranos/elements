@@ -121,7 +121,6 @@ message Composition {
 - Proto field reservation prevents future mistakes
 
 ### Negative
-- Breaking change requires database recreation
 - More complex than flat arrays for simple chains
 - Edge traversal requires graph algorithms (topological sort for ordering)
 
