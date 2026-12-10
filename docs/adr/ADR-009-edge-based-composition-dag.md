@@ -134,7 +134,6 @@ Edge-based composition uses a port-based model (à la GoFlow).
 
 ## References
 
-- [GoFlow](https://github.com/trustmaster/goflow) - FBP approach for Go
 - [Graphology](https://graphology.github.io/) - JS graph library
 - Protocol Labs: [Designing a Dataflow Editor](https://research.protocol.ai/blog/2021/designing-a-dataflow-editor-with-typescript-and-react/)
 - Issue #441: Multi-glyph melding UI
