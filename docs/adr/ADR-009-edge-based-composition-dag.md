@@ -1,7 +1,6 @@
 # ADR-009: Edge-Based Composition DAG for Multi-Directional Melding
 
-## Status
-Phase 3 Complete (Composition extension + cross-axis sub-containers)
+
 
 ## Context
 
@@ -111,11 +110,6 @@ message Composition {
 
 ## Consequences
 
-### Positive
-- Supports arbitrary DAG topologies for future features
-- Single source of truth via proto (cross-language safety)
-- Database schema matches graph semantics (edges table)
-- **DAG-native thinking:** No derived fields, traverse edges directly
 
 ## Alternatives Considered
 
