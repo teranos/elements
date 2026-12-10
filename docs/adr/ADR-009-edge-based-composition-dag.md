@@ -115,11 +115,7 @@ message Composition {
 - Supports arbitrary DAG topologies for future features
 - Single source of truth via proto (cross-language safety)
 - Database schema matches graph semantics (edges table)
-- Follows established patterns (ADR-006, ADR-007)
-- No technical debt from temporary solutions
 - **DAG-native thinking:** No derived fields, traverse edges directly
-- Proto field reservation prevents future mistakes
-
 
 ## Alternatives Considered
 
