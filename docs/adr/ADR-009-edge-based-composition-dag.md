@@ -120,13 +120,6 @@ message Composition {
 - **DAG-native thinking:** No derived fields, traverse edges directly
 - Proto field reservation prevents future mistakes
 
-### Negative
-- More complex than flat arrays for simple chains
-- Edge traversal requires graph algorithms (topological sort for ordering)
-
-### Neutral
-- Proto generation adds build step (already exists)
-- Go uses proto at boundaries, internal structs for DB (ADR-006 pattern)
 
 ## Alternatives Considered
 
