@@ -138,12 +138,14 @@ export function buttonFrom(item: Element, options: ButtonOptions = {}): HTMLElem
 
     /** What a button is: its label, its role, the host's class. Nothing else. */
     const rest = () => {
-        element.style.cssText = '';
-        element.className = className;
-        // The body it had as a window waits for the next one; the words stay out.
+        // The body it had as a window waits for the next one; the words stay out. Stashed while it is
+        // still laid out as the window it was: unstyled first, its body stopped scrolling and stood at 0,
+        // and was stashed as never read (content/stash.ts).
         label.remove();
         label.style.flex = '';
         if (element.firstChild) stashContent(element);
+        element.style.cssText = '';
+        element.className = className;
         element.appendChild(label);
         element.setAttribute('role', 'button');
         element.tabIndex = 0;

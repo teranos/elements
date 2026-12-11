@@ -32,11 +32,53 @@ function standingOf(element: HTMLElement): Stood[] {
     return stood;
 }
 
-/** Puts a box back where it stood: at its end if it was read to its end, at once (a smooth scroller would animate from 0). */
-function standAgain({ box, top, left, atEnd }: Stood): void {
+/** Puts a box where it stood: at its end if it was read to its end, at once (a smooth scroller would animate from 0). */
+function put({ box, top, left, atEnd }: Stood): void {
     const at = { top: atEnd ? box.scrollHeight : top, left };
     if (typeof box.scrollTo === 'function') box.scrollTo({ ...at, behavior: 'instant' });
     else { box.scrollTop = at.top; box.scrollLeft = at.left; }
+}
+
+/** Whether a box stands where it stood: one that cannot scroll yet stands nowhere. */
+function standing({ box, top, atEnd }: Stood): boolean {
+    if (box.scrollHeight - box.clientHeight <= AT_END) return false;
+    return atEnd ? box.scrollHeight - box.clientHeight - box.scrollTop <= AT_END : Math.abs(box.scrollTop - top) <= 1;
+}
+
+/** What a person does in a box that is theirs, not the stash's: it stops putting the box back. */
+const TAKEN = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+/**
+ * Puts a box back where it stood. A body put back before its element is laid out as what it opens
+ * as (a button's, carried into its window) cannot scroll yet: it is put back again as it grows,
+ * until it stands there or the person takes it.
+ */
+function standAgain(stood: Stood): void {
+    put(stood);
+    if (standing(stood) || typeof ResizeObserver === 'undefined') return;
+    const { box } = stood;
+    const growing = new ResizeObserver(() => {
+        put(stood);
+        if (standing(stood)) stop();
+    });
+    const stop = () => {
+        growing.disconnect();
+        for (const kind of TAKEN) box.removeEventListener(kind, stop);
+    };
+    for (const kind of TAKEN) box.addEventListener(kind, stop, { passive: true });
+    growing.observe(box);
+}
+
+/**
+ * Runs change, and puts each scrolled box in the element back where it stood before it. A form
+ * that lays the element out again (a window settling to fit what it holds) leaves its body
+ * unconstrained for a moment, and a box that cannot scroll stands at 0.
+ */
+export function keepingScroll<T>(element: HTMLElement, change: () => T): T {
+    const stood = standingOf(element);
+    const changed = change();
+    for (const box of stood) if (box.box.isConnected) standAgain(box);
+    return changed;
 }
 
 /**

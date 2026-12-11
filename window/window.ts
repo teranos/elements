@@ -14,7 +14,7 @@ import { wearIdentity } from '../paint';
 import { addWindowControls } from '../forms/title-bar-controls';
 import { homeOf } from '../forms/home';
 import { disarmContentWatch } from '../content/watch';
-import { stashContent, stashedBody } from '../content/stash';
+import { stashContent, stashedBody, keepingScroll } from '../content/stash';
 import { renderContent } from '../content/render';
 import { setupWindowDrag, teardownWindowDrag } from './drag';
 import { setupWindowResize, teardownWindowResize, fillWithContent, stopFilling } from './resize';
@@ -173,6 +173,8 @@ export function morphDotToWindow(
         // shadow, the column that clips, its place in the stack
         // (window/settle.ts). Per-axis size ownership is this
         // path's alone, so the style each axis takes is passed in.
+        // 「[Opus 5.5] Settled to fit what it holds, its body is unconstrained for a moment: where it was read to is kept.」
+        const { titleBar } = keepingScroll(element, () => {
         settleWindow(element, {
             x: targetX,
             y: targetY,
@@ -195,12 +197,13 @@ export function morphDotToWindow(
         // Restore stashed content or render fresh (shared with panel.ts).
         // preRenderedContent is populated when we measured for fit-content
         // sizing above; passing it in avoids a second renderContent() call.
-        const { titleBar } = renderContent(
+        return renderContent(
             element,
             item,
             'Window',
             preRenderedContent ?? undefined,
         );
+        });
 
         // Add window controls (minimize/close) to the title bar
         addWindowControls(titleBar, {
