@@ -15,6 +15,30 @@ import { openingLeft } from './opening';
 
 const stash = new WeakMap<HTMLElement, DocumentFragment>();
 
+/** px: this near its end, a box was read to its end, for a scroller whose height is not a whole pixel. */
+const AT_END = 2;
+
+// 「[Opus 5.5] Where a scrolled box in the body stood when it was stashed. A box off the page keeps no scroll: put back,」
+// 「[Opus 5.5] it stands at 0, and a chat read to its newest line opened again at its top.」
+interface Stood { box: HTMLElement; top: number; left: number; atEnd: boolean }
+const stoodAt = new WeakMap<HTMLElement, Stood[]>();
+
+function standingOf(element: HTMLElement): Stood[] {
+    const stood: Stood[] = [];
+    for (const box of Array.from(element.querySelectorAll<HTMLElement>('*'))) {
+        if (box.scrollTop === 0 && box.scrollLeft === 0) continue;
+        stood.push({ box, top: box.scrollTop, left: box.scrollLeft, atEnd: box.scrollHeight - box.clientHeight - box.scrollTop <= AT_END });
+    }
+    return stood;
+}
+
+/** Puts a box back where it stood: at its end if it was read to its end, at once (a smooth scroller would animate from 0). */
+function standAgain({ box, top, left, atEnd }: Stood): void {
+    const at = { top: atEnd ? box.scrollHeight : top, left };
+    if (typeof box.scrollTo === 'function') box.scrollTo({ ...at, behavior: 'instant' });
+    else { box.scrollTop = at.top; box.scrollLeft = at.left; }
+}
+
 /**
  * Stash all children off-DOM, stripping form chrome first.
  * After this call the element is empty (ready for tray-dot state).
@@ -39,13 +63,16 @@ export function stashContent(element: HTMLElement): void {
         removeWindowControls(titleBar);
     }
 
-    // 4. Move all children into a DocumentFragment
+    // 4. Where each scrolled box stood, read while it is still on the page
+    stoodAt.set(element, standingOf(element));
+
+    // 5. Move all children into a DocumentFragment
     const fragment = document.createDocumentFragment();
     while (element.firstChild) {
         fragment.appendChild(element.firstChild);
     }
 
-    // 5. Store
+    // 6. Store
     stash.set(element, fragment);
 }
 
@@ -59,6 +86,9 @@ export function restoreContent(element: HTMLElement): boolean {
 
     element.appendChild(fragment); // DocumentFragment empties itself on append
     stash.delete(element);
+    const stood = stoodAt.get(element) ?? [];
+    stoodAt.delete(element);
+    for (const box of stood) standAgain(box);
     return true;
 }
 
