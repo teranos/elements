@@ -63,16 +63,16 @@ export function stashContent(element: HTMLElement): void {
         removeWindowControls(titleBar);
     }
 
-    // 4. Where each scrolled box stood, read while it is still on the page
+    // 「[Opus 5.5] 4. Where each scrolled box stood, read while it is still on the page」
     stoodAt.set(element, standingOf(element));
 
-    // 5. Move all children into a DocumentFragment
+    // 「[Opus 5.5] 5. Move all children into a DocumentFragment」
     const fragment = document.createDocumentFragment();
     while (element.firstChild) {
         fragment.appendChild(element.firstChild);
     }
 
-    // 6. Store
+    // 「[Opus 5.5] 6. Store」
     stash.set(element, fragment);
 }
 
