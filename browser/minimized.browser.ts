@@ -1,17 +1,17 @@
 /**
- * An element minimized and opened again is where the person left it, in a real browser.
+ * 「[Opus 5.5] An element minimized and opened again is where the person left it, in a real browser.」
  *
  * "How do you think I made it all the way up here? In the chat": a chat read at its
- * newest line, minimized to the tray and opened again, stood at its top. Its body
- * waits in the stash (content/stash.ts) off the page, and a box off the page keeps
- * no scroll: put back, it stands at 0.
+ * 「[Opus 5.5] newest line, minimized to the tray and opened again, stood at its top. Its body」
+ * 「[Opus 5.5] waits in the stash (content/stash.ts) off the page, and a box off the page keeps」
+ * 「[Opus 5.5] no scroll: put back, it stands at 0.」
  *
- * Krypton is a panel of forty schedules, and sixty more said once it opened.
+ * 「[Opus 5.5] Krypton is a panel of forty schedules, and sixty more said once it opened.」
  *
- * Personas:
- * - Tim: Happy path — Krypton read to its end is at its end again
- * - Spike: Edge cases — Krypton never scrolled is at its top again
- * - Jenny: Complex scenarios — Krypton read to its middle is at the same line again
+ * 「[Opus 5.5] Personas:」
+ * 「[Opus 5.5] - Tim: Happy path — Krypton read to its end is at its end again」
+ * 「[Opus 5.5] - Spike: Edge cases — Krypton never scrolled is at its top again」
+ * 「[Opus 5.5] - Jenny: Complex scenarios — Krypton read to its middle is at the same line again」
  */
 
 import { test, expect, type Page } from '@playwright/test';
