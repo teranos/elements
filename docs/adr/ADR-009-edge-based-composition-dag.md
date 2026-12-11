@@ -1,7 +1,6 @@
 # ADR-009: Edge-Based Composition DAG for Multi-Directional Melding
 
-## Status
-Phase 3 Complete (Composition extension + cross-axis sub-containers)
+
 
 ## Context
 
@@ -111,23 +110,6 @@ message Composition {
 
 ## Consequences
 
-### Positive
-- Supports arbitrary DAG topologies for future features
-- Single source of truth via proto (cross-language safety)
-- Database schema matches graph semantics (edges table)
-- Follows established patterns (ADR-006, ADR-007)
-- No technical debt from temporary solutions
-- **DAG-native thinking:** No derived fields, traverse edges directly
-- Proto field reservation prevents future mistakes
-
-### Negative
-- Breaking change requires database recreation
-- More complex than flat arrays for simple chains
-- Edge traversal requires graph algorithms (topological sort for ordering)
-
-### Neutral
-- Proto generation adds build step (already exists)
-- Go uses proto at boundaries, internal structs for DB (ADR-006 pattern)
 
 ## Alternatives Considered
 
@@ -152,8 +134,5 @@ Edge-based composition uses a port-based model (à la GoFlow).
 
 ## References
 
-- [GoFlow](https://github.com/trustmaster/goflow) - FBP approach for Go
 - [Graphology](https://graphology.github.io/) - JS graph library
 - Protocol Labs: [Designing a Dataflow Editor](https://research.protocol.ai/blog/2021/designing-a-dataflow-editor-with-typescript-and-react/)
-- Issue #441: Multi-glyph melding UI
-- `docs/development/multi-element-meld.md`: Implementation checklist
