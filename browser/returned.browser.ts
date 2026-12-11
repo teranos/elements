@@ -1,17 +1,17 @@
 /**
- * A button opened, read, returned to its button and opened again is where the person left it, in a real browser.
+ * 「[Opus 5.5] A button opened, read, returned to its button and opened again is where the person left it, in a real browser.」
  *
- * Opened again, it stood at its top, lost three ways, each a box that could not scroll for a moment:
- * - at rest, the button was unstyled before its body was stashed, and the stash read 0 (forms/button.ts);
- * - opened again, its body went back into the button before it was a window (content/stash.ts);
- * - settled, the window fit what it held, unconstrained for a moment (window/window.ts).
+ * 「[Opus 5.5] Opened again, it stood at its top, lost three ways, each a box that could not scroll for a moment:」
+ * 「[Opus 5.5] - at rest, the button was unstyled before its body was stashed, and the stash read 0 (forms/button.ts);」
+ * 「[Opus 5.5] - opened again, its body went back into the button before it was a window (content/stash.ts);」
+ * 「[Opus 5.5] - settled, the window fit what it held, unconstrained for a moment (window/window.ts).」
  *
- * Germanium's window says one line; a hundred and twenty more are said once it opened.
+ * 「[Opus 5.5] Germanium's window says one line; a hundred and twenty more are said once it opened.」
  *
- * Personas:
- * - Tim: Happy path — read to its end, it is at its end again
- * - Spike: Edge cases — never scrolled, it is at its top again
- * - Jenny: Complex scenarios — read to its middle, it is at the same line again
+ * 「[Opus 5.5] Personas:」
+ * 「[Opus 5.5] - Tim: Happy path — read to its end, it is at its end again」
+ * 「[Opus 5.5] - Spike: Edge cases — never scrolled, it is at its top again」
+ * 「[Opus 5.5] - Jenny: Complex scenarios — read to its middle, it is at the same line again」
  */
 
 import { test, expect, type Page } from '@playwright/test';
