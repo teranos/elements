@@ -23,20 +23,88 @@ const AT_END = 2;
 interface Stood { box: HTMLElement; top: number; left: number; atEnd: boolean }
 const stoodAt = new WeakMap<HTMLElement, Stood[]>();
 
+/** A box being put back as it grows: where to, and how to stop. One putting back at a time, the newest. */
+const puttingBack = new WeakMap<HTMLElement, { stood: Stood; stop: () => void }>();
+
 function standingOf(element: HTMLElement): Stood[] {
     const stood: Stood[] = [];
     for (const box of Array.from(element.querySelectorAll<HTMLElement>('*'))) {
+        // 「[Opus 5.5] Still being put back: the newer putting back takes over from this one. Where it cannot scroll yet,」
+        // 「[Opus 5.5] where it was going is where it stands; where it can, where it is now is, whoever moved it there.」
+        const pending = puttingBack.get(box);
+        if (pending) {
+            pending.stop();
+            if (!canStand(pending.stood)) { stood.push(pending.stood); continue; }
+        }
         if (box.scrollTop === 0 && box.scrollLeft === 0) continue;
-        stood.push({ box, top: box.scrollTop, left: box.scrollLeft, atEnd: box.scrollHeight - box.clientHeight - box.scrollTop <= AT_END });
+        const down = box.scrollHeight - box.clientHeight;
+        // 「[Opus 5.5] At its end only if it scrolls down at all: a strip that scrolls only sideways is at no end.」
+        stood.push({ box, top: box.scrollTop, left: box.scrollLeft, atEnd: down > AT_END && down - box.scrollTop <= AT_END });
     }
     return stood;
 }
 
-/** Puts a box back where it stood: at its end if it was read to its end, at once (a smooth scroller would animate from 0). */
-function standAgain({ box, top, left, atEnd }: Stood): void {
+/** Puts a box where it stood: at its end if it was read to its end, at once (a smooth scroller would animate from 0). */
+function put({ box, top, left, atEnd }: Stood): void {
     const at = { top: atEnd ? box.scrollHeight : top, left };
     if (typeof box.scrollTo === 'function') box.scrollTo({ ...at, behavior: 'instant' });
     else { box.scrollTop = at.top; box.scrollLeft = at.left; }
+}
+
+/** Whether a box can scroll on each axis it was scrolled on. */
+function canStand({ box, top, left, atEnd }: Stood): boolean {
+    const down = box.scrollHeight - box.clientHeight;
+    const across = box.scrollWidth - box.clientWidth;
+    return ((top === 0 && !atEnd) || down > AT_END) && (left === 0 || across > 0);
+}
+
+/** Whether a box stands where it stood, on each axis it was scrolled on: one that cannot scroll there yet stands nowhere. */
+function standing({ box, top, left, atEnd }: Stood): boolean {
+    const down = box.scrollHeight - box.clientHeight;
+    const across = box.scrollWidth - box.clientWidth;
+    const downStands = atEnd ? down > AT_END && down - box.scrollTop <= AT_END
+        : top === 0 || (down > 0 && Math.abs(box.scrollTop - top) <= 1);
+    const acrossStands = left === 0 || (across > 0 && Math.abs(box.scrollLeft - left) <= 1);
+    return downStands && acrossStands;
+}
+
+/** What a person does in a box that is theirs, not the stash's: it stops putting the box back. */
+const TAKEN = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+/**
+ * 「[Opus 5.5] Puts a box back where it stood. A body put back before its element is laid out as what it opens」
+ * 「[Opus 5.5] as (a button's, carried into its window) cannot scroll yet: it is put back again as it grows,」
+ * 「[Opus 5.5] until it stands there or the person takes it.」
+ */
+function standAgain(stood: Stood): void {
+    const { box } = stood;
+    puttingBack.get(box)?.stop();
+    put(stood);
+    if (standing(stood) || typeof ResizeObserver === 'undefined') return;
+    const growing = new ResizeObserver(() => {
+        put(stood);
+        if (standing(stood)) stop();
+    });
+    const stop = () => {
+        growing.disconnect();
+        for (const kind of TAKEN) box.removeEventListener(kind, stop);
+        if (puttingBack.get(box)?.stop === stop) puttingBack.delete(box);
+    };
+    for (const kind of TAKEN) box.addEventListener(kind, stop, { passive: true });
+    puttingBack.set(box, { stood, stop });
+    growing.observe(box);
+}
+
+/**
+ * 「[Opus 5.5] Runs change, and puts each scrolled box in the element back where it stood before it. A form」
+ * 「[Opus 5.5] that lays the element out again (a window settling to fit what it holds) leaves its body」
+ * 「[Opus 5.5] unconstrained for a moment, and a box that cannot scroll stands at 0.」
+ */
+export function keepingScroll<T>(element: HTMLElement, change: () => T): T {
+    const stood = standingOf(element);
+    const changed = change();
+    for (const box of stood) if (box.box.isConnected) standAgain(box);
+    return changed;
 }
 
 /**
