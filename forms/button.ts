@@ -138,9 +138,9 @@ export function buttonFrom(item: Element, options: ButtonOptions = {}): HTMLElem
 
     /** What a button is: its label, its role, the host's class. Nothing else. */
     const rest = () => {
-        // The body it had as a window waits for the next one; the words stay out. Stashed while it is
-        // still laid out as the window it was: unstyled first, its body stopped scrolling and stood at 0,
-        // and was stashed as never read (content/stash.ts).
+        // 「[Opus 5.5] The body it had as a window waits for the next one; the words stay out. Stashed while it is」
+        // 「[Opus 5.5] still laid out as the window it was: unstyled first, its body stopped scrolling and stood at 0,」
+        // 「[Opus 5.5] and was stashed as never read (content/stash.ts).」
         label.remove();
         label.style.flex = '';
         if (element.firstChild) stashContent(element);
