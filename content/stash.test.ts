@@ -1,15 +1,15 @@
 /**
- * Where a scrolled box stood, kept across the stash (content/stash.ts).
+ * 「[Opus 5.5] Where a scrolled box stood, kept across the stash (content/stash.ts).」
  *
- * The test DOMs have no layout: a box here is given its sizes, and scrolls within them as a
- * browser's does, clamped. A ResizeObserver here is one the test makes grow. What a real browser
- * does is browser/minimized.browser.ts's and browser/returned.browser.ts's.
+ * 「[Opus 5.5] The test DOMs have no layout: a box here is given its sizes, and scrolls within them as a」
+ * 「[Opus 5.5] browser's does, clamped. A ResizeObserver here is one the test makes grow. What a real browser」
+ * 「[Opus 5.5] does is browser/minimized.browser.ts's and browser/returned.browser.ts's.」
  *
- * Personas:
- * - Tim: Happy path — a box read to its middle stands there again, and nothing is left watching it
- * - Spike: Edge cases — a strip that scrolls only sideways stands where it was and is let go of
- * - Jenny: Complex scenarios — a box put back twice: the older putting back writes nothing over the newer;
- *   laid out again before it could scroll, it still gets to where it was read to
+ * 「[Opus 5.5] Personas:」
+ * 「[Opus 5.5] - Tim: Happy path — a box read to its middle stands there again, and nothing is left watching it」
+ * 「[Opus 5.5] - Spike: Edge cases — a strip that scrolls only sideways stands where it was and is let go of」
+ * 「[Opus 5.5] - Jenny: Complex scenarios — a box put back twice: the older putting back writes nothing over the newer;」
+ *   「[Opus 5.5] laid out again before it could scroll, it still gets to where it was read to」
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
