@@ -49,9 +49,9 @@ function standing({ box, top, atEnd }: Stood): boolean {
 const TAKEN = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
 /**
- * Puts a box back where it stood. A body put back before its element is laid out as what it opens
- * as (a button's, carried into its window) cannot scroll yet: it is put back again as it grows,
- * until it stands there or the person takes it.
+ * 「[Opus 5.5] Puts a box back where it stood. A body put back before its element is laid out as what it opens」
+ * 「[Opus 5.5] as (a button's, carried into its window) cannot scroll yet: it is put back again as it grows,」
+ * 「[Opus 5.5] until it stands there or the person takes it.」
  */
 function standAgain(stood: Stood): void {
     put(stood);
@@ -70,9 +70,9 @@ function standAgain(stood: Stood): void {
 }
 
 /**
- * Runs change, and puts each scrolled box in the element back where it stood before it. A form
- * that lays the element out again (a window settling to fit what it holds) leaves its body
- * unconstrained for a moment, and a box that cannot scroll stands at 0.
+ * 「[Opus 5.5] Runs change, and puts each scrolled box in the element back where it stood before it. A form」
+ * 「[Opus 5.5] that lays the element out again (a window settling to fit what it holds) leaves its body」
+ * 「[Opus 5.5] unconstrained for a moment, and a box that cannot scroll stands at 0.」
  */
 export function keepingScroll<T>(element: HTMLElement, change: () => T): T {
     const stood = standingOf(element);
