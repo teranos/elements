@@ -38,10 +38,12 @@ describe('Spike: the button fit does not reach it', () => {
     });
 });
 
+// "Still it feels like you could put three times as much information in there", "let's go with your proposal. I want it
+// entirely, starting with elements": the press stays 36pt, the pill around it is 4pt in, not the Claude app's 8.
 describe('Jenny: the pill around its presses', () => {
-    test('is the Claude app\'s: a 36pt press, 8pt in from the pill\'s edge', () => {
+    test('is a 36pt press, 4pt in from the pill\'s edge', () => {
         expect(SAY_PRESS).toBe(36);
-        expect(SAY_INSET).toBe(8);
+        expect(SAY_INSET).toBe(4);
     });
 });
 

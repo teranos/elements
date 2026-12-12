@@ -144,7 +144,8 @@ describe('Spike: a gap not in the set', () => {
 
 describe('Jenny: the package itself', () => {
     test('its own insets are sizes of the set', () => {
-        expect(SAY_INSET).toBe(GAPS.md);
+        // "three times as much information in there": the pill's inset is sm, its presses' space between them md.
+        expect(SAY_INSET).toBe(GAPS.sm);
         expect(TITLE_INSET).toBe(GAPS.sm);
     });
 

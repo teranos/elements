@@ -13,6 +13,7 @@
 
 import { describe, test, expect } from 'bun:test';
 import { declareSay, holdSay, SAY_HELD, SAY_INSET } from './say';
+import { fitRule } from '../fit';
 
 function chatElement(withField: boolean): { element: HTMLElement; body: HTMLElement } {
     const element = document.createElement('div');
@@ -175,6 +176,17 @@ describe('Tim: an input field', () => {
         expect(strip.dataset.scroller).toBe('sideways');
         expect(strip.style.getPropertyValue('overflow-x')).toBe('auto');
         expect(strip.style.getPropertyValue('flex-wrap')).toBe('nowrap');
+    });
+
+    // "Still it feels like you could put three times as much information in there": a strip with no pill seen was still
+    // a line of its row, and the row's gap above the pill. It shows by the package's rule while a pill in it shows.
+    test('its pills\' strip takes room only while a pill in it shows', () => {
+        const { box } = inputField(true);
+        const strip = box.previousElementSibling as HTMLElement;
+        expect(strip.style.getPropertyValue('display')).toBe('');
+        const rule = fitRule('[data-element-id]');
+        expect(rule).toContain('[data-element-id] [data-say-pills] { display: flex !important; }');
+        expect(rule).toContain('[data-element-id] [data-say-pills]:not(:has(> :not([hidden]))) { display: none !important; }');
     });
 
     // "IF THERE ARE MESSAGES PENDING TO BE SENT, AS A COLLECTED BATCH, I SEE IT": what waits is a pill, not an overlay

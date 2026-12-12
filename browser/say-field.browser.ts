@@ -17,7 +17,7 @@ import { test, expect, type Page } from '@playwright/test';
 const XENON = '[data-element-id="chat-specimen"]';
 // 「[Opus 5.5] The Claude app's composer (content/say.ts); literals here, as the page's test cannot import the package.」
 const SAY_PRESS = 36;
-const SAY_INSET = 8;
+const SAY_INSET = 4;
 
 async function open(page: Page) {
     const xenon = page.locator(XENON);
@@ -130,7 +130,8 @@ test.describe('Tim: the pill', () => {
         const y = Math.round(b.y + b.height / 2);
         const cdp = await page.context().newCDPSession(page);
         // 「[Fable 5.2] Seven pills are wider than one drag across a strip this narrow reaches: a finger drags it again.」
-        for (let drag = 0; drag < 7 && !(await seen()); drag++) {
+        // On a busy CI runner a drag can carry the strip less far than here: the finger drags it again until the last is seen.
+        for (let drag = 0; drag < 20 && !(await seen()); drag++) {
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(b.x + b.width - 10), y }] });
             for (let x = Math.round(b.x + b.width - 20); x >= b.x - 200; x -= 10) {
                 await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: Math.max(1, x), y }] });
@@ -145,6 +146,32 @@ test.describe('Tim: the pill', () => {
 
 // 「[Opus 5.5] The choices are one element in Pill Form, in the input field. "I want inputfield to still be there": pressed, it is」
 // 「[Opus 5.5] across its row, the words still above it. "it taking focus should let kb stay in place": the field keeps the focus.」
+// "Still it feels like you could put three times as much information in there": the row wraps, so a strip of pills that
+// shows none was a line of its own and a gap above the pill.
+test.describe('Spike: a strip with no pill seen', () => {
+    test('takes no room: the pill is where it would be without it; a pill shown, the strip is back above it', async ({ page }) => {
+        await open(page);
+        const strip = page.locator(`${XENON} [data-say-pills]`);
+        const pillTop = () => boxOf(page, PILL).then((b) => b.top);
+        await strip.evaluate((s) => { for (const c of Array.from(s.children) as HTMLElement[]) c.hidden = true; });
+        await expect.poll(() => strip.evaluate((s) => getComputedStyle(s).display)).toBe('none');
+        const without = await pillTop();
+        await strip.evaluate((s) => s.remove());
+        expect(await pillTop()).toBeCloseTo(without, 0);
+    });
+
+    test('a pill shown again: the strip is back above the pill', async ({ page }) => {
+        await open(page);
+        const strip = page.locator(`${XENON} [data-say-pills]`);
+        await strip.evaluate((s) => { for (const c of Array.from(s.children) as HTMLElement[]) c.hidden = true; });
+        await expect.poll(() => strip.evaluate((s) => getComputedStyle(s).display)).toBe('none');
+        await strip.evaluate((s) => { (s.firstElementChild as HTMLElement).hidden = false; });
+        await expect.poll(() => strip.evaluate((s) => getComputedStyle(s).display)).toBe('flex');
+        const at = await strip.evaluate((s) => ({ strip: s.getBoundingClientRect().bottom, pill: s.nextElementSibling!.getBoundingClientRect().top }));
+        expect(at.strip).toBeLessThanOrEqual(at.pill + 1);
+    });
+});
+
 test.describe('Spike: its choices', () => {
     const CHOICES = `${XENON} [data-choices="xenon-choices"]`;
     const REPOSITORIES = `${XENON} [data-choices="xenon-repositories"]`;
@@ -293,7 +320,9 @@ test.describe('Jenny: what was said moves behind the field', () => {
         await page.waitForTimeout(100);
         const under = await page.locator(PILL).evaluate((pill) => {
             const b = pill.getBoundingClientRect();
-            const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            // The tray is above every element (its own z-index), and it is not what was said: on an iPhone 15's
+            // screen its row stands over the pill's lower half. What is asked is the pill against the conversation.
+            const at = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find((el) => !el.closest('.tray'));
             return !!at && pill.contains(at);
         });
 

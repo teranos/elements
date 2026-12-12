@@ -1,6 +1,6 @@
 {
   "name": "@teranos/elements",
-  "version": "1.38.2",
+  "version": "1.39.0",
   "license": "MIT",
   "exports": "./index.ts",
   "publish": {
