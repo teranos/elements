@@ -7,11 +7,11 @@
  * attribute. Krypton, a panel, is the element.
  *
  * Personas:
- * - Tim: Happy path — a panel's text is at the package's 11, 12 on a Compact screen, whatever the page's own rules say
+ * 「[Opus 5.5] - Tim: Happy path — a panel's text is at the package's 11, 12 on a Compact screen, whatever the page's own rules say」
  * - Spike: Edge cases — a host's important rule and a style attribute, even important, change nothing
  * - Jenny: Complex scenarios — a node sized lg is at 14, and a dot's symbol is not the rule's;
- *   the person's larger text size makes it larger, and a host's smaller root makes nothing smaller;
- *   on a Compact screen no text in a panel is under 12
+ *   「[Opus 5.5] the person's larger text size makes it larger, and a host's smaller root makes nothing smaller;」
+ *   「[Opus 5.5] on a Compact screen no text in a panel is under 12」
  *
  * "I don't want to see the 11px size at all ever on mobile"; "not just 11 is hard on my eyes but also 1, 9,8,7,6,5,4,3,2,1".
  */
