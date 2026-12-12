@@ -98,7 +98,7 @@ test.describe('Jenny: a field, small by a host, in an element', () => {
             line: getComputedStyle(el.querySelector('.host-editor[contenteditable="true"] > div')!).fontSize,
             plain: getComputedStyle(el.querySelector('.host-editor[contenteditable="false"]')!).fontSize,
         }));
-        expect(sizes).toEqual({ editor: '16px', line: '16px', plain: '11px' });
+        expect(sizes).toEqual({ editor: '16px', line: '16px', plain: page.viewportSize()!.width < 600 ? '12px' : '11px' });
     });
 
     test('a field in a shadow root is at 16 too, the root attached before or after', async ({ page }) => {

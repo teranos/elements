@@ -20,7 +20,8 @@ import { describe, test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
-import { TEXT_SIZES, FIELD_TEXT_SIZE, sizeText } from './text';
+import { TEXT_SIZES, FIELD_TEXT_SIZE, COMPACT_LEAST_TEXT, sizeText } from './text';
+import { COMPACT_WIDTH } from './compact';
 import { setForm } from './dataset';
 import { canvasPlaced } from './canvas/placed';
 
@@ -254,5 +255,36 @@ describe('Jenny: the package itself', () => {
             });
         }
         expect(found).toEqual([]);
+    });
+});
+
+// "I don't want to see the 11px size at all ever on mobile"; "not just 11 is hard on my eyes but also 1, 9,8,7,6,5,4,3,2,1".
+// On a Compact screen no text is under 12: xs and sm, and what an element is at until sized, are drawn at 12 there.
+describe('Jenny: on a Compact screen', () => {
+    const compactBlock = () => {
+        sizeText(document.createElement('span'), 'xs');
+        const css = rule()!.textContent ?? '';
+        const at = css.lastIndexOf(`@media ${COMPACT_WIDTH} {`);
+        expect(at).toBeGreaterThan(-1);
+        return css.slice(at);
+    };
+
+    test('no size is under 12', () => {
+        expect(COMPACT_LEAST_TEXT).toBe(12);
+        const block = compactBlock();
+        expect(block).toContain('[data-text-size="xs"] { font-size: 12px !important; }');
+        expect(block).toContain('[data-text-size="sm"] { font-size: 12px !important; }');
+        expect(block).toContain('--font-size-xs: 12px !important;');
+        expect(block).toContain('--font-size-sm: 12px !important;');
+    });
+
+    test('what an element is at until sized is 12 there', () => {
+        expect(compactBlock()).toContain('[data-element-id]:not(.dot) { font-size: 12px !important; }');
+    });
+
+    test('a size already 12 or more is what it is', () => {
+        const block = compactBlock();
+        expect(block).not.toContain('[data-text-size="md"]');
+        expect(block).not.toContain('[data-text-size="lg"]');
     });
 });

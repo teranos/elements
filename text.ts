@@ -4,12 +4,17 @@
 
 import { fitRule, takeOffFit } from './fit';
 import { GAPS } from './gap-sizes';
+import { COMPACT_WIDTH } from './compact';
 
 /** px: the sizes text inside an element is read at, hand-tuned. */
 export const TEXT_SIZES: Readonly<{ xs: 10; sm: 11; md: 13; lg: 14 }> = Object.freeze({ xs: 10, sm: 11, md: 13, lg: 14 } as const);
 
 /** A size from the set. Any other size does not compile. */
 export type TextSize = keyof typeof TEXT_SIZES;
+
+// "I don't want to see the 11px size at all ever on mobile"; "not just 11 is hard on my eyes but also 1, 9,8,7,6,5,4,3,2,1".
+/** px: on a Compact screen, no text is under this. */
+export const COMPACT_LEAST_TEXT = 12;
 
 /** px: a field's or editor's text, not a size a host picks: under 16, iOS zooms the page when it is tapped. */
 export const FIELD_TEXT_SIZE = 16;
@@ -92,6 +97,16 @@ ${ELEMENT} :is(input, textarea, select):is([data-text-size], *) { font-size: ${w
 ${ELEMENT} :is(${EDITOR}, ${EDITOR} *):is([data-text-size], *) { font-size: ${written(FIELD_TEXT_SIZE)} !important; }
 ${Object.entries(TEXT_SIZES).map(([name, px]) =>
     `${SURFACE} [data-text-size="${name}"], ${SURFACE}[data-text-size="${name}"] { font-size: ${written(px)} !important; }`).join('\n')}
+${COMPACT()}
+}`;
+
+const UNDER_LEAST = (): [string, number][] => Object.entries(TEXT_SIZES).filter(([, px]) => px < COMPACT_LEAST_TEXT);
+
+const COMPACT = (): string => `@media ${COMPACT_WIDTH} {
+:root { ${UNDER_LEAST().map(([name]) => `--font-size-${name}: ${written(COMPACT_LEAST_TEXT)} !important;`).join(' ')} }
+${TEXT_SIZES[DEFAULT] < COMPACT_LEAST_TEXT ? `${ELEMENT} { font-size: ${written(COMPACT_LEAST_TEXT)} !important; }` : ''}
+${UNDER_LEAST().map(([name]) =>
+    `${ELEMENT} [data-text-size="${name}"], ${ELEMENT}[data-text-size="${name}"], ${SURFACE} [data-text-size="${name}"], ${SURFACE}[data-text-size="${name}"] { font-size: ${written(COMPACT_LEAST_TEXT)} !important; }`).join('\n')}
 }`;
 
 // A document stylesheet does not reach into a shadow root: the field rule is put into each open one

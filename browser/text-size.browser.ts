@@ -7,10 +7,13 @@
  * attribute. Krypton, a panel, is the element.
  *
  * Personas:
- * - Tim: Happy path — a panel's text is at the package's 11, whatever the page's own rules say
+ * - Tim: Happy path — a panel's text is at the package's 11, 12 on a Compact screen, whatever the page's own rules say
  * - Spike: Edge cases — a host's important rule and a style attribute, even important, change nothing
  * - Jenny: Complex scenarios — a node sized lg is at 14, and a dot's symbol is not the rule's;
- *   the person's larger text size makes it larger, and a host's smaller root makes nothing smaller
+ *   the person's larger text size makes it larger, and a host's smaller root makes nothing smaller;
+ *   on a Compact screen no text in a panel is under 12
+ *
+ * "I don't want to see the 11px size at all ever on mobile"; "not just 11 is hard on my eyes but also 1, 9,8,7,6,5,4,3,2,1".
  */
 
 import { test, expect, type Page } from '@playwright/test';
@@ -25,6 +28,11 @@ async function openKrypton(page: Page) {
     return krypton;
 }
 
+const compact = (page: Page) => page.viewportSize()!.width < 600;
+
+/** The package's sm: 11, and 12 on a Compact screen. */
+const sm = (page: Page) => (compact(page) ? '12px' : '11px');
+
 const sizeOf = (page: Page, selector: string) =>
     page.locator(selector).first().evaluate((el) => getComputedStyle(el).fontSize);
 
@@ -34,11 +42,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('Tim: a panel\'s text', () => {
-    test('is at 11, the package\'s, title and rows alike', async ({ page }) => {
+    test('is at 11, the package\'s, 12 on a Compact screen, title and rows alike', async ({ page }) => {
         await openKrypton(page);
 
-        expect(await sizeOf(page, `${KRYPTON} > .title-bar`)).toBe('11px');
-        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe('11px');
+        expect(await sizeOf(page, `${KRYPTON} > .title-bar`)).toBe(sm(page));
+        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe(sm(page));
     });
 });
 
@@ -47,7 +55,7 @@ test.describe('Spike: a host that sizes text anyway', () => {
         await page.addStyleTag({ content: '[data-scroller="body"] div { font-size: 30px !important; }' });
         await openKrypton(page);
 
-        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe('11px');
+        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe(sm(page));
     });
 
     test('a style attribute set important changes nothing, and is taken off', async ({ page }) => {
@@ -55,7 +63,7 @@ test.describe('Spike: a host that sizes text anyway', () => {
         const row = page.locator(`${KRYPTON} [data-scroller="body"] div`).first();
         await row.evaluate((el) => { (el as HTMLElement).style.setProperty('font-size', '30px', 'important'); });
 
-        await expect.poll(() => row.evaluate((el) => getComputedStyle(el).fontSize)).toBe('11px');
+        await expect.poll(() => row.evaluate((el) => getComputedStyle(el).fontSize)).toBe(sm(page));
         expect(await row.evaluate((el) => (el as HTMLElement).style.fontSize)).toBe('');
     });
 
@@ -65,7 +73,7 @@ test.describe('Spike: a host that sizes text anyway', () => {
             body.insertAdjacentHTML('beforeend', '<p id="loud" style="font-size: 30px !important">loud</p>');
         });
 
-        await expect.poll(() => page.locator('#loud').evaluate((el) => getComputedStyle(el).fontSize)).toBe('11px');
+        await expect.poll(() => page.locator('#loud').evaluate((el) => getComputedStyle(el).fontSize)).toBe(sm(page));
     });
 
     test('a style attribute changes nothing', async ({ page }) => {
@@ -73,7 +81,7 @@ test.describe('Spike: a host that sizes text anyway', () => {
         const row = page.locator(`${KRYPTON} [data-scroller="body"] div`).first();
         await row.evaluate((el) => { (el as HTMLElement).style.fontSize = '30px'; });
 
-        expect(await row.evaluate((el) => getComputedStyle(el).fontSize)).toBe('11px');
+        expect(await row.evaluate((el) => getComputedStyle(el).fontSize)).toBe(sm(page));
     });
 });
 
@@ -119,7 +127,7 @@ test.describe('Jenny: the person\'s text size, and a host\'s root', () => {
         await page.locator(KRYPTON).waitFor();
         await openKrypton(page);
 
-        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe('16.5px');
+        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe(compact(page) ? '18px' : '16.5px');
         expect(await field(page)).toBe('24px');
     });
 
@@ -127,7 +135,7 @@ test.describe('Jenny: the person\'s text size, and a host\'s root', () => {
         await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
         await openKrypton(page);
 
-        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe('11px');
+        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe(sm(page));
         expect(await field(page)).toBe('16px');
     });
 
@@ -142,7 +150,7 @@ test.describe('Jenny: the person\'s text size, and a host\'s root', () => {
         await page.locator(KRYPTON).waitFor();
         await openKrypton(page);
 
-        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe('11px');
+        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe(sm(page));
         expect(await field(page)).toBe('16px');
     });
 
@@ -150,7 +158,7 @@ test.describe('Jenny: the person\'s text size, and a host\'s root', () => {
         await openKrypton(page);
         await page.locator(KRYPTON).evaluate((el) => { (el as HTMLElement).style.setProperty('--elements-text-scale', '3'); });
 
-        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe('11px');
+        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe(sm(page));
         expect(await field(page)).toBe('16px');
     });
 
@@ -158,7 +166,29 @@ test.describe('Jenny: the person\'s text size, and a host\'s root', () => {
         await page.evaluate(() => { document.documentElement.style.fontSize = '10px'; });
         await openKrypton(page);
 
-        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe('11px');
+        expect(await sizeOf(page, `${KRYPTON} [data-scroller="body"] div`)).toBe(sm(page));
         expect(await field(page)).toBe('16px');
+    });
+});
+
+test.describe('Jenny: on a Compact screen', () => {
+    test('no text in a panel is under 12, a node sized xs neither', async ({ page }) => {
+        test.skip(!compact(page), 'a Compact screen is under 600 wide');
+        await openKrypton(page);
+        await page.locator(`${KRYPTON} [data-scroller="body"] div`).first().evaluate((el) => { (el as HTMLElement).dataset.textSize = 'xs'; });
+
+        const sizes = await page.locator(`${KRYPTON}, ${KRYPTON} *`).evaluateAll((els) =>
+            els.filter((el) => (el.textContent ?? '').trim() !== '').map((el) => parseFloat(getComputedStyle(el).fontSize)));
+        expect(sizes.length).toBeGreaterThan(0);
+        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+    });
+
+    test('a Regular screen keeps xs at 10', async ({ page }) => {
+        test.skip(compact(page), 'a Regular screen is 600 wide or more');
+        await openKrypton(page);
+        const row = page.locator(`${KRYPTON} [data-scroller="body"] div`).first();
+        await row.evaluate((el) => { (el as HTMLElement).dataset.textSize = 'xs'; });
+
+        expect(await row.evaluate((el) => getComputedStyle(el).fontSize)).toBe('10px');
     });
 });
