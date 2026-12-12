@@ -55,6 +55,8 @@ ${element} [data-say-box]:focus-within { outline: 2px solid currentColor; outlin
 ${element} :is(input, textarea)::placeholder { color: color-mix(in srgb, currentColor 65%, transparent); }
 ${element} [data-pill-moving] { box-sizing: border-box !important; border-radius: ${SAY_PRESS / 2 + SAY_INSET}px !important; padding: ${SAY_INSET}px !important; }
 ${element} [data-form="pill"]:not([hidden]):not([data-pill-moving]) { display: inline-flex !important; align-items: center !important; box-sizing: border-box !important; border-radius: 9999px !important; padding: 0.5em 1em !important; cursor: pointer; }
+${element} [data-say-pills] { display: flex !important; }
+${element} [data-say-pills]:not(:has(> :not([hidden]))) { display: none !important; }
 ${element} [data-say-pills] > [data-form="pill"] { flex: 0 0 auto !important; }
 ${element} :where([data-say-pinned] [data-say-pills] > :is([data-form="pill"], [data-form="pillOpen"])) { background-color: var(--say-surface); }
 ${element} [data-form="pillOpen"]:not([data-pill-moving]) { display: block !important; box-sizing: border-box !important; width: 100% !important; border-radius: ${SAY_PRESS / 2 + SAY_INSET}px !important; padding: ${SAY_INSET}px !important; }
