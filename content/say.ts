@@ -49,7 +49,7 @@ export interface SayPresses {
  * "The pills should be above, and outside of inputfield area": their strip, above the input field in its row, one line
  * 「[Opus 5.5] dragged sideways: "normally you're able to drag pills sideways in most applications". Never wrapped.」
  */
-// Its display is the package's rule's (fit.ts): shown while a pill in it shows, and no line of its row otherwise.
+// 「[Opus 5.5] Its display is the package's rule's (fit.ts): shown while a pill in it shows, and no line of its row otherwise.」
 const STRIP: Record<string, string> = {
     'flex-wrap': 'nowrap', 'align-items': 'center',
     flex: '1 1 100%', width: '100%', 'min-width': '0', order: '98', 'box-sizing': 'border-box', margin: '0',
