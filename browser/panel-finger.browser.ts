@@ -11,6 +11,7 @@
  * Personas:
  * - Tim: Happy path — swiped far down, it goes to the tray
  * - Spike: Edge cases — swiped a little and slowly, it stays a panel
+ * - Jenny: Complex scenarios — the finger need not land on the 16px strip: anywhere in the top 44px of the panel takes the swipe
  */
 
 import { test, expect, type Page } from '@playwright/test';
@@ -25,12 +26,15 @@ async function open(page: Page) {
     return krypton;
 }
 
-/** A finger down on the title bar's left part, moved `by` px down in `steps`, `pause` ms apart, then lifted. */
-async function swipe(page: Page, by: number, steps: number, pause: number): Promise<void> {
+/**
+ * A finger down on the title bar's left part, moved `by` px down in `steps`, `pause` ms apart, then lifted. `below`
+ * puts the finger that far below the top of the bar instead of in its middle.
+ */
+async function swipe(page: Page, by: number, steps: number, pause: number, below?: number): Promise<void> {
     const bar = page.locator(`${KRYPTON} > .title-bar`);
     const box = (await bar.boundingBox())!;
     const x = box.x + 40;
-    const y = box.y + box.height / 2;
+    const y = below === undefined ? box.y + box.height / 2 : box.y + below;
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     for (let i = 1; i <= steps; i++) {
@@ -63,6 +67,39 @@ test.describe('Spike: short of it', () => {
         const krypton = await open(page);
 
         await swipe(page, 60, 12, 60);
+        await page.waitForTimeout(400);
+
+        await expect(krypton).toHaveAttribute('data-form', 'panel');
+        expect(await krypton.evaluate((el) => el.style.transform)).toBe('');
+    });
+});
+
+// "No its too hard, too difficult, unforgiving, you expect me to place my finger perfectly": the strip is 16px, and a
+// finger is not. Apple Human Interface Guidelines, Layout: a control a finger takes is at least 44 by 44 points.
+test.describe('Jenny: where a finger lands', () => {
+    test('below the strip, still in the top 44px of the panel: swiped far down, it goes back to the tray', async ({ page }) => {
+        const krypton = await open(page);
+        const height = await page.evaluate(() => window.innerHeight);
+
+        await swipe(page, Math.round(height * 0.4), 12, 30, 36);
+
+        await expect(krypton).toHaveAttribute('data-form', 'dot');
+    });
+
+    test('further down, in what the panel holds: the swipe is what it holds, and it stays a panel', async ({ page }) => {
+        const krypton = await open(page);
+        const height = await page.evaluate(() => window.innerHeight);
+
+        await swipe(page, Math.round(height * 0.4), 12, 30, 120);
+        await page.waitForTimeout(400);
+
+        await expect(krypton).toHaveAttribute('data-form', 'panel');
+    });
+
+    test('a finger set down there and lifted moves nothing', async ({ page }) => {
+        const krypton = await open(page);
+
+        await swipe(page, 0, 1, 30, 36);
         await page.waitForTimeout(400);
 
         await expect(krypton).toHaveAttribute('data-form', 'panel');
