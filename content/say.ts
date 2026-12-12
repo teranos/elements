@@ -49,8 +49,9 @@ export interface SayPresses {
  * "The pills should be above, and outside of inputfield area": their strip, above the input field in its row, one line
  * 「[Opus 5.5] dragged sideways: "normally you're able to drag pills sideways in most applications". Never wrapped.」
  */
+// Its display is the package's rule's (fit.ts): shown while a pill in it shows, and no line of its row otherwise.
 const STRIP: Record<string, string> = {
-    display: 'flex', 'flex-wrap': 'nowrap', 'align-items': 'center',
+    'flex-wrap': 'nowrap', 'align-items': 'center',
     flex: '1 1 100%', width: '100%', 'min-width': '0', order: '98', 'box-sizing': 'border-box', margin: '0',
     'overflow-x': 'auto', 'overflow-y': 'hidden', 'scrollbar-width': 'none', 'overscroll-behavior-x': 'contain',
 };
@@ -65,7 +66,7 @@ export { SAY_PRESS, SAY_INSET } from './say-sizes';
 
 /** The input field the field and its presses are: one line, rounded whole, its presses SAY_INSET in. Literals: a const made of another is undefined in a Bun bundle. */
 const PILL: Record<string, string> = {
-    display: 'flex', 'align-items': 'center', padding: '8px', 'border-radius': '9999px',
+    display: 'flex', 'align-items': 'center', padding: '4px', 'border-radius': '9999px',
 };
 
 /**
