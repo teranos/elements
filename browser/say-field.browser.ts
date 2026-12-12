@@ -319,7 +319,9 @@ test.describe('Jenny: what was said moves behind the field', () => {
         await page.waitForTimeout(100);
         const under = await page.locator(PILL).evaluate((pill) => {
             const b = pill.getBoundingClientRect();
-            const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            // The tray is above every element (its own z-index), and it is not what was said: on an iPhone 15's
+            // screen its row stands over the pill's lower half. What is asked is the pill against the conversation.
+            const at = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find((el) => !el.closest('.tray'));
             return !!at && pill.contains(at);
         });
 
