@@ -130,7 +130,7 @@ test.describe('Tim: the pill', () => {
         const y = Math.round(b.y + b.height / 2);
         const cdp = await page.context().newCDPSession(page);
         // 「[Fable 5.2] Seven pills are wider than one drag across a strip this narrow reaches: a finger drags it again.」
-        // On a busy CI runner a drag can carry the strip less far than here: the finger drags it again until the last is seen.
+        // 「[Opus 5.5] On a busy CI runner a drag can carry the strip less far than here: the finger drags it again until the last is seen.」
         for (let drag = 0; drag < 20 && !(await seen()); drag++) {
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(b.x + b.width - 10), y }] });
             for (let x = Math.round(b.x + b.width - 20); x >= b.x - 200; x -= 10) {
@@ -147,7 +147,7 @@ test.describe('Tim: the pill', () => {
 // 「[Opus 5.5] The choices are one element in Pill Form, in the input field. "I want inputfield to still be there": pressed, it is」
 // 「[Opus 5.5] across its row, the words still above it. "it taking focus should let kb stay in place": the field keeps the focus.」
 // "Still it feels like you could put three times as much information in there": the row wraps, so a strip of pills that
-// shows none was a line of its own and a gap above the pill.
+// 「[Opus 5.5] shows none was a line of its own and a gap above the pill.」
 test.describe('Spike: a strip with no pill seen', () => {
     test('takes no room: the pill is where it would be without it; a pill shown, the strip is back above it', async ({ page }) => {
         await open(page);
@@ -320,8 +320,8 @@ test.describe('Jenny: what was said moves behind the field', () => {
         await page.waitForTimeout(100);
         const under = await page.locator(PILL).evaluate((pill) => {
             const b = pill.getBoundingClientRect();
-            // The tray is above every element (its own z-index), and it is not what was said: on an iPhone 15's
-            // screen its row stands over the pill's lower half. What is asked is the pill against the conversation.
+            // 「[Opus 5.5] The tray is above every element (its own z-index), and it is not what was said: on an iPhone 15's」
+            // 「[Opus 5.5] screen its row stands over the pill's lower half. What is asked is the pill against the conversation.」
             const at = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find((el) => !el.closest('.tray'));
             return !!at && pill.contains(at);
         });
