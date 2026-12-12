@@ -259,7 +259,7 @@ describe('Jenny: the package itself', () => {
 });
 
 // "I don't want to see the 11px size at all ever on mobile"; "not just 11 is hard on my eyes but also 1, 9,8,7,6,5,4,3,2,1".
-// On a Compact screen no text is under 12: xs and sm, and what an element is at until sized, are drawn at 12 there.
+// 「[Opus 5.5] On a Compact screen no text is under 12: xs and sm, and what an element is at until sized, are drawn at 12 there.」
 describe('Jenny: on a Compact screen', () => {
     const compactBlock = () => {
         sizeText(document.createElement('span'), 'xs');
