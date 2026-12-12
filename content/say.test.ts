@@ -179,7 +179,7 @@ describe('Tim: an input field', () => {
     });
 
     // "Still it feels like you could put three times as much information in there": a strip with no pill seen was still
-    // a line of its row, and the row's gap above the pill. It shows by the package's rule while a pill in it shows.
+    // 「[Opus 5.5] a line of its row, and the row's gap above the pill. It shows by the package's rule while a pill in it shows.」
     test('its pills\' strip takes room only while a pill in it shows', () => {
         const { box } = inputField(true);
         const strip = box.previousElementSibling as HTMLElement;
