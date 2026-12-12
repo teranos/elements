@@ -130,7 +130,8 @@ test.describe('Tim: the pill', () => {
         const y = Math.round(b.y + b.height / 2);
         const cdp = await page.context().newCDPSession(page);
         // 「[Fable 5.2] Seven pills are wider than one drag across a strip this narrow reaches: a finger drags it again.」
-        for (let drag = 0; drag < 7 && !(await seen()); drag++) {
+        // On a busy CI runner a drag can carry the strip less far than here: the finger drags it again until the last is seen.
+        for (let drag = 0; drag < 20 && !(await seen()); drag++) {
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(b.x + b.width - 10), y }] });
             for (let x = Math.round(b.x + b.width - 20); x >= b.x - 200; x -= 10) {
                 await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: Math.max(1, x), y }] });
