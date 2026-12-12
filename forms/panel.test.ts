@@ -139,7 +139,8 @@ describe('Spike: what is not a swipe', () => {
         down(bar, 200);
         move(bar, 100);
 
-        expect(element.style.transform).toBe('translateY(0px)');
+        // Up is no swipe: the panel is not moved at all.
+        expect(element.style.transform).toBe('');
     });
 
     test('a quick jitter of a few pixels is not a flick', async () => {

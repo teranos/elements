@@ -64,6 +64,12 @@ const SWIPE_DISMISS_FRACTION = 0.25;
 const GRABBER_WIDTH = 36;
 const GRABBER_HEIGHT = 5;
 const GRABBER_INSET = 5;
+// "No its too hard, too difficult, unforgiving, you expect me to place my finger perfectly": the strip is 16px, and a
+// finger is not. Apple Human Interface Guidelines, Layout: a control a finger takes is at least 44 by 44 points.
+/** px: how far down from the top of the panel's strip a finger may land and still swipe it */
+const SWIPE_ZONE = 44;
+/** px: how far a finger moves before it is a swipe and not a tap on what it landed on */
+const SWIPE_SLOP = 8;
 /** px/ms: a release this fast is a flick, and sends it to the tray from shorter */
 const SWIPE_FLICK_SPEED = 0.5;
 /** px: a flick shorter than this is a finger settling, not a flick */
@@ -160,25 +166,45 @@ function attachSwipeToTray(panel: HTMLElement, titleBar: HTMLElement, toTray: ()
         }
     };
 
-    titleBar.addEventListener('touchstart', (e: TouchEvent) => {
+    // Landed in the top SWIPE_ZONE of the panel, on the strip or on what is just under it, a finger may swipe it.
+    // It is a swipe once it has moved down SWIPE_SLOP: until then a tap is the tap of what it landed on.
+    let landed = false;
+    let startX = 0;
+    panel.addEventListener('touchstart', (e: TouchEvent) => {
+        landed = false;
         if (e.touches.length !== 1) return;
-        if ((e.target as HTMLElement | null)?.closest?.('button')) return;
-        swiping = true;
-        startY = e.touches[0]!.clientY;
+        // A finger on the bar's own button is a press of it, not a swipe.
+        if (titleBar.contains(e.target as Node) && (e.target as HTMLElement | null)?.closest?.('button')) return;
+        const touch = e.touches[0]!;
+        const top = titleBar.getBoundingClientRect().top;
+        if (touch.clientY < top || touch.clientY > top + SWIPE_ZONE) return;
+        landed = true;
+        swiping = false;
+        startX = touch.clientX;
+        startY = touch.clientY;
         startAt = performance.now();
         dy = 0;
     }, { signal, passive: true });
 
-    titleBar.addEventListener('touchmove', (e: TouchEvent) => {
-        if (!swiping) return;
-        if (e.touches.length !== 1) { back(); return; }
+    panel.addEventListener('touchmove', (e: TouchEvent) => {
+        if (!landed) return;
+        if (e.touches.length !== 1) { landed = false; if (swiping) back(); return; }
+        const touch = e.touches[0]!;
+        const down = touch.clientY - startY;
+        if (!swiping) {
+            if (Math.abs(down) < SWIPE_SLOP && Math.abs(touch.clientX - startX) < SWIPE_SLOP) return;
+            // Up, or more sideways than down: the finger is doing something else.
+            if (down <= 0 || Math.abs(touch.clientX - startX) > down) { landed = false; return; }
+            swiping = true;
+        }
         // The finger is moving the panel, not the page behind it.
         e.preventDefault();
-        dy = Math.max(0, e.touches[0]!.clientY - startY);
+        dy = Math.max(0, down);
         panel.style.transform = `translateY(${dy}px)`;
     }, { signal, passive: false });
 
-    titleBar.addEventListener('touchend', () => {
+    panel.addEventListener('touchend', () => {
+        landed = false;
         if (!swiping) return;
         const elapsed = Math.max(1, performance.now() - startAt);
         const far = dy >= window.innerHeight * SWIPE_DISMISS_FRACTION;
@@ -192,7 +218,7 @@ function attachSwipeToTray(panel: HTMLElement, titleBar: HTMLElement, toTray: ()
         toTray();
     }, { signal });
 
-    titleBar.addEventListener('touchcancel', () => { if (swiping) back(); }, { signal });
+    panel.addEventListener('touchcancel', () => { landed = false; if (swiping) back(); }, { signal });
 
     return () => {
         controller.abort();
