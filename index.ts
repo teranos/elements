@@ -278,6 +278,10 @@ export type { TextSize } from './text';
 export { GAPS, gapAt } from './gap';
 export type { GapSize } from './gap';
 
+// 「[Sonnet 5.5] Switch — two ends written on it, the lit one in effect; not a form, a thing an element draws with」
+export { switchFrom, SWITCH_HEIGHT } from './switch';
+export type { Switch, SwitchHandle } from './switch';
+
 // Table — heads and rows in the package's shape and look; what a cell says and a press opens is the host's
 export { createTable, tableCell, MAX_TABLE_COLUMNS } from './table';
 export { COMPACT, COMPACT_WIDTH, COMPACT_HEIGHT, sizeClasses } from './compact';
