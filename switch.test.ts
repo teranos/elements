@@ -157,7 +157,7 @@ describe('Spike: a press in flight, a refusal, misuse', () => {
         let finish = () => {};
         const handle = place({ does: () => new Promise<void>((resolve) => { finish = resolve; }) });
         handle.element.click();
-        // The press proposes false: the host's true is what differs, so removing the guard fails this.
+        // 「[Sonnet 5.5] The press proposes false: the host's true is what differs, so removing the guard fails this.」
         handle.set(true);
         finish();
         await settle();
