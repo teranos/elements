@@ -1,4 +1,4 @@
-// An element left open is open again when the page comes back.
+// 「[Opus 5.5] An element left open is open again when the page comes back.」
 // "What I think is a fair expectation is to come back where you left off"
 // "Elements owns it"
 //
@@ -6,10 +6,10 @@
 // 「[Opus 5.5] dot and the one place each comes back to it; where it is kept is the host's」
 // 「[Opus 5.5] (`persistence.getOpen`, `addOpen`, `removeOpen`), as resting is.」
 //
-// Personas:
-// - Tim: opened, the page comes back, it is open again
-// - Spike: closed to a dot, or closed for good, it is not opened again; a host keeping nothing opens nothing
-// - Jenny: the host adds it late, after other elements; only what was left open opens
+// 「[Opus 5.5] Personas:」
+// 「[Opus 5.5] - Tim: opened, the page comes back, it is open again」
+// 「[Opus 5.5] - Spike: closed to a dot, or closed for good, it is not opened again; a host keeping nothing opens nothing」
+// 「[Opus 5.5] - Jenny: the host adds it late, after other elements; only what was left open opens」
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { tray } from './tray';
@@ -17,7 +17,7 @@ import { configureElements } from '../config';
 import { getForm } from '../dataset';
 import { playAnimations, type Played } from '../test-animations';
 
-// A morph finishes on the next turn (test-animations.ts); this is well past it.
+// 「[Opus 5.5] A morph finishes on the next turn (test-animations.ts); this is well past it.」
 const settled = () => new Promise((resolve) => setTimeout(resolve, 15));
 let animations: Played;
 
@@ -101,12 +101,12 @@ describe('Spike: what was not left open', () => {
 
 describe('Jenny: the host adds it late, among others', () => {
     test('only what was left open opens, whenever it is added', async () => {
-        // What the host kept from the last page: one element open.
+        // 「[Opus 5.5] What the host kept from the last page: one element open.」
         const left = fresh();
         const other = fresh();
         open.add(left);
 
-        // This page: another is added first, the one left open later, as a host that asks the node first does.
+        // 「[Opus 5.5] This page: another is added first, the one left open later, as a host that asks the node first does.」
         tray.add(item(other), true);
         expect(isOpen(other)).toBe(false);
         await new Promise((resolve) => setTimeout(resolve, 5));
