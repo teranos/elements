@@ -3,7 +3,7 @@
 
 import { preventDrag } from './canvas/drag';
 import { gapAt } from './gap';
-import { sizeText, TEXT_SIZES } from './text';
+import { sizeText } from './text';
 import { AX, HELD, MEANS } from './forms/press';
 
 // 「[Sonnet 5.5] A button pretending to be a toggle: its label said what it would do and the press flipped it, so what was in」
@@ -98,9 +98,10 @@ export function switchFrom(sw: Switch): SwitchHandle {
         end.dataset.switchEnd = '';
         end.textContent = text;
         sizeText(end, 'xs');
-        // 「[Sonnet 5.5] Outside any element no rule of the package's sizes text, so an end says its size itself too.」
+        // 「[Sonnet 5.5] Outside any element no rule of the package's sizes text, so an end says its size itself too: by the」
+        // 「[Sonnet 5.5] page's own variable, which follows the person's text size and the Compact least, and not by 10px.」
         pin(end, {
-            'font-size': `${TEXT_SIZES.xs}px`,
+            'font-size': 'var(--font-size-xs)',
             padding: '4px 10px',
             'border-radius': '9999px',
             transition: stillness() ? 'none' : 'background-color 160ms ease, color 160ms ease',
@@ -123,7 +124,7 @@ export function switchFrom(sw: Switch): SwitchHandle {
         element.setAttribute('aria-busy', String(busy));
         // 「[Sonnet 5.5] Never disabled: a disabled button takes no focus, and says nothing of why.」
         element.setAttribute('aria-disabled', String(busy));
-        pin(element, { opacity: busy ? '0.6' : '1' });
+        // 「[Sonnet 5.5] Nothing is faded while it waits: a faded end reads below 4.5 to 1. aria-busy says it waits.」
         for (const [end, lit] of [[first, value], [second, !value]] as const) {
             end.dataset.on = String(lit);
             pin(end, {
@@ -140,7 +141,16 @@ export function switchFrom(sw: Switch): SwitchHandle {
         said.dataset.switchSaid = sw.id;
         said.setAttribute('role', 'alert');
         sizeText(said, 'sm');
-        pin(said, { 'font-family': 'var(--font-mono, monospace)', color: MEANS.no, 'user-select': 'text' });
+        // 「[Sonnet 5.5] Red reads 4.5 to 1 on black (forms/means-contrast.test.ts) and not on every surface a switch stands on, so」
+        // 「[Sonnet 5.5] the refusal brings the black it reads on.」
+        pin(said, {
+            'font-family': 'var(--font-mono, monospace)',
+            color: MEANS.no,
+            'background-color': '#000000',
+            padding: '2px 6px',
+            'border-radius': '4px',
+            'user-select': 'text',
+        });
         element.after(said);
     };
 

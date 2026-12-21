@@ -7,6 +7,24 @@ import { switchFrom, SWITCH_HEIGHT, type Switch } from './switch';
 import { AX, HELD } from './forms/press';
 import { GAPS } from './gap';
 
+
+/** WCAG relative luminance of #rrggbb. */
+const luminance = (hex: string): number => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string): number => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+    return (hi + 0.05) / (lo + 0.05);
+};
+/** happy-dom says a colour as it was set, JSDOM as rgb(): both come back as #rrggbb. */
+const hexOf = (css: string): string => {
+    const rgb = css.match(/(\d+),\s*(\d+),\s*(\d+)/);
+    if (rgb) return '#' + [1, 2, 3].map((i) => Number(rgb[i]).toString(16).padStart(2, '0')).join('');
+    return css.length === 4 ? '#' + [...css.slice(1)].map((c) => c + c).join('') : css;
+};
+
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const ends = (node: HTMLElement) => Array.from(node.querySelectorAll<HTMLElement>('[data-switch-end]'));
@@ -139,10 +157,12 @@ describe('Spike: a press in flight, a refusal, misuse', () => {
         let finish = () => {};
         const handle = place({ does: () => new Promise<void>((resolve) => { finish = resolve; }) });
         handle.element.click();
-        handle.set(false);
+        // The press proposes false: the host's true is what differs, so removing the guard fails this.
+        handle.set(true);
         finish();
         await settle();
-        expect(lit(handle.element)).toEqual(['Its own']);
+        expect(lit(handle.element)).toEqual(['System’s']);
+        expect(handle.element.getAttribute('aria-checked')).toBe('true');
     });
 });
 
@@ -155,6 +175,32 @@ describe('Jenny: the package dresses it, and a list of them is a list', () => {
         const track = element.querySelector<HTMLElement>('[data-switch-track]')!;
         expect(track.dataset.gap).toBe('none');
         expect(track.style.getPropertyValue('gap')).toBe(`${GAPS.none}px`);
+    });
+
+    test('its text follows the package\'s xs, the person\'s text size and the Compact least included, not a fixed 10px', () => {
+        for (const end of ends(place().element)) {
+            expect(end.style.getPropertyValue('font-size')).toBe('var(--font-size-xs)');
+        }
+    });
+
+    test('a refusal is red on a ground it reads on, whatever surface the switch stands on', async () => {
+        const { element } = place({ does: () => { throw new Error('refused'); } });
+        element.click();
+        await settle();
+        const line = said(element)!;
+        const ink = hexOf(line.style.getPropertyValue('color'));
+        const ground = hexOf(line.style.getPropertyValue('background-color'));
+        expect(ground).toBe('#000000');
+        expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test('while it is busy both ends stay as readable as at rest: nothing is faded, aria-busy says it waits', () => {
+        const { element } = place({ does: () => new Promise<void>(() => {}) });
+        const rest = ends(element).map((end) => end.style.getPropertyValue('color'));
+        element.click();
+        expect(element.getAttribute('aria-busy')).toBe('true');
+        expect(element.style.getPropertyValue('opacity')).toBe('');
+        expect(ends(element).map((end) => end.style.getPropertyValue('color'))).toEqual(rest);
     });
 
     test('it is as tall as a finger needs, whatever the ends say', () => {
