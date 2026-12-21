@@ -1,6 +1,6 @@
-// Switch specimen — Tungsten, the next element after the spawn menu's Scandium.
-// A switch has both ends written on it and the lit one is in effect. One flips, one is refused and says why beside it,
-// one takes its time; the host can also say it flipped.
+// 「[Sonnet 5.5] Switch specimen — Tungsten, the next element after the spawn menu's Scandium.」
+// 「[Sonnet 5.5] A switch has both ends written on it and the lit one is in effect. One flips, one is refused and says why beside it,」
+// 「[Sonnet 5.5] one takes its time; the host can also say it flipped.」
 
 import { canvasPlaced } from '../canvas/placed';
 import { declareScroller } from '../content/scroll';
