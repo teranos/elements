@@ -13,6 +13,7 @@ import { renderUsersSpecimen, renderUsersCompactSpecimen } from './users';
 import { renderChatSpecimen } from './chat';
 import { renderLateSpecimen } from './late';
 import { renderSpawnSpecimen } from './spawn';
+import { renderSwitchSpecimen } from './switch';
 
 configureElements({
     windowBorderRadius: '0',
@@ -37,3 +38,4 @@ renderUsersSpecimen();
 renderUsersCompactSpecimen();
 renderLateSpecimen();
 renderSpawnSpecimen();
+renderSwitchSpecimen();
