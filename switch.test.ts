@@ -1,6 +1,6 @@
-// Switch: two ends written on it, the lit one in effect. Not a form: an element draws with it, as with a table.
-// Personas: Tim (both ends, the lit one in effect, a press flips it), Spike (a press while one is in flight, a refusal said beside it,
-// misuse, the host says it flipped), Jenny (one switch through every press, and a list of them told apart).
+// 「[Sonnet 5.5] Switch: two ends written on it, the lit one in effect. Not a form: an element draws with it, as with a table.」
+// 「[Sonnet 5.5] Personas: Tim (both ends, the lit one in effect, a press flips it), Spike (a press while one is in flight, a refusal said beside it,」
+// 「[Sonnet 5.5] misuse, the host says it flipped), Jenny (one switch through every press, and a list of them told apart).」
 
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { switchFrom, SWITCH_HEIGHT, type Switch } from './switch';
@@ -164,7 +164,7 @@ describe('Jenny: the package dresses it, and a list of them is a list', () => {
 
     test('the lit end is the ax element\'s ink and the other end is held back, on the ax element\'s ground', () => {
         const [first, second] = ends(place({ value: true }).element);
-        // happy-dom says a colour as it was set, JSDOM as rgb(): either is the colour.
+        // 「[Sonnet 5.5] happy-dom says a colour as it was set, JSDOM as rgb(): either is the colour.」
         expect(first!.style.getPropertyValue('background-color')).toMatch(/#d4f0d4|212, 240, 212/);
         expect(first!.style.getPropertyValue('color')).toMatch(/#000|rgb\(0, 0, 0\)/);
         expect(second!.style.getPropertyValue('background-color')).toBe('transparent');
