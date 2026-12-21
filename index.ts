@@ -278,7 +278,7 @@ export type { TextSize } from './text';
 export { GAPS, gapAt } from './gap';
 export type { GapSize } from './gap';
 
-// Switch — two ends written on it, the lit one in effect; not a form, a thing an element draws with
+// 「[Sonnet 5.5] Switch — two ends written on it, the lit one in effect; not a form, a thing an element draws with」
 export { switchFrom, SWITCH_HEIGHT } from './switch';
 export type { Switch, SwitchHandle } from './switch';
 
