@@ -1,5 +1,5 @@
-// Switch: two ends written on it, the lit one in effect. Not a form: it is never an element and never becomes one.
-// An element draws with it, as with a table; what the two ends mean, and what a press on it does, are the host's.
+// 「[Sonnet 5.5] Switch: two ends written on it, the lit one in effect. Not a form: it is never an element and never becomes one.」
+// 「[Sonnet 5.5] An element draws with it, as with a table; what the two ends mean, and what a press on it does, are the host's.」
 
 import { preventDrag } from './canvas/drag';
 import { gapAt } from './gap';
@@ -49,7 +49,7 @@ function refuse(sw: Switch): void {
     if (typeof said.does !== 'function') throw new TypeError(`switch ${said.id} does nothing`);
 }
 
-// Written important on the node itself, as a press is: no stylesheet says otherwise.
+// 「[Sonnet 5.5] Written important on the node itself, as a press is: no stylesheet says otherwise.」
 function pin(node: HTMLElement, styles: Record<string, string>): void {
     for (const [name, value] of Object.entries(styles)) node.style.setProperty(name, value, 'important');
 }
@@ -62,7 +62,7 @@ export function switchFrom(sw: Switch): SwitchHandle {
 
     const element = document.createElement('button');
     element.type = 'button';
-    // No form of its own: setForm would hold its text as an element's, and a switch is part of one.
+    // 「[Sonnet 5.5] No form of its own: setForm would hold its text as an element's, and a switch is part of one.」
     element.dataset.switch = sw.id;
     element.setAttribute('role', 'switch');
     element.setAttribute('aria-label', sw.label);
@@ -81,7 +81,7 @@ export function switchFrom(sw: Switch): SwitchHandle {
     });
     preventDrag(element);
 
-    // The track is what is drawn; the button around it is what a finger finds.
+    // 「[Sonnet 5.5] The track is what is drawn; the button around it is what a finger finds.」
     const track = document.createElement('span');
     track.dataset.switchTrack = '';
     gapAt(track, 'none');
@@ -98,7 +98,7 @@ export function switchFrom(sw: Switch): SwitchHandle {
         end.dataset.switchEnd = '';
         end.textContent = text;
         sizeText(end, 'xs');
-        // Outside any element no rule of the package's sizes text, so an end says its size itself too.
+        // 「[Sonnet 5.5] Outside any element no rule of the package's sizes text, so an end says its size itself too.」
         pin(end, {
             'font-size': `${TEXT_SIZES.xs}px`,
             padding: '4px 10px',
@@ -115,13 +115,13 @@ export function switchFrom(sw: Switch): SwitchHandle {
     let value = sw.value;
     let busy = false;
     let said: HTMLElement | null = null;
-    // Said by the host while a press was in flight: what the host knows outranks what the press was told.
+    // 「[Sonnet 5.5] Said by the host while a press was in flight: what the host knows outranks what the press was told.」
     let toldDuring = false;
 
     const show = () => {
         element.setAttribute('aria-checked', String(value));
         element.setAttribute('aria-busy', String(busy));
-        // Never disabled: a disabled button takes no focus, and says nothing of why.
+        // 「[Sonnet 5.5] Never disabled: a disabled button takes no focus, and says nothing of why.」
         element.setAttribute('aria-disabled', String(busy));
         pin(element, { opacity: busy ? '0.6' : '1' });
         for (const [end, lit] of [[first, value], [second, !value]] as const) {
@@ -133,7 +133,7 @@ export function switchFrom(sw: Switch): SwitchHandle {
         }
     };
 
-    // Beside the switch, never in it: what failed never changes the switch's size.
+    // 「[Sonnet 5.5] Beside the switch, never in it: what failed never changes the switch's size.」
     const say = (err: unknown) => {
         said = document.createElement('div');
         said.textContent = err instanceof Error ? err.message : String(err);
