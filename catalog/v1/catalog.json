@@ -307,6 +307,59 @@
           "creates"
         ]
       }
+    },
+    "Usage": {
+      "type": "object",
+      "description": "What a service took of what it may until a moment, drawn as one line: red what it took, orange what it takes at this rate before then, green what is left then. Under the line, one row a thing that took it. Use it for a quota that runs out: the island of a phone draws it as an alert.",
+      "properties": {
+        "component": {
+          "const": "Usage"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Whose usage: 'Sentry Usage'."
+        },
+        "took": {
+          "type": "number",
+          "minimum": 0,
+          "description": "What it took so far: 1064."
+        },
+        "of": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "What it may take until `until`: 2000."
+        },
+        "perDay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "What it takes a day at the rate now: 221."
+        },
+        "until": {
+          "type": "number",
+          "description": "When what it may take starts again, in seconds since 1970."
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "One short line a thing that took it ('qntx-go 7.9/h')."
+        },
+        "link": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The element a press opens in the host, by its name ('sentry-day')."
+        }
+      },
+      "required": [
+        "component",
+        "name",
+        "took",
+        "of",
+        "perDay",
+        "until"
+      ]
     }
   },
   "$defs": {
@@ -329,6 +382,9 @@
         },
         {
           "$ref": "#/components/Press"
+        },
+        {
+          "$ref": "#/components/Usage"
         }
       ]
     },

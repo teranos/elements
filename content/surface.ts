@@ -427,6 +427,43 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             return node;
         }
 
+        // "you see a line, and how much you used is red, and what's available is green, and the burn rate and date is
+        // like that section that you will be using is orange"
+        // 「[Opus 5.5] As the island draws it (teranos/ios-common island/shared/Shown.swift): the same numbers, the same line.」
+        if (kind === 'Usage' && of === ELEMENTS_CATALOG) {
+            const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+            const took = n(c.took), most = n(c.of), perDay = n(c.perDay), until = n(c.until);
+            if (took === null || most === null || most <= 0 || perDay === null || until === null) {
+                return undrawn(kind, 'Usage without took, of, perDay or until is not drawn');
+            }
+            const now = Date.now() / 1000;
+            const left = Math.max(0, most - took);
+            const will = Math.min(perDay * Math.max(0, until - now) / 86400, left);
+            const days = perDay > 0 && now + (left / perDay) * 86400 < until ? Math.floor(left / perDay) : null;
+            const head = document.createElement('div');
+            head.textContent = [String(c.name ?? ''), `${took}/${most}`, `${perDay} per day`, ...(days === null ? [] : [`${days} days till quota`])].join(' · ');
+            const line = document.createElement('div');
+            line.dataset.usageLine = '';
+            for (const [prop, v] of Object.entries({ display: 'flex', height: '4px', 'border-radius': '2px', overflow: 'hidden', background: '#2a2a2c' })) line.style.setProperty(prop, v);
+            const share = (v: number) => `${Math.min(100, Math.max(0, (v / most) * 100))}%`;
+            for (const [which, colour, width] of [['took', '#ff3b30', share(took)], ['will', '#ff9500', share(will)], ['left', '#34c759', share(left - will)]] as const) {
+                const piece = document.createElement('div');
+                piece.dataset.usagePart = which;
+                piece.style.setProperty('width', width);
+                piece.style.setProperty('background', colour);
+                line.appendChild(piece);
+            }
+            node.append(head, line);
+            for (const said of Array.isArray(c.rows) ? c.rows.map(String) : []) {
+                const row = document.createElement('div');
+                row.dataset.usageRow = '';
+                row.textContent = said;
+                node.appendChild(row);
+            }
+            gapAt(node, 'sm');
+            return node;
+        }
+
         // "To be clear that you're arming the button and can then press to confirm": the package's own, of two stages.
         if (kind === 'Press' && of === ELEMENTS_CATALOG) {
             const event = isObject(c.action) && isObject(c.action.event) ? c.action.event : null;
