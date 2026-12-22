@@ -28,6 +28,13 @@ export interface Persistence {
     addResting(id: string): void;
     /** An element has left the tray for good */
     removeResting(id: string): void;
+    // "What I think is a fair expectation is to come back where you left off"
+    /** Ids of the elements open from the tray when the page was left; each opens again as the host adds it */
+    getOpen?(): string[];
+    /** An element has opened from its dot */
+    addOpen?(id: string): void;
+    /** An element open from its dot is a dot again, or gone */
+    removeOpen?(id: string): void;
 }
 
 /** Element position and dimensions on a canvas. */

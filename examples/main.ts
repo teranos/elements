@@ -15,7 +15,25 @@ import { renderLateSpecimen } from './late';
 import { renderSpawnSpecimen } from './spawn';
 import { renderSwitchSpecimen } from './switch';
 
+// 「[Opus 5.5] What is open is kept in this browser, so a reload comes back where it was left.」
+// "What I think is a fair expectation is to come back where you left off"
+const OPEN = 'elements-examples-open';
+const kept = (): string[] => {
+    try { return JSON.parse(localStorage.getItem(OPEN) ?? '[]') as string[]; } catch { return []; }
+};
+const keep = (ids: string[]): void => {
+    try { localStorage.setItem(OPEN, JSON.stringify(ids)); } catch { /* not kept: the next page opens nothing */ }
+};
+
 configureElements({
+    persistence: {
+        getResting: () => [],
+        addResting() {},
+        removeResting() {},
+        getOpen: kept,
+        addOpen: (id) => { if (!kept().includes(id)) keep([...kept(), id]); },
+        removeOpen: (id) => keep(kept().filter((each) => each !== id)),
+    },
     windowBorderRadius: '0',
     dotSymbol: true,
     // 「[Opus 5.5] Each opening, how long it took and each step, where a host sends it on: here, the console.」

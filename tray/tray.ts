@@ -211,6 +211,7 @@ class Tray {
             || current === 'workspace' || current === 'canvasExpanded') return;
 
         this.isRestoring = true;
+        getPersistence().addOpen?.(item.id);
 
         const opensAs = item.opensAs || 'window';
         if (opensAs === 'panel') {
@@ -331,6 +332,9 @@ class Tray {
         if (!skipSave) {
             getPersistence().addResting(item.id);
         }
+
+        // "What I think is a fair expectation is to come back where you left off"
+        if (getPersistence().getOpen?.().includes(item.id)) this.morphElement(element, item);
     }
 
     /**
@@ -433,6 +437,7 @@ class Tray {
 
         // Remove from persistence
         getPersistence().removeResting(id);
+        getPersistence().removeOpen?.(id);
     }
 
     /**
@@ -531,6 +536,7 @@ class Tray {
 
         // Back at rest, so it shows its symbol again.
         wearRestSymbol(element, item.symbol);
+        getPersistence().removeOpen?.(item.id);
 
         // Re-enable proximity morphing
         this.isRestoring = false;
