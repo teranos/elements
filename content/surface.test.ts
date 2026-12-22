@@ -715,6 +715,14 @@ describe('Spike: a Sparkline with too little to draw', () => {
         expect(element.querySelector('[data-surface-undrawn="Sparkline"]')!.textContent).toBe('Sparkline without values is not drawn');
     });
 
+    // 「[Opus 5.5] CodeRabbit on #136: a count is never below nothing, so a Sparkline below it is said, not misdrawn.」
+    test('a value below nothing is said in place, as the catalog allows none', async () => {
+        const { element } = drawn([SPARK({ name: 'qntx-go', values: [-2, -1] })]);
+        expect(element.querySelector('[data-surface-undrawn="Sparkline"]')!.textContent).toBe('Sparkline with a value below 0 is not drawn');
+        const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
+        expect(catalog.components.Sparkline.properties.values.items.minimum).toBe(0);
+    });
+
     test('the catalog says Sparkline', async () => {
         const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
         expect(catalog.$defs.anyComponent.oneOf).toContainEqual({ $ref: '#/components/Sparkline' });

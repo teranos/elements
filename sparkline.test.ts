@@ -206,3 +206,30 @@ describe('Spike: bars, gaps, nothing', () => {
         expect(sparklineFrom([4], {})).toBe('');
     });
 });
+
+// 「[Opus 5.5] CodeRabbit on #136: bars pointed at by bucket, a gap said as a gap, and a long series drawn at all.」
+describe('Spike: what pointing says, and how long a series may be', () => {
+    const pointable = (values: (number | null)[], shape?: 'line' | 'bars') => {
+        const line = spread(values, shape);
+        line.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, bottom: 16, right: 100, height: 16, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+        return line;
+    };
+
+    test('pointing at a bar says that bar, not the nearest step of a line', () => {
+        const bars = pointable([1, 2, 3, 4], 'bars');
+        expect(stepAt(bars, 20)).toBe('0:00 · 1');
+        expect(stepAt(bars, 30)).toBe('1:00 · 2');
+        expect(stepAt(bars, 99)).toBe('3:00 · 4');
+    });
+
+    test('pointing at a gap says there is no number, not a zero', () => {
+        const line = pointable([2, null, 4, 3]);
+        expect(JSON.parse(line.getAttribute('data-tooltip-series')!)[1]).toEqual(['1:00', null]);
+        expect(stepAt(line, 33)).toBe('1:00 · no number');
+    });
+
+    test('a series longer than a call may pass is still drawn', () => {
+        const long = Array.from({ length: 1_000_000 }, (_, i) => i % 7);
+        expect(() => sparklineFrom(long, {})).not.toThrow();
+    });
+});

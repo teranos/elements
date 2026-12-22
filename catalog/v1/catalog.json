@@ -379,9 +379,10 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "minimum": 0
           },
-          "description": "Its numbers, oldest first; null where there is no number, drawn as a gap and not a zero."
+          "description": "Its numbers, oldest first, none below 0; null where there is no number, drawn as a gap and not a zero."
         },
         "at": {
           "type": "array",

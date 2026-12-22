@@ -504,6 +504,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         // 「[Opus 5.5] Its name, the package's line (sparkline.ts) and its rate, on one row. Too little for a line is a flat dash.」
         if (kind === 'Sparkline' && of === ELEMENTS_CATALOG) {
             if (!Array.isArray(c.values)) return undrawn(kind, 'Sparkline without values is not drawn');
+            if (c.values.some((v) => typeof v === 'number' && v < 0)) return undrawn(kind, 'Sparkline with a value below 0 is not drawn');
             const values = c.values.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
             const at = Array.isArray(c.at) ? c.at.map(String) : undefined;
             const said = String(c.name ?? '');

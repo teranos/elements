@@ -58,7 +58,8 @@ const at2 = (n: number) => String(Math.round(n * 100) / 100);
 export function sparklineFrom(data: (number | null)[], { at, name, shape = 'line' }: { at?: string[]; name?: string; shape?: 'line' | 'bars' }): string {
     if (data.length < 2) return '';
     const h = 16;
-    const most = Math.max(0, ...data.filter((v): v is number => v != null));
+    // 「[Opus 5.5] Not Math.max(...data): a series longer than a call may pass throws (CodeRabbit on #136).」
+    const most = data.reduce<number>((m, v) => (v != null && v > m ? v : m), 0);
     const tall = (v: number) => (most > 0 ? ((h - 2) * v) / most : 0);
     const bars = shape === 'bars';
     const w = bars ? data.length : data.length - 1;
@@ -79,14 +80,15 @@ export function sparklineFrom(data: (number | null)[], { at, name, shape = 'line
         drawn = `<g data-spark="line"><path d="${d.join(' ')}" fill="none" stroke="${STROKE}" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke" /></g>`;
     }
     const moments = at && at.length === data.length
-        ? ` data-tooltip-series="${attr(JSON.stringify(data.map((v, i) => [at[i], v ?? 0])))}"` + (name ? ` data-tooltip-name="${attr(name)}"` : '')
+        ? ` data-tooltip-series="${attr(JSON.stringify(data.map((v, i) => [at[i], v])))}"` + (name ? ` data-tooltip-name="${attr(name)}"` : '')
+            + (bars ? ' data-tooltip-shape="bars"' : '')
         : '';
     return `<svg class="sparkline-line"${moments} viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width: 100%; height: ${h}px; display: block;">`
         + `<g data-spark="steps">${steps}</g>${drawn}</svg>`;
 }
 
-/** A line's steps: when, and the value then. */
-type Step = [string, number];
+/** A line's steps: when, and the value then; null where there is no number. */
+type Step = [string, number | null];
 
 function stepsOf(line: globalThis.Element): Step[] {
     return JSON.parse(line.getAttribute('data-tooltip-series') ?? '[]') as Step[];
@@ -103,8 +105,11 @@ export function stepAt(line: globalThis.Element, x: number): string {
     if (steps.length === 0) return '';
     const rect = line.getBoundingClientRect();
     const along = rect.width > 0 ? (x - rect.left) / rect.width : 0;
-    const i = Math.min(steps.length - 1, Math.max(0, Math.round(along * (steps.length - 1))));
-    return `${steps[i]![0]} · ${steps[i]![1]}`;
+    // 「[Opus 5.5] A line's steps are points, nearest wins; a bar's are buckets, the one the pointer is in.」
+    const n = steps.length;
+    const nth = line.getAttribute('data-tooltip-shape') === 'bars' ? Math.floor(along * n) : Math.round(along * (n - 1));
+    const i = Math.min(n - 1, Math.max(0, nth));
+    return `${steps[i]![0]} · ${steps[i]![1] ?? 'no number'}`;
 }
 
 /** The bigger picture for a longer hover: the whole line drawn large between its first and last moment,
@@ -116,14 +121,17 @@ function wholeLine(steps: Step[]): HTMLElement {
 
     const w = 320;
     const h = 64;
-    const max = Math.max(...steps.map(([, v]) => v));
-    const points = steps.map(([, v], i) => {
+    const max = steps.reduce<number>((m, [, v]) => (v != null && v > m ? v : m), 0);
+    // 「[Opus 5.5] A step with no number breaks the line: it is a gap here too, not a fall to nothing.」
+    const runs: string[][] = [[]];
+    steps.forEach(([, v], i) => {
+        if (v == null) { runs.push([]); return; }
         const x = (i / (steps.length - 1)) * w;
         const y = max === 0 ? h - 1 : h - (v / max) * (h - 2) - 1;
-        return `${x},${y}`;
+        runs[runs.length - 1]!.push(`${x},${y}`);
     });
     picture.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width: ${w}px; height: ${h}px; display: block;">
-        <polyline points="${points.join(' ')}" fill="none" stroke="${WHOLE_STROKE}" stroke-width="1.5" />
+        ${runs.filter((run) => run.length > 0).map((run) => `<polyline points="${run.join(' ')}" fill="none" stroke="${WHOLE_STROKE}" stroke-width="1.5" />`).join('')}
     </svg>`;
 
     const axis = document.createElement('div');
@@ -141,7 +149,7 @@ function wholeLine(steps: Step[]): HTMLElement {
     const moments = document.createElement('div');
     moments.className = 'sparkline-whole-moments';
     for (const [at, value] of steps) {
-        if (value === 0) continue;
+        if (value === 0 || value == null) continue;
         const moment = document.createElement('div');
         moment.textContent = `${at} · ${value}`;
         moments.appendChild(moment);
