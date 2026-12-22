@@ -799,6 +799,14 @@ describe('Tim: a Chronograph, drawn as chronograph draws it', () => {
         expect(panels).toEqual(['island', 'qntx-go']);
         expect(element.querySelector('[data-chronograph="unit"]')!.textContent).toBe('each panel: events an hour, 0 to 10');
     });
+
+    // "can't you just make them side scrollable like the graphs?"
+    test('on a narrow screen it keeps the size it is drawn at, and its place scrolls sideways', () => {
+        const { element } = drawn([CHRONO({ title: 'Sentry', unit: 'u', from: 0, bin: 3600, series: [{ name: 'a', values: [1] }] })]);
+        const place = element.querySelector<HTMLElement>('[data-chronograph]')!;
+        expect(place.style.overflowX).toBe('auto');
+        expect(place.querySelector('svg')!.style.minWidth).toBe('940px');
+    });
 });
 
 describe('Spike: a Chronograph with nothing to draw, or less than nothing', () => {

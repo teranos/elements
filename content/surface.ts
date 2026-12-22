@@ -514,6 +514,9 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             if (series.some((s) => s.values.some((v) => v != null && v < 0))) return undrawn(kind, 'Chronograph with a value below 0 is not drawn');
             const list = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
             node.dataset.chronograph = String(c.title ?? '');
+            // "can't you just make them side scrollable like the graphs?"
+            // 「[Opus 5.5] Never drawn smaller than chronograph draws it: on a narrow screen its place scrolls sideways.」
+            node.style.overflowX = 'auto';
             node.innerHTML = chronographFrom({ title: String(c.title ?? ''), unit: String(c.unit ?? ''), from: c.from, bin: c.bin, series,
                 bands: list(c.bands), marks: list(c.marks), ticks: list(c.ticks) });
             return node;

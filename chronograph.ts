@@ -54,7 +54,9 @@ const SHADE = 0.13;
 const BRIGHTEST = 0.6;
 const SHORT = 0.1;
 const BRIGHT = ['#4ade80', '#f87171', '#60a5fa', '#e879f9', '#facc15', '#2dd4bf', '#fb923c', '#d4d4d4'];
-const W = 940, LEFT = 160, RIGHT = 20, TOP = 52, PANEL = 62, BETWEEN = 26, BOTTOM = 44;
+/** How wide chronograph draws its chart: the least a Chronograph is drawn at, its place scrolling sideways on a narrower screen. */
+export const CHRONOGRAPH_WIDTH = 940;
+const W = CHRONOGRAPH_WIDTH, LEFT = 160, RIGHT = 20, TOP = 52, PANEL = 62, BETWEEN = 26, BOTTOM = 44;
 const SCALES = [10, 20, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000];
 
 /** How bright a band is that covers `part` of the line: brighter the shorter it is than SHORT. */
@@ -122,5 +124,5 @@ export function chronographFrom(c: Chronograph): string {
         out.push(`<line x1="${x}" x2="${x}" y1="${bottom}" y2="${bottom + 5}" stroke="${DIM}"/>`);
         out.push(`<text data-chronograph="tick" x="${x}" y="${bottom + 18}" font-size="11" font-family="sans-serif" fill="${DIM}" text-anchor="middle">${esc(tick.label)}</text>`);
     }
-    return `<svg class="chronograph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width: 100%; height: auto; display: block;" role="img" aria-label="${esc(c.title)}">${out.join('')}</svg>`;
+    return `<svg class="chronograph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width: 100%; min-width: ${W}px; height: auto; display: block;" role="img" aria-label="${esc(c.title)}">${out.join('')}</svg>`;
 }
