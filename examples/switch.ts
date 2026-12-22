@@ -53,9 +53,9 @@ export function renderSwitchSpecimen(): void {
         value,
         does,
     });
-    const flips = named('AWS', () => {});
-    const refused = named('Ground', () => { throw new Error('Ground has no GitHub of its own yet'); });
-    const slow = named('SBVH', () => wait(1500), false);
+    const flips = named('Garden', () => {});
+    const refused = named('Market', () => { throw new Error('Market keeps nothing of its own yet'); });
+    const slow = named('Harbour', () => wait(1500), false);
 
     const table = createTable('from', ['From', 'Spends'], [flips, refused, slow].map((handle) => ({
         cells: [handle.element.dataset.switch!.replace('from-', ''), inCell(handle.element)],
