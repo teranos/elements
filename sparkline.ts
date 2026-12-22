@@ -43,7 +43,7 @@ export function renderSparkline(data: (number | null)[], at?: string[], name?: s
     </svg>`;
 }
 
-// No space after the comma: happy-dom drops a var() whose fallback has one.
+// 「[Opus 5.5] No space after the comma: happy-dom drops a var() whose fallback has one.」
 const STEP = 'var(--elements-sparkline-step,rgba(134,135,135,0.45))';
 
 /** A number in a drawing, to the hundredth. */
@@ -52,9 +52,9 @@ const at2 = (n: number) => String(Math.round(n * 100) / 100);
 // "I actually like the sparkline that we already have in the island better than the elements one."
 // "if you want to have the lines in between, like we have in the island, and then possibility to have it as a bar graph as well"
 /** One series as the island draws it (teranos/ios-common, Axioma.swift): as wide as its place and 16 high, a faint
- *  line on each step, and the series through them, scaled to its own most. As a line, nothing is drawn between
- *  two steps of nothing, nor to a step with no number. As bars, one a step, the faint lines between them. Given when
- *  each step is, it answers pointing (wireLineTooltips). Fewer than two steps is nothing. */
+ *  「[Opus 5.5] line on each step, and the series through them, scaled to its own most. As a line, nothing is drawn between」
+ *  「[Opus 5.5] two steps of nothing, nor to a step with no number. As bars, one a step, the faint lines between them. Given when」
+ *  「[Opus 5.5] each step is, it answers pointing (wireLineTooltips). Fewer than two steps is nothing.」 */
 export function sparklineFrom(data: (number | null)[], { at, name, shape = 'line' }: { at?: string[]; name?: string; shape?: 'line' | 'bars' }): string {
     if (data.length < 2) return '';
     const h = 16;
