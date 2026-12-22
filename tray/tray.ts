@@ -239,7 +239,7 @@ class Tray {
                 );
             }
         } catch (error) {
-            // An opening that failed before it began leaves the dot as it was.
+            // 「[Opus 5.5] An opening that failed before it began leaves the dot as it was.」
             this.isRestoring = false;
             throw error;
         }
@@ -248,7 +248,7 @@ class Tray {
             this.isRestoring = false;
         }, getOpenDuration());
 
-        // Kept as open once its opening has begun: one that failed first is not opened again on the next page.
+        // 「[Opus 5.5] Kept as open once its opening has begun: one that failed first is not opened again on the next page.」
         getPersistence().addOpen?.(item.id);
     }
 
@@ -346,7 +346,7 @@ class Tray {
             try {
                 this.morphElement(element, item);
             } catch (error) {
-                // It rests as a dot, and is no longer kept as open.
+                // 「[Opus 5.5] It rests as a dot, and is no longer kept as open.」
                 log.warn(seg, `[Tray] ${item.id} was left open and did not open again: ${error instanceof Error ? error.message : String(error)}`);
                 getPersistence().removeOpen?.(item.id);
             }
