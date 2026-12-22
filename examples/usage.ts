@@ -66,7 +66,8 @@ export function renderUsageSpecimen(): void {
     const { element } = canvasPlaced({
         item,
         className: 'canvas-usage-specimen',
-        defaults: { x: 16, y: 16, width: 460, height: 640 },
+        // 「[Opus 5.5] No wider than the screen: a phone keeps its page.」
+        defaults: { x: 16, y: 16, width: Math.min(460, window.innerWidth - 32), height: 640 },
         titleBar: { label: 'Zirconium' },
         logLabel: 'UsageSpecimen',
     });

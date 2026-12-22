@@ -30,7 +30,8 @@ export function renderChronographSpecimen(): void {
     const { element } = canvasPlaced({
         item,
         className: 'canvas-chronograph-specimen',
-        defaults: { x: 16, y: 16, width: 940, height: 860 },
+        // 「[Opus 5.5] As wide as chronograph draws, and no wider than the screen: a phone keeps its page.」
+        defaults: { x: 16, y: 16, width: Math.min(940, window.innerWidth - 32), height: 860 },
         titleBar: { label: 'Niobium' },
         logLabel: 'ChronographSpecimen',
     });
