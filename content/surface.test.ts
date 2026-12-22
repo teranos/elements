@@ -570,6 +570,71 @@ describe('Jenny: a pull request being worked on, a surface of its own', () => {
     });
 });
 
+// "you see a line, and how much you used is red, and what's available is green, and the burn rate and date is
+// like that section that you will be using is orange"
+// 「[Opus 5.5] A service's usage, as the island draws it (teranos/ios-common island/shared/Shown.swift, Usage).」
+const USAGE = (usage: Record<string, unknown>) => ({
+    version: '1.0',
+    createSurface: {
+        surfaceId: 'usage', catalogId: ELEMENTS_CATALOG,
+        components: [
+            { id: 'root', component: 'Pill', title: 'Sentry Usage', child: 'usage' },
+            { id: 'usage', component: 'Usage', ...usage },
+        ],
+    },
+});
+const DAY = 86400;
+const part = (element: HTMLElement, which: string) =>
+    parseFloat(element.querySelector<HTMLElement>(`[data-usage-part="${which}"]`)!.style.width);
+
+describe('Tim: a service\'s usage is its line', () => {
+    test('red is what was taken, orange what this rate takes before until, green what is left', () => {
+        const until = Date.now() / 1000 + 10 * DAY;
+        const { element } = drawn([USAGE({ name: 'Sentry Usage', took: 1000, of: 2000, perDay: 50, until })]);
+        expect(part(element, 'took')).toBeCloseTo(50, 0);
+        expect(part(element, 'will')).toBeCloseTo(25, 0);
+        expect(part(element, 'left')).toBeCloseTo(25, 0);
+        expect(element.textContent).toContain('Sentry Usage');
+        expect(element.textContent).toContain('1000/2000');
+        expect(element.textContent).toContain('50 per day');
+    });
+
+    test('a rate that takes what is left before until leaves no green, and says the days till quota', () => {
+        const until = Date.now() / 1000 + 20 * DAY;
+        const { element } = drawn([USAGE({ name: 'Sentry Usage', took: 1064, of: 2000, perDay: 221, until })]);
+        expect(part(element, 'took') + part(element, 'will')).toBeCloseTo(100, 0);
+        expect(part(element, 'left')).toBeCloseTo(0, 0);
+        expect(element.textContent).toContain('4 days till quota');
+    });
+
+    test('a quota not hit before until says no days', () => {
+        const until = Date.now() / 1000 + 10 * DAY;
+        const { element } = drawn([USAGE({ name: 'Sentry Usage', took: 1346, of: 2000, perDay: 12, until })]);
+        expect(element.textContent).not.toContain('till quota');
+    });
+
+    test('each row is said under the line', () => {
+        const until = Date.now() / 1000 + 10 * DAY;
+        const { element } = drawn([USAGE({ name: 'Sentry Usage', took: 1, of: 2, perDay: 0, until, rows: ['qntx-go 7.9/h', 'qntx-app 1.3/h'] })]);
+        expect(Array.from(element.querySelectorAll('[data-usage-row]')).map((r) => r.textContent)).toEqual(['qntx-go 7.9/h', 'qntx-app 1.3/h']);
+    });
+});
+
+describe('Spike: usage that cannot be drawn is said in place', () => {
+    test('a Usage without took, of, perDay or until', () => {
+        const { element } = drawn([USAGE({ name: 'Sentry Usage', took: 1 })]);
+        expect(element.querySelector('[data-surface-undrawn="Usage"]')!.textContent).toBe('Usage without took, of, perDay or until is not drawn');
+    });
+
+    test('the catalog says Usage, with the fields the island reads', async () => {
+        const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
+        expect(catalog.$defs.anyComponent.oneOf).toContainEqual({ $ref: '#/components/Usage' });
+        expect([...catalog.components.Usage.required].sort()).toEqual(['component', 'name', 'of', 'perDay', 'took', 'until']);
+        expect(Object.keys(catalog.components.Usage.properties).sort())
+            .toEqual(['component', 'link', 'name', 'of', 'perDay', 'rows', 'took', 'until']);
+    });
+});
+
 // "its more important to me that laye actually gets it"
 // 「[Opus 5.5] Every mark the catalog lets an agent say is one the package draws, and none it draws goes unsaid:」
 // 「[Opus 5.5] laye says 'later' on what it puts off, and the island draws it (teranos/ios-common island/shared/Shown.swift).」
