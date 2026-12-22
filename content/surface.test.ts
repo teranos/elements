@@ -748,6 +748,12 @@ describe('Jenny: the catalog\'s examples are said as the catalog says, and drawn
         expect(names).toContain('usage.json');
     });
 
+    test('the island\'s is said as remote-notification-service carries it: a Pill holding the Usage', async () => {
+        const message = await Bun.file(new URL('usage.json', folder)).json();
+        const root = message.createSurface.components.find((c: { id: string }) => c.id === 'root');
+        expect([root.component, message.createSurface.components.find((c: { id: string }) => c.id === root.child).component]).toEqual(['Pill', 'Usage']);
+    });
+
     for (const name of names) {
         test(`${name}: each component is the catalog's, with what the catalog requires of it`, async () => {
             const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();

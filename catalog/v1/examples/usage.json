@@ -6,6 +6,12 @@
     "components": [
       {
         "id": "root",
+        "component": "Pill",
+        "title": "Sentry Usage",
+        "child": "usage"
+      },
+      {
+        "id": "usage",
         "component": "Usage",
         "name": "Sentry Usage",
         "took": 1064,
