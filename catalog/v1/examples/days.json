@@ -1,0 +1,42 @@
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "days",
+    "catalogId": "https://github.com/teranos/elements/blob/main/catalog/v1/catalog.json",
+    "components": [
+      {
+        "id": "root",
+        "component": "Sparkline",
+        "name": "Sentry a day",
+        "rate": "12/day",
+        "shape": "bars",
+        "at": [
+          "11 Dec",
+          "12 Dec",
+          "13 Dec",
+          "14 Dec",
+          "15 Dec",
+          "16 Dec",
+          "17 Dec",
+          "18 Dec",
+          "19 Dec",
+          "20 Dec",
+          "21 Dec"
+        ],
+        "values": [
+          691,
+          296,
+          156,
+          80,
+          3,
+          16,
+          42,
+          23,
+          13,
+          14,
+          12
+        ]
+      }
+    ]
+  }
+}

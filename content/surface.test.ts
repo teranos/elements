@@ -735,3 +735,38 @@ describe('Spike: the catalog\'s marks and the drawn ones are one list', () => {
         expect(said).toContain('later');
     });
 });
+
+// "So how could you cohere"
+// 「[Opus 5.5] The catalog's own messages (catalog/v1/examples/): what Zirconium draws, and what the island draws in」
+// 「[Opus 5.5] the iPhone Simulator (teranos/ios-common ci/island-draw), from the same file at a pinned commit. Each」
+// 「[Opus 5.5] says only what the catalog says, and is drawn whole.」
+describe('Jenny: the catalog\'s examples are said as the catalog says, and drawn whole', () => {
+    const folder = new URL('../catalog/v1/examples/', import.meta.url);
+    const names = Array.from(new Bun.Glob('*.json').scanSync(folder.pathname)).sort();
+
+    test('there are examples, the island\'s among them', () => {
+        expect(names).toContain('usage.json');
+    });
+
+    for (const name of names) {
+        test(`${name}: each component is the catalog's, with what the catalog requires of it`, async () => {
+            const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
+            const message = await Bun.file(new URL(name, folder)).json();
+            expect(message.createSurface.catalogId).toBe(ELEMENTS_CATALOG);
+            for (const c of message.createSurface.components) {
+                const said = catalog.components[c.component];
+                expect(said, `${c.id} is a ${c.component}, which the catalog does not say`).toBeDefined();
+                for (const field of said.required) expect(c[field], `${c.id} has no ${field}`).toBeDefined();
+                for (const field of Object.keys(c).filter((k) => k !== 'id')) {
+                    expect(said.properties[field], `${c.id} says ${field}, which a ${c.component} has not`).toBeDefined();
+                }
+            }
+        });
+
+        test(`${name}: drawn with nothing said in place`, async () => {
+            const message = await Bun.file(new URL(name, folder)).json();
+            const { element } = drawn([message]);
+            expect(element.querySelector('[data-surface-undrawn]')?.textContent ?? null).toBeNull();
+        });
+    }
+});
