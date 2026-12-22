@@ -339,12 +339,12 @@
           "type": "number",
           "description": "When what it may take starts again, in seconds since 1970."
         },
-        "rows": {
+        "children": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
           },
-          "description": "One short line a thing that took it ('qntx-go 7.9/h')."
+          "description": "Each thing that took it, by id: a Sparkline each ('qntx-go', its takings by the hour, '7.9/h')."
         },
         "link": {
           "type": "string",
@@ -359,6 +359,47 @@
         "of",
         "perDay",
         "until"
+      ]
+    },
+    "Sparkline": {
+      "type": "object",
+      "description": "One thing's numbers over time, as a line: its name, the line scaled to its own most, and its rate. Pointed at, the line says the moment under the pointer. Use it for what moves over time (errors by the hour, runs a day), on its own or in a Usage.",
+      "properties": {
+        "component": {
+          "const": "Sparkline"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the numbers are of: 'qntx-go'."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "description": "Its numbers, oldest first; null where there is no number, drawn as a gap and not a zero."
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "When each number is ('13:00'), one for each of `values`: the line then says them when pointed at."
+        },
+        "rate": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How fast it goes now, said after the line: '7.9/h'."
+        }
+      },
+      "required": [
+        "component",
+        "name",
+        "values"
       ]
     }
   },
@@ -385,6 +426,9 @@
         },
         {
           "$ref": "#/components/Usage"
+        },
+        {
+          "$ref": "#/components/Sparkline"
         }
       ]
     },

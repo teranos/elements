@@ -21,6 +21,7 @@ import { approvalFrom, renderApprovals, MARKS, type Approval, type ApprovalHandl
 import { declareScroller } from './scroll';
 import type { SegmentState } from '../approvals/segments';
 import { table } from '../approvals/grow';
+import { renderSparkline } from '../sparkline';
 
 /** A2UI's basic catalog: what a surface is drawn from when it names no other. */
 export const SURFACE_CATALOG = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
@@ -440,11 +441,21 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             const left = Math.max(0, most - took);
             const will = Math.min(perDay * Math.max(0, until - now) / 86400, left);
             const days = perDay > 0 && now + (left / perDay) * 86400 < until ? Math.floor(left / perDay) : null;
+            // 「[Opus 5.5] As slot 1 of the island: whose and how much on the left, how fast and how soon on the right.」
             const head = document.createElement('div');
-            head.textContent = [String(c.name ?? ''), `${took}/${most}`, `${perDay} per day`, ...(days === null ? [] : [`${days} days till quota`])].join(' · ');
+            head.dataset.usageHead = '';
+            for (const [prop, v] of Object.entries({ display: 'flex', 'justify-content': 'space-between', 'align-items': 'baseline' })) head.style.setProperty(prop, v);
+            gapAt(head, 'md');
+            const whose = document.createElement('span');
+            whose.textContent = `${String(c.name ?? '')} ${took}/${most}`;
+            const how = document.createElement('span');
+            how.textContent = [`${perDay} per day`, ...(days === null ? [] : [`${days} days till quota`])].join(' · ');
+            head.append(whose, how);
             const line = document.createElement('div');
             line.dataset.usageLine = '';
-            for (const [prop, v] of Object.entries({ display: 'flex', height: '4px', 'border-radius': '2px', overflow: 'hidden', background: '#2a2a2c' })) line.style.setProperty(prop, v);
+            for (const [prop, v] of Object.entries({ display: 'flex', height: '6px', 'border-radius': '3px', overflow: 'hidden', background: '#2a2a2c' })) line.style.setProperty(prop, v);
+            // 「[Opus 5.5] Its three parts touch: one strip.」
+            gapAt(line, 'none');
             const share = (v: number) => `${Math.min(100, Math.max(0, (v / most) * 100))}%`;
             for (const [which, colour, width] of [['took', '#ff3b30', share(took)], ['will', '#ff9500', share(will)], ['left', '#34c759', share(left - will)]] as const) {
                 const piece = document.createElement('div');
@@ -454,13 +465,45 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 line.appendChild(piece);
             }
             node.append(head, line);
-            for (const said of Array.isArray(c.rows) ? c.rows.map(String) : []) {
-                const row = document.createElement('div');
-                row.dataset.usageRow = '';
-                row.textContent = said;
-                node.appendChild(row);
+            // 「[Opus 5.5] Each thing that took it, by id, as a Roll holds its approvals: a Sparkline each.」
+            for (const child of Array.isArray(c.children) ? c.children.map(String) : []) {
+                node.appendChild(components.get(child)?.component === 'Sparkline'
+                    ? drawn(child, scope, held, nth)
+                    : undrawn(child, `${child} is not a Sparkline: a Usage holds Sparklines`));
             }
             gapAt(node, 'sm');
+            return node;
+        }
+
+        // "Yeah, and then you could say that like the sparkline should also be in the catalog, right?"
+        // 「[Opus 5.5] Its name, the package's line (sparkline.ts) and its rate, on one row. Too little for a line is a flat dash.」
+        if (kind === 'Sparkline' && of === ELEMENTS_CATALOG) {
+            if (!Array.isArray(c.values)) return undrawn(kind, 'Sparkline without values is not drawn');
+            const values = c.values.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
+            const at = Array.isArray(c.at) ? c.at.map(String) : undefined;
+            const said = String(c.name ?? '');
+            node.dataset.sparkline = said;
+            // 「[Opus 5.5] The name takes what room there is, so lines under one another start and end together.」
+            for (const [prop, v] of Object.entries({ display: 'flex', 'align-items': 'center' })) node.style.setProperty(prop, v);
+            gapAt(node, 'md');
+            const label = document.createElement('span');
+            label.style.setProperty('flex', '1');
+            label.textContent = said;
+            node.appendChild(label);
+            const line = renderSparkline(values, at, said);
+            if (line) node.insertAdjacentHTML('beforeend', line);
+            else {
+                const flat = document.createElement('span');
+                flat.dataset.sparklineFlat = '';
+                for (const [prop, v] of Object.entries({ display: 'inline-block', width: '80px', height: '1px', background: 'var(--elements-sparkline-mute,#64748b)' })) flat.style.setProperty(prop, v);
+                node.appendChild(flat);
+            }
+            if (typeof c.rate === 'string' && c.rate) {
+                const rate = document.createElement('span');
+                for (const [prop, v] of Object.entries({ 'min-width': '5ch', 'text-align': 'right', 'font-variant-numeric': 'tabular-nums' })) rate.style.setProperty(prop, v);
+                rate.textContent = c.rate;
+                node.appendChild(rate);
+            }
             return node;
         }
 
