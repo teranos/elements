@@ -475,14 +475,28 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 piece.style.setProperty('background', colour);
                 line.appendChild(piece);
             }
+            // "Can you see how like the hour lines don't line up, and then how the spark lines are like different horizontal widths"
+            // 「[Opus 5.5] One grid, the Usage's: a column as wide as the widest name, one as wide as the widest rate, and every」
+            // 「[Opus 5.5] line the same width between them, so each step stands over the same step of the next.」
+            node.style.setProperty('display', 'grid');
+            node.style.setProperty('grid-template-columns', 'max-content 1fr max-content');
+            // 「[Opus 5.5] Their lines are the alert's red, as the island draws them.」
+            node.style.setProperty('--elements-sparkline-stroke', '#ff3b30');
+            for (const across of [head, line]) across.style.setProperty('grid-column', '1 / -1');
             node.append(head, line);
             // 「[Opus 5.5] Each thing that took it, by id, as a Roll holds its approvals: a Sparkline each.」
             for (const child of Array.isArray(c.children) ? c.children.map(String) : []) {
-                node.appendChild(components.get(child)?.component === 'Sparkline'
+                const one = components.get(child)?.component === 'Sparkline'
                     ? drawn(child, scope, held, nth)
-                    : undrawn(child, `${child} is not a Sparkline: a Usage holds Sparklines`));
+                    : undrawn(child, `${child} is not a Sparkline: a Usage holds Sparklines`);
+                one.style.setProperty('grid-column', '1 / -1');
+                if (one.dataset.sparkline !== undefined) {
+                    one.style.setProperty('display', 'grid');
+                    one.style.setProperty('grid-template-columns', 'subgrid');
+                }
+                node.appendChild(one);
             }
-            gapAt(node, 'sm');
+            gapAt(node, 'md');
             return node;
         }
 

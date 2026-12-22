@@ -626,6 +626,25 @@ describe('Tim: a service\'s usage is its line', () => {
     });
 });
 
+describe('Jenny: a Usage\'s Sparklines read as one table', () => {
+    const two = () => drawn([USAGE({ name: 'Sentry Usage', took: 1, of: 2, perDay: 0, until: Date.now() / 1000 + DAY, children: ['go', 'app'] }, [
+        { id: 'go', component: 'Sparkline', name: 'qntx-go', values: [1, 7, 4], rate: '7.9/h' },
+        { id: 'app', component: 'Sparkline', name: 'qntx-application', values: [3, 8, 0], rate: '1.3/h' },
+    ])]).element;
+
+    test('their lines start and end together, whatever their names: one grid, the Usage\'s', () => {
+        const usage = two().querySelector<HTMLElement>('[data-surface-component="usage"]')!;
+        expect(usage.style.gridTemplateColumns).toBe('max-content 1fr max-content');
+        const sparks = Array.from(usage.querySelectorAll<HTMLElement>('[data-sparkline]'));
+        expect(sparks.map((s) => s.style.gridTemplateColumns)).toEqual(['subgrid', 'subgrid']);
+    });
+
+    test('their lines are the alert\'s red, as the island draws them', () => {
+        const usage = two().querySelector<HTMLElement>('[data-surface-component="usage"]')!;
+        expect(usage.style.getPropertyValue('--elements-sparkline-stroke')).toBe('#ff3b30');
+    });
+});
+
 describe('Spike: usage that cannot be drawn is said in place', () => {
     test('a Usage without took, of, perDay or until', () => {
         const { element } = drawn([USAGE({ name: 'Sentry Usage', took: 1 })]);
