@@ -91,6 +91,22 @@ describe('Spike: what was not left open', () => {
         expect(open.has(id)).toBe(false);
     });
 
+    test('an element whose content fails as it opens is not kept as open', () => {
+        const id = fresh();
+        tray.add({ id, title: id, renderContent: () => { throw new Error('nothing to draw'); } });
+        expect(() => tray.open(id)).toThrow('nothing to draw');
+        expect(open.has(id)).toBe(false);
+    });
+
+    test('kept as open, an element whose content fails is added as a dot, and no longer kept', () => {
+        const id = fresh();
+        open.add(id);
+        expect(() => tray.add({ id, title: id, renderContent: () => { throw new Error('nothing to draw'); } }, true)).not.toThrow();
+        expect(isOpen(id)).toBe(false);
+        expect(tray.has(id)).toBe(true);
+        expect(open.has(id)).toBe(false);
+    });
+
     test('a host that keeps nothing open opens nothing', () => {
         configureElements({ persistence: { getResting: () => [], addResting() {}, removeResting() {} } });
         const id = fresh();

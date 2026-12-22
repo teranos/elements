@@ -211,37 +211,45 @@ class Tray {
             || current === 'workspace' || current === 'canvasExpanded') return;
 
         this.isRestoring = true;
-        getPersistence().addOpen?.(item.id);
 
         const opensAs = item.opensAs || 'window';
-        if (opensAs === 'panel') {
-            morphDotToPanel(
-                element,
-                item,
-                (id, element) => this.verifyElementTracking(id, element),
-                (id) => this.remove(id),
-                (element, g) => this.reattachElementToIndicator(element, g)
-            );
-        } else if (opensAs === 'workspace') {
-            morphDotToWorkspace(
-                element,
-                item,
-                (id, element) => this.verifyElementTracking(id, element),
-                (element, g) => this.reattachElementToIndicator(element, g)
-            );
-        } else {
-            morphDotToWindow(
-                element,
-                item,
-                (id, element) => this.verifyElementTracking(id, element),
-                (id) => this.remove(id),
-                (element, g) => this.reattachElementToIndicator(element, g)
-            );
+        try {
+            if (opensAs === 'panel') {
+                morphDotToPanel(
+                    element,
+                    item,
+                    (id, element) => this.verifyElementTracking(id, element),
+                    (id) => this.remove(id),
+                    (element, g) => this.reattachElementToIndicator(element, g)
+                );
+            } else if (opensAs === 'workspace') {
+                morphDotToWorkspace(
+                    element,
+                    item,
+                    (id, element) => this.verifyElementTracking(id, element),
+                    (element, g) => this.reattachElementToIndicator(element, g)
+                );
+            } else {
+                morphDotToWindow(
+                    element,
+                    item,
+                    (id, element) => this.verifyElementTracking(id, element),
+                    (id) => this.remove(id),
+                    (element, g) => this.reattachElementToIndicator(element, g)
+                );
+            }
+        } catch (error) {
+            // An opening that failed before it began leaves the dot as it was.
+            this.isRestoring = false;
+            throw error;
         }
 
         setTimeout(() => {
             this.isRestoring = false;
         }, getOpenDuration());
+
+        // Kept as open once its opening has begun: one that failed first is not opened again on the next page.
+        getPersistence().addOpen?.(item.id);
     }
 
 
@@ -334,7 +342,15 @@ class Tray {
         }
 
         // "What I think is a fair expectation is to come back where you left off"
-        if (getPersistence().getOpen?.().includes(item.id)) this.morphElement(element, item);
+        if (getPersistence().getOpen?.().includes(item.id)) {
+            try {
+                this.morphElement(element, item);
+            } catch (error) {
+                // It rests as a dot, and is no longer kept as open.
+                log.warn(seg, `[Tray] ${item.id} was left open and did not open again: ${error instanceof Error ? error.message : String(error)}`);
+                getPersistence().removeOpen?.(item.id);
+            }
+        }
     }
 
     /**

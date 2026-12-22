@@ -19,7 +19,10 @@ import { renderSwitchSpecimen } from './switch';
 // "What I think is a fair expectation is to come back where you left off"
 const OPEN = 'elements-examples-open';
 const kept = (): string[] => {
-    try { return JSON.parse(localStorage.getItem(OPEN) ?? '[]') as string[]; } catch { return []; }
+    try {
+        const ids: unknown = JSON.parse(localStorage.getItem(OPEN) ?? '[]');
+        return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+    } catch { return []; }
 };
 const keep = (ids: string[]): void => {
     try { localStorage.setItem(OPEN, JSON.stringify(ids)); } catch { /* not kept: the next page opens nothing */ }
