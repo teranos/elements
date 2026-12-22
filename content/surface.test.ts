@@ -657,11 +657,12 @@ const SPARK = (spark: Record<string, unknown>) => ({
 });
 
 describe('Tim: a Sparkline is its name, its line and its rate', () => {
-    test('numbers are drawn as the package\'s line, between the name and the rate', () => {
+    test('the island\'s line, between the name and the rate, taking the room between them', () => {
         const { element } = drawn([SPARK({ name: 'qntx-go', values: [1, 0, 4], rate: '7.9/h' })]);
         const spark = element.querySelector<HTMLElement>('[data-sparkline="qntx-go"]')!;
-        expect(spark.querySelector('polyline')!.getAttribute('points')).toBe('0,11.5 40,15 80,1');
-        expect(Array.from(spark.children).map((c) => c.textContent?.trim() || c.tagName.toLowerCase())).toEqual(['qntx-go', 'svg', '7.9/h']);
+        expect(Array.from(spark.children).map((c) => c.textContent?.trim() || 'line')).toEqual(['qntx-go', 'line', '7.9/h']);
+        expect(spark.querySelector<HTMLElement>('[data-sparkline-line]')!.style.flex).toBe('1 1 0%');
+        expect(spark.querySelector('svg')!.getAttribute('preserveAspectRatio')).toBe('none');
     });
 
     test('given when each step is, the line says the moment under the pointer', () => {
@@ -670,20 +671,24 @@ describe('Tim: a Sparkline is its name, its line and its rate', () => {
         expect(JSON.parse(line.getAttribute('data-tooltip-series')!)).toEqual([['13:00', 1], ['14:00', 0], ['15:00', 3]]);
         expect(line.getAttribute('data-tooltip-name')).toBe('qntx-go');
     });
+
+    test('shape bars draws a bar a step', () => {
+        const { element } = drawn([SPARK({ name: 'Sentry', values: [691, 296, 156], shape: 'bars' })]);
+        expect(element.querySelectorAll('[data-spark="bars"] rect').length).toBe(3);
+    });
 });
 
 describe('Spike: a Sparkline with too little to draw', () => {
     test('a missing value is a gap, not a zero', () => {
-        const { element } = drawn([SPARK({ name: 'qntx-app', values: [2, null, 4] })]);
-        expect(element.querySelector('polyline')!.getAttribute('points')).toBe('0,8 80,1');
+        const { element } = drawn([SPARK({ name: 'qntx-app', values: [2, null, 4, 3] })]);
+        expect(element.querySelector('[data-spark="line"] path')!.getAttribute('d')).toBe('M2,1 L3,4.5');
     });
 
-    test('nothing to draw a line from still says its name and rate, and a flat dash for the line', () => {
+    test('nothing but nothing still says its name and rate, over the faint lines alone', () => {
         const { element } = drawn([SPARK({ name: 'qntx-app', values: [0, 0, 0], rate: '0/h' })]);
         const spark = element.querySelector<HTMLElement>('[data-sparkline="qntx-app"]')!;
-        expect(spark.querySelector('svg')).toBeNull();
         expect(spark.textContent).toContain('qntx-app');
-        expect(spark.querySelector('[data-sparkline-flat]')).not.toBeNull();
+        expect(spark.querySelectorAll('[data-spark="steps"] line').length).toBe(3);
     });
 
     test('a Sparkline without values is said in place', () => {
@@ -695,7 +700,7 @@ describe('Spike: a Sparkline with too little to draw', () => {
         const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
         expect(catalog.$defs.anyComponent.oneOf).toContainEqual({ $ref: '#/components/Sparkline' });
         expect([...catalog.components.Sparkline.required].sort()).toEqual(['component', 'name', 'values']);
-        expect(Object.keys(catalog.components.Sparkline.properties).sort()).toEqual(['at', 'component', 'name', 'rate', 'values']);
+        expect(Object.keys(catalog.components.Sparkline.properties).sort()).toEqual(['at', 'component', 'name', 'rate', 'shape', 'values']);
     });
 });
 

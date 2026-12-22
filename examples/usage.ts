@@ -1,8 +1,10 @@
 // Usage specimen — Zirconium, the next element after Yttrium.
 // "Could you, for elements, just like demonstrate in the examples what you're doing?"
-// 「[Opus 5.5] What an agent says, and what is drawn of it: the A2UI message below, the surface above. Usage names its」
-// 「[Opus 5.5] Sparklines by id in `children`, as a Roll names its Approvals, and each Sparkline is said beside it.」
-// 「[Opus 5.5] The numbers are Sentry's alert of 13 December 2026, as the island's lock screen locks it in; an example only.」
+// 「[Opus 5.5] Two surfaces as an agent says them, each drawn above the message that drew it:」
+// 「[Opus 5.5] - a Usage, naming its Sparklines by id in `children`, as a Roll names its Approvals: Sentry's alert of」
+// 「[Opus 5.5]   13 December 2026, as the island's lock screen locks it in;」
+// 「[Opus 5.5] - a Sparkline of bars on its own: what Sentry took each day, 11 to 21 December 2026, as Sentry counts it.」
+// 「[Opus 5.5] Point at a line or a bar for its moment. Examples only: no agent says these.」
 
 import { canvasPlaced } from '../canvas/placed';
 import { declareScroller } from '../content/scroll';
@@ -12,11 +14,10 @@ import type { Element } from '../element';
 import { gapAt } from '../gap';
 import { sizeText } from '../text';
 
-/** The last 24 hours, oldest first, as the line says them when pointed at. */
+/** The 24 hours before 13 December 2026, 14:00 UTC, oldest first. */
 const HOURS = Array.from({ length: 24 }, (_, i) => `${String((14 + i) % 24).padStart(2, '0')}:00`);
 
-/** What the agent says: one message, the whole of it. */
-const SAID = {
+const USAGE = {
     version: '1.0',
     createSurface: {
         surfaceId: 'usage',
@@ -25,7 +26,6 @@ const SAID = {
             {
                 id: 'root', component: 'Usage', name: 'Sentry Usage',
                 took: 1064, of: 2000, perDay: 221,
-                // 11 January 2027, 00:00 UTC: when Sentry's month starts again.
                 until: 1799625600,
                 children: ['go', 'app'],
                 link: 'sentry-day',
@@ -42,13 +42,57 @@ const SAID = {
     },
 };
 
+const DAYS = {
+    version: '1.0',
+    createSurface: {
+        surfaceId: 'days',
+        catalogId: ELEMENTS_CATALOG,
+        components: [
+            {
+                id: 'root', component: 'Sparkline', name: 'Sentry a day', rate: '12/day', shape: 'bars',
+                at: ['11 Dec', '12 Dec', '13 Dec', '14 Dec', '15 Dec', '16 Dec', '17 Dec', '18 Dec', '19 Dec', '20 Dec', '21 Dec'],
+                values: [691, 296, 156, 80, 3, 16, 42, 23, 13, 14, 12],
+            },
+        ],
+    },
+};
+
+/** A message as the agent wrote it: a list of plain values on one line. */
+const written = (message: unknown) =>
+    JSON.stringify(message, null, 2).replace(/\[\s*([^[\]{}]*?)\s*\]/g, (_, items: string) => `[${items.split(/,\s*/).join(', ')}]`);
+
+/** One surface: what it is, what is drawn, and the message that drew it. */
+function shown(what: string, message: unknown): HTMLElement {
+    const part = document.createElement('section');
+    part.style.display = 'flex';
+    part.style.flexDirection = 'column';
+    gapAt(part, 'md');
+
+    const caption = document.createElement('div');
+    caption.textContent = what;
+    caption.style.color = '#8a8a8e';
+    sizeText(caption, 'xs');
+
+    const said = document.createElement('pre');
+    said.dataset.usageSaid = '';
+    said.style.whiteSpace = 'pre-wrap';
+    said.style.color = '#8a8a8e';
+    said.style.borderLeft = '1px solid #3a3a3c';
+    said.style.paddingLeft = '8px';
+    sizeText(said, 'xs');
+    said.textContent = written(message);
+
+    part.append(caption, surfaceFrom({ messages: [message] }).element, said);
+    return part;
+}
+
 export function renderUsageSpecimen(): void {
     const root = document.getElementById('root');
     if (!root) return;
 
     const area = document.createElement('div');
     area.style.position = 'relative';
-    area.style.height = '560px';
+    area.style.height = '680px';
     area.dataset.canvasId = 'usage-canvas';
     root.appendChild(area);
 
@@ -62,7 +106,7 @@ export function renderUsageSpecimen(): void {
     const { element } = canvasPlaced({
         item,
         className: 'canvas-usage-specimen',
-        defaults: { x: 16, y: 16, width: 380, height: 520 },
+        defaults: { x: 16, y: 16, width: 460, height: 640 },
         titleBar: { label: 'Zirconium' },
         logLabel: 'UsageSpecimen',
     });
@@ -71,19 +115,10 @@ export function renderUsageSpecimen(): void {
     body.className = 'content-area';
     declareScroller(body);
     gapAt(body, 'lg');
-
-    // What is drawn.
-    body.appendChild(surfaceFrom({ messages: [SAID] }).element);
-
-    // What was said, as it was said.
-    const said = document.createElement('pre');
-    said.dataset.usageSaid = '';
-    said.style.whiteSpace = 'pre-wrap';
-    said.style.margin = '0';
-    sizeText(said, 'xs');
-    // 「[Opus 5.5] A list of plain values on one line, so the message reads as the agent wrote it.」
-    said.textContent = JSON.stringify(SAID, null, 2).replace(/\[\s*([^\[\]{}]*?)\s*\]/g, (_, items: string) => `[${items.split(/,\s*/).join(', ')}]`);
-    body.appendChild(said);
+    body.append(
+        shown('A Usage, holding a Sparkline for each thing that took it', USAGE),
+        shown('A Sparkline on its own, as bars', DAYS),
+    );
 
     element.appendChild(body);
     area.appendChild(element);

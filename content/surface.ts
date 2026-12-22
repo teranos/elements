@@ -21,7 +21,7 @@ import { approvalFrom, renderApprovals, MARKS, type Approval, type ApprovalHandl
 import { declareScroller } from './scroll';
 import type { SegmentState } from '../approvals/segments';
 import { table } from '../approvals/grow';
-import { renderSparkline } from '../sparkline';
+import { sparklineFrom } from '../sparkline';
 
 /** A2UI's basic catalog: what a surface is drawn from when it names no other. */
 export const SURFACE_CATALOG = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
@@ -444,12 +444,23 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             // 「[Opus 5.5] As slot 1 of the island: whose and how much on the left, how fast and how soon on the right.」
             const head = document.createElement('div');
             head.dataset.usageHead = '';
-            for (const [prop, v] of Object.entries({ display: 'flex', 'justify-content': 'space-between', 'align-items': 'baseline' })) head.style.setProperty(prop, v);
+            for (const [prop, v] of Object.entries({ display: 'flex', 'justify-content': 'space-between', 'align-items': 'flex-start' })) head.style.setProperty(prop, v);
             gapAt(head, 'md');
-            const whose = document.createElement('span');
-            whose.textContent = `${String(c.name ?? '')} ${took}/${most}`;
-            const how = document.createElement('span');
-            how.textContent = [`${perDay} per day`, ...(days === null ? [] : [`${days} days till quota`])].join(' · ');
+            // 「[Opus 5.5] Two short lines a side, so neither ever wraps: whose and how much; how fast and how soon.」
+            const side = (lines: string[], end: boolean) => {
+                const column = document.createElement('div');
+                for (const [prop, v] of Object.entries({ display: 'flex', 'flex-direction': 'column', 'align-items': end ? 'flex-end' : 'flex-start' })) column.style.setProperty(prop, v);
+                gapAt(column, 'none');
+                for (const said of lines) {
+                    const one = document.createElement('span');
+                    one.style.setProperty('white-space', 'nowrap');
+                    one.textContent = said;
+                    column.appendChild(one);
+                }
+                return column;
+            };
+            const whose = side([String(c.name ?? ''), `${took}/${most}`], false);
+            const how = side([`${perDay} per day`, ...(days === null ? [] : [`${days} days till quota`])], true);
             head.append(whose, how);
             const line = document.createElement('div');
             line.dataset.usageLine = '';
@@ -483,24 +494,21 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             const at = Array.isArray(c.at) ? c.at.map(String) : undefined;
             const said = String(c.name ?? '');
             node.dataset.sparkline = said;
-            // 「[Opus 5.5] The name takes what room there is, so lines under one another start and end together.」
-            for (const [prop, v] of Object.entries({ display: 'flex', 'align-items': 'center' })) node.style.setProperty(prop, v);
+            node.style.setProperty('display', 'flex');
+            node.style.setProperty('align-items', 'center');
             gapAt(node, 'md');
             const label = document.createElement('span');
-            label.style.setProperty('flex', '1');
+            label.style.setProperty('white-space', 'nowrap');
             label.textContent = said;
-            node.appendChild(label);
-            const line = renderSparkline(values, at, said);
-            if (line) node.insertAdjacentHTML('beforeend', line);
-            else {
-                const flat = document.createElement('span');
-                flat.dataset.sparklineFlat = '';
-                for (const [prop, v] of Object.entries({ display: 'inline-block', width: '80px', height: '1px', background: 'var(--elements-sparkline-mute,#64748b)' })) flat.style.setProperty(prop, v);
-                node.appendChild(flat);
-            }
+            // 「[Opus 5.5] As the island draws it: the line takes the room between the name and the rate.」
+            const line = document.createElement('span');
+            line.dataset.sparklineLine = '';
+            for (const [prop, v] of Object.entries({ flex: '1 1 0%', 'min-width': '0', display: 'block' })) line.style.setProperty(prop, v);
+            line.innerHTML = sparklineFrom(values, { at, name: said, shape: c.shape === 'bars' ? 'bars' : 'line' });
+            node.append(label, line);
             if (typeof c.rate === 'string' && c.rate) {
                 const rate = document.createElement('span');
-                for (const [prop, v] of Object.entries({ 'min-width': '5ch', 'text-align': 'right', 'font-variant-numeric': 'tabular-nums' })) rate.style.setProperty(prop, v);
+                for (const [prop, v] of Object.entries({ 'min-width': '5ch', 'text-align': 'right', 'font-variant-numeric': 'tabular-nums', 'white-space': 'nowrap' })) rate.style.setProperty(prop, v);
                 rate.textContent = c.rate;
                 node.appendChild(rate);
             }

@@ -43,6 +43,48 @@ export function renderSparkline(data: (number | null)[], at?: string[], name?: s
     </svg>`;
 }
 
+// No space after the comma: happy-dom drops a var() whose fallback has one.
+const STEP = 'var(--elements-sparkline-step,rgba(134,135,135,0.45))';
+
+/** A number in a drawing, to the hundredth. */
+const at2 = (n: number) => String(Math.round(n * 100) / 100);
+
+// "I actually like the sparkline that we already have in the island better than the elements one."
+// "if you want to have the lines in between, like we have in the island, and then possibility to have it as a bar graph as well"
+/** One series as the island draws it (teranos/ios-common, Axioma.swift): as wide as its place and 16 high, a faint
+ *  line on each step, and the series through them, scaled to its own most. As a line, nothing is drawn between
+ *  two steps of nothing, nor to a step with no number. As bars, one a step, the faint lines between them. Given when
+ *  each step is, it answers pointing (wireLineTooltips). Fewer than two steps is nothing. */
+export function sparklineFrom(data: (number | null)[], { at, name, shape = 'line' }: { at?: string[]; name?: string; shape?: 'line' | 'bars' }): string {
+    if (data.length < 2) return '';
+    const h = 16;
+    const most = Math.max(0, ...data.filter((v): v is number => v != null));
+    const tall = (v: number) => (most > 0 ? ((h - 2) * v) / most : 0);
+    const bars = shape === 'bars';
+    const w = bars ? data.length : data.length - 1;
+    const stepXs = Array.from({ length: bars ? data.length + 1 : data.length }, (_, i) => i);
+    const steps = stepXs.map((x) => `<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="${STEP}" stroke-width="0.5" vector-effect="non-scaling-stroke" />`).join('');
+    let drawn: string;
+    if (bars) {
+        drawn = `<g data-spark="bars" fill="${STROKE}">${data.map((v, i) => (v != null && v > 0
+            ? `<rect x="${at2(i + 0.15)}" y="${at2(h - 1 - tall(v))}" width="0.7" height="${at2(tall(v))}" />` : '')).join('')}</g>`;
+    } else {
+        const y = (v: number) => at2(h - 1 - tall(v));
+        const d: string[] = [];
+        for (let i = 1; i < data.length; i++) {
+            const a = data[i - 1], b = data[i];
+            if (a == null || b == null || (a === 0 && b === 0)) continue;
+            d.push(`M${i - 1},${y(a)} L${i},${y(b)}`);
+        }
+        drawn = `<g data-spark="line"><path d="${d.join(' ')}" fill="none" stroke="${STROKE}" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke" /></g>`;
+    }
+    const moments = at && at.length === data.length
+        ? ` data-tooltip-series="${attr(JSON.stringify(data.map((v, i) => [at[i], v ?? 0])))}"` + (name ? ` data-tooltip-name="${attr(name)}"` : '')
+        : '';
+    return `<svg class="sparkline-line"${moments} viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width: 100%; height: ${h}px; display: block;">`
+        + `<g data-spark="steps">${steps}</g>${drawn}</svg>`;
+}
+
 /** A line's steps: when, and the value then. */
 type Step = [string, number];
 

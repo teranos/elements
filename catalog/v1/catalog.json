@@ -363,7 +363,7 @@
     },
     "Sparkline": {
       "type": "object",
-      "description": "One thing's numbers over time, as a line: its name, the line scaled to its own most, and its rate. Pointed at, the line says the moment under the pointer. Use it for what moves over time (errors by the hour, runs a day), on its own or in a Usage.",
+      "description": "One thing's numbers over time, as the island draws them: its name, the line across the room between, and its rate. A faint line on each step; nothing drawn between two steps of nothing. Pointed at, it says the moment under the pointer. Use it for what moves over time (errors by the hour, runs a day), on its own or in a Usage.",
       "properties": {
         "component": {
           "const": "Sparkline"
@@ -394,6 +394,14 @@
           "type": "string",
           "minLength": 1,
           "description": "How fast it goes now, said after the line: '7.9/h'."
+        },
+        "shape": {
+          "enum": [
+            "line",
+            "bars"
+          ],
+          "default": "line",
+          "description": "A line through the steps, or a bar a step: bars for counts a day, where each step stands on its own."
         }
       },
       "required": [
