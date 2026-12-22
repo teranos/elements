@@ -1,4 +1,4 @@
-// Usage specimen — Zirconium, the next element after Yttrium.
+// 「[Opus 5.5] Usage specimen — Zirconium, the next element after Yttrium.」
 // "Could you, for elements, just like demonstrate in the examples what you're doing?"
 // 「[Opus 5.5] Two surfaces as an agent says them, each drawn above the message that drew it:」
 // 「[Opus 5.5] - a Usage, naming its Sparklines by id in `children`, as a Roll names its Approvals: Sentry's alert of」
