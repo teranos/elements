@@ -410,6 +410,137 @@
         "name",
         "values"
       ]
+    },
+    "Chronograph": {
+      "type": "object",
+      "description": "Things over time, as teranos/chronograph draws them: a panel a series, every panel on one scale, the time under them, bands shaded across every panel and marks in one. Black and bright, for watching how fast things go (performance), where a Sparkline shows one thing's hours. Its numbers come binned.",
+      "properties": {
+        "component": {
+          "const": "Chronograph"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What is drawn: 'Sentry, events an hour'."
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What a number in a panel is: 'events an hour'."
+        },
+        "from": {
+          "type": "number",
+          "description": "When the first bin begins, in seconds since 1970."
+        },
+        "bin": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "How long each bin is, in seconds: 3600 for hours."
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What the numbers are of: 'qntx-go'."
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "description": "A number a bin, oldest first, none below 0; null where there is no number, drawn as a gap."
+              }
+            },
+            "required": [
+              "name",
+              "values"
+            ]
+          },
+          "description": "A panel each, drawn in name order, each in its own colour."
+        },
+        "bands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "number"
+              },
+              "to": {
+                "type": "number"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "label"
+            ]
+          },
+          "description": "Spans of time shaded across every panel, brighter the shorter, named under them: a deploy, an outage."
+        },
+        "marks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "series": {
+                "type": "string"
+              },
+              "at": {
+                "type": "number"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "series",
+              "at",
+              "label"
+            ]
+          },
+          "description": "Moments in one series' panel, dashed and named: 'paused'."
+        },
+        "ticks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "label"
+            ]
+          },
+          "description": "Times under the panels, written as the reader's clock says them: {at, '06:00'}."
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "unit",
+        "from",
+        "bin",
+        "series"
+      ]
     }
   },
   "$defs": {
@@ -438,6 +569,9 @@
         },
         {
           "$ref": "#/components/Sparkline"
+        },
+        {
+          "$ref": "#/components/Chronograph"
         }
       ]
     },

@@ -22,6 +22,7 @@ import { declareScroller } from './scroll';
 import type { SegmentState } from '../approvals/segments';
 import { table } from '../approvals/grow';
 import { sparklineFrom } from '../sparkline';
+import { chronographFrom } from '../chronograph';
 
 /** A2UI's basic catalog: what a surface is drawn from when it names no other. */
 export const SURFACE_CATALOG = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
@@ -497,6 +498,24 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 node.appendChild(one);
             }
             gapAt(node, 'md');
+            return node;
+        }
+
+        // "Chronograph is like the massive beefed up version of the Sparkline here"
+        // 「[Opus 5.5] chronograph.ts, as wide as its place: what the sender binned, on one scale.」
+        if (kind === 'Chronograph' && of === ELEMENTS_CATALOG) {
+            if (!Array.isArray(c.series) || typeof c.from !== 'number' || typeof c.bin !== 'number' || !(c.bin > 0)) {
+                return undrawn(kind, 'Chronograph without series, from or bin is not drawn');
+            }
+            const series = c.series.map((s: { name?: unknown; values?: unknown }) => ({
+                name: String(s?.name ?? ''),
+                values: Array.isArray(s?.values) ? s.values.map((v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)) : [],
+            }));
+            if (series.some((s) => s.values.some((v) => v != null && v < 0))) return undrawn(kind, 'Chronograph with a value below 0 is not drawn');
+            const list = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
+            node.dataset.chronograph = String(c.title ?? '');
+            node.innerHTML = chronographFrom({ title: String(c.title ?? ''), unit: String(c.unit ?? ''), from: c.from, bin: c.bin, series,
+                bands: list(c.bands), marks: list(c.marks), ticks: list(c.ticks) });
             return node;
         }
 

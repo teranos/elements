@@ -22,7 +22,7 @@ const written = (message: unknown) =>
     JSON.stringify(message, null, 2).replace(/\[\s*([^[\]{}]*?)\s*\]/g, (_, items: string) => `[${items.split(/,\s*/).join(', ')}]`);
 
 /** One surface: what it is, what is drawn, and the message that drew it. */
-function shown(what: string, message: unknown): HTMLElement {
+export function shown(what: string, message: unknown): HTMLElement {
     const part = document.createElement('section');
     part.style.display = 'flex';
     part.style.flexDirection = 'column';

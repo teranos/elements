@@ -1,0 +1,121 @@
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "chronograph",
+    "catalogId": "https://github.com/teranos/elements/blob/main/catalog/v1/catalog.json",
+    "components": [
+      {
+        "id": "root",
+        "component": "Chronograph",
+        "title": "Sentry, events an hour",
+        "unit": "events an hour",
+        "from": 1797735600,
+        "bin": 3600,
+        "series": [
+          {
+            "name": "qntx-go",
+            "values": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              2,
+              0,
+              0,
+              1,
+              2,
+              1,
+              1,
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "island",
+            "values": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "laye",
+            "values": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              3
+            ]
+          }
+        ],
+        "ticks": [
+          {
+            "at": 1797742800,
+            "label": "06:00"
+          },
+          {
+            "at": 1797764400,
+            "label": "12:00"
+          },
+          {
+            "at": 1797786000,
+            "label": "18:00"
+          },
+          {
+            "at": 1797807600,
+            "label": "00:00"
+          }
+        ]
+      }
+    ]
+  }
+}

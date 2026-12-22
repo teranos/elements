@@ -784,3 +784,38 @@ describe('Jenny: the catalog\'s examples are said as the catalog says, and drawn
         });
     }
 });
+
+// "Chronograph is like the massive beefed up version of the Sparkline here"
+const CHRONO = (chrono: Record<string, unknown>) => ({
+    version: '1.0',
+    createSurface: { surfaceId: 'chrono', catalogId: ELEMENTS_CATALOG, components: [{ id: 'root', component: 'Chronograph', ...chrono }] },
+});
+
+describe('Tim: a Chronograph, drawn as chronograph draws it', () => {
+    test('a panel a series, in name order, on one scale', () => {
+        const { element } = drawn([CHRONO({ title: 'Sentry', unit: 'events an hour', from: 0, bin: 3600,
+            series: [{ name: 'qntx-go', values: [0, 2, 1] }, { name: 'island', values: [1, 0, 0] }] })]);
+        const panels = Array.from(element.querySelectorAll('[data-chronograph-panel]')).map((p) => p.getAttribute('data-chronograph-panel'));
+        expect(panels).toEqual(['island', 'qntx-go']);
+        expect(element.querySelector('[data-chronograph="unit"]')!.textContent).toBe('each panel: events an hour, 0 to 10');
+    });
+});
+
+describe('Spike: a Chronograph with nothing to draw, or less than nothing', () => {
+    test('without series it is said in place', () => {
+        const { element } = drawn([CHRONO({ title: 'Sentry', unit: 'events an hour', from: 0, bin: 3600 })]);
+        expect(element.querySelector('[data-surface-undrawn="Chronograph"]')!.textContent).toBe('Chronograph without series, from or bin is not drawn');
+    });
+
+    test('a value below nothing is said in place', () => {
+        const { element } = drawn([CHRONO({ title: 'Sentry', unit: 'u', from: 0, bin: 3600, series: [{ name: 'a', values: [1, -1] }] })]);
+        expect(element.querySelector('[data-surface-undrawn="Chronograph"]')!.textContent).toBe('Chronograph with a value below 0 is not drawn');
+    });
+
+    test('the catalog says Chronograph, and what it holds', async () => {
+        const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
+        expect(catalog.$defs.anyComponent.oneOf).toContainEqual({ $ref: '#/components/Chronograph' });
+        expect([...catalog.components.Chronograph.required].sort()).toEqual(['bin', 'component', 'from', 'series', 'title', 'unit']);
+        expect(Object.keys(catalog.components.Chronograph.properties).sort()).toEqual(['bands', 'bin', 'component', 'from', 'marks', 'series', 'ticks', 'title', 'unit']);
+    });
+});
