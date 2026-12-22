@@ -573,13 +573,14 @@ describe('Jenny: a pull request being worked on, a surface of its own', () => {
 // "you see a line, and how much you used is red, and what's available is green, and the burn rate and date is
 // like that section that you will be using is orange"
 // 「[Opus 5.5] A service's usage, as the island draws it (teranos/ios-common island/shared/Shown.swift, Usage).」
-const USAGE = (usage: Record<string, unknown>) => ({
+const USAGE = (usage: Record<string, unknown>, more: Record<string, unknown>[] = []) => ({
     version: '1.0',
     createSurface: {
         surfaceId: 'usage', catalogId: ELEMENTS_CATALOG,
         components: [
             { id: 'root', component: 'Pill', title: 'Sentry Usage', child: 'usage' },
             { id: 'usage', component: 'Usage', ...usage },
+            ...more,
         ],
     },
 });
@@ -613,10 +614,34 @@ describe('Tim: a service\'s usage is its line', () => {
         expect(element.textContent).not.toContain('till quota');
     });
 
-    test('each row is said under the line', () => {
+    test('each thing that took it is a Sparkline under the line', () => {
         const until = Date.now() / 1000 + 10 * DAY;
-        const { element } = drawn([USAGE({ name: 'Sentry Usage', took: 1, of: 2, perDay: 0, until, rows: ['qntx-go 7.9/h', 'qntx-app 1.3/h'] })]);
-        expect(Array.from(element.querySelectorAll('[data-usage-row]')).map((r) => r.textContent)).toEqual(['qntx-go 7.9/h', 'qntx-app 1.3/h']);
+        const { element } = drawn([USAGE({ name: 'Sentry Usage', took: 1, of: 2, perDay: 0, until, children: ['go', 'app'] }, [
+            { id: 'go', component: 'Sparkline', name: 'qntx-go', values: [1, 7, 4, 2], rate: '7.9/h' },
+            { id: 'app', component: 'Sparkline', name: 'qntx-app', values: [3, 8, 0, 0], rate: '1.3/h' },
+        ])]);
+        const lines = Array.from(element.querySelectorAll<HTMLElement>('[data-sparkline]'));
+        expect(lines.map((l) => l.dataset.sparkline)).toEqual(['qntx-go', 'qntx-app']);
+        expect(lines.every((l) => l.querySelector('svg.sparkline-line') !== null)).toBe(true);
+    });
+});
+
+describe('Jenny: a Usage\'s Sparklines read as one table', () => {
+    const two = () => drawn([USAGE({ name: 'Sentry Usage', took: 1, of: 2, perDay: 0, until: Date.now() / 1000 + DAY, children: ['go', 'app'] }, [
+        { id: 'go', component: 'Sparkline', name: 'qntx-go', values: [1, 7, 4], rate: '7.9/h' },
+        { id: 'app', component: 'Sparkline', name: 'qntx-application', values: [3, 8, 0], rate: '1.3/h' },
+    ])]).element;
+
+    test('their lines start and end together, whatever their names: one grid, the Usage\'s', () => {
+        const usage = two().querySelector<HTMLElement>('[data-surface-component="usage"]')!;
+        expect(usage.style.gridTemplateColumns).toBe('max-content 1fr max-content');
+        const sparks = Array.from(usage.querySelectorAll<HTMLElement>('[data-sparkline]'));
+        expect(sparks.map((s) => s.style.gridTemplateColumns)).toEqual(['subgrid', 'subgrid']);
+    });
+
+    test('their lines are the alert\'s red, as the island draws them', () => {
+        const usage = two().querySelector<HTMLElement>('[data-surface-component="usage"]')!;
+        expect(usage.style.getPropertyValue('--elements-sparkline-stroke')).toBe('#ff3b30');
     });
 });
 
@@ -631,7 +656,78 @@ describe('Spike: usage that cannot be drawn is said in place', () => {
         expect(catalog.$defs.anyComponent.oneOf).toContainEqual({ $ref: '#/components/Usage' });
         expect([...catalog.components.Usage.required].sort()).toEqual(['component', 'name', 'of', 'perDay', 'took', 'until']);
         expect(Object.keys(catalog.components.Usage.properties).sort())
-            .toEqual(['component', 'link', 'name', 'of', 'perDay', 'rows', 'took', 'until']);
+            .toEqual(['children', 'component', 'link', 'name', 'of', 'perDay', 'took', 'until']);
+    });
+
+    test('a child of a Usage that is not a Sparkline is said in place', () => {
+        const until = Date.now() / 1000 + 10 * DAY;
+        const { element } = drawn([USAGE({ name: 'Sentry Usage', took: 1, of: 2, perDay: 0, until, children: ['t'] }, [
+            { id: 't', component: 'Table', heads: ['a'], rows: [] },
+        ])]);
+        expect(element.querySelector('[data-surface-undrawn]')!.textContent).toBe('t is not a Sparkline: a Usage holds Sparklines');
+    });
+});
+
+// "Yeah, and then you could say that like the sparkline should also be in the catalog, right?"
+// 「[Opus 5.5] One thing's numbers over time as its line: the package's sparkline (sparkline.ts), named, with its rate.」
+const SPARK = (spark: Record<string, unknown>) => ({
+    version: '1.0',
+    createSurface: { surfaceId: 'spark', catalogId: ELEMENTS_CATALOG, components: [{ id: 'root', component: 'Sparkline', ...spark }] },
+});
+
+describe('Tim: a Sparkline is its name, its line and its rate', () => {
+    test('the island\'s line, between the name and the rate, taking the room between them', () => {
+        const { element } = drawn([SPARK({ name: 'qntx-go', values: [1, 0, 4], rate: '7.9/h' })]);
+        const spark = element.querySelector<HTMLElement>('[data-sparkline="qntx-go"]')!;
+        expect(Array.from(spark.children).map((c) => c.textContent?.trim() || 'line')).toEqual(['qntx-go', 'line', '7.9/h']);
+        expect(spark.querySelector<HTMLElement>('[data-sparkline-line]')!.style.flex).toBe('1 1 0%');
+        expect(spark.querySelector('svg')!.getAttribute('preserveAspectRatio')).toBe('none');
+    });
+
+    test('given when each step is, the line says the moment under the pointer', () => {
+        const { element } = drawn([SPARK({ name: 'qntx-go', values: [1, 0, 3], at: ['13:00', '14:00', '15:00'] })]);
+        const line = element.querySelector('svg.sparkline-line')!;
+        expect(JSON.parse(line.getAttribute('data-tooltip-series')!)).toEqual([['13:00', 1], ['14:00', 0], ['15:00', 3]]);
+        expect(line.getAttribute('data-tooltip-name')).toBe('qntx-go');
+    });
+
+    test('shape bars draws a bar a step', () => {
+        const { element } = drawn([SPARK({ name: 'Sentry', values: [691, 296, 156], shape: 'bars' })]);
+        expect(element.querySelectorAll('[data-spark="bars"] rect').length).toBe(3);
+    });
+});
+
+describe('Spike: a Sparkline with too little to draw', () => {
+    test('a missing value is a gap, not a zero', () => {
+        const { element } = drawn([SPARK({ name: 'qntx-app', values: [2, null, 4, 3] })]);
+        expect(element.querySelector('[data-spark="line"] path')!.getAttribute('d')).toBe('M2,1 L3,4.5');
+    });
+
+    test('nothing but nothing still says its name and rate, over the faint lines alone', () => {
+        const { element } = drawn([SPARK({ name: 'qntx-app', values: [0, 0, 0], rate: '0/h' })]);
+        const spark = element.querySelector<HTMLElement>('[data-sparkline="qntx-app"]')!;
+        expect(spark.textContent).toContain('qntx-app');
+        expect(spark.querySelectorAll('[data-spark="steps"] line').length).toBe(3);
+    });
+
+    test('a Sparkline without values is said in place', () => {
+        const { element } = drawn([SPARK({ name: 'qntx-go' })]);
+        expect(element.querySelector('[data-surface-undrawn="Sparkline"]')!.textContent).toBe('Sparkline without values is not drawn');
+    });
+
+    // 「[Opus 5.5] CodeRabbit on #136: a count is never below nothing, so a Sparkline below it is said, not misdrawn.」
+    test('a value below nothing is said in place, as the catalog allows none', async () => {
+        const { element } = drawn([SPARK({ name: 'qntx-go', values: [-2, -1] })]);
+        expect(element.querySelector('[data-surface-undrawn="Sparkline"]')!.textContent).toBe('Sparkline with a value below 0 is not drawn');
+        const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
+        expect(catalog.components.Sparkline.properties.values.items.minimum).toBe(0);
+    });
+
+    test('the catalog says Sparkline', async () => {
+        const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
+        expect(catalog.$defs.anyComponent.oneOf).toContainEqual({ $ref: '#/components/Sparkline' });
+        expect([...catalog.components.Sparkline.required].sort()).toEqual(['component', 'name', 'values']);
+        expect(Object.keys(catalog.components.Sparkline.properties).sort()).toEqual(['at', 'component', 'name', 'rate', 'shape', 'values']);
     });
 });
 
@@ -645,5 +741,91 @@ describe('Spike: the catalog\'s marks and the drawn ones are one list', () => {
         const said: string[] = catalog.components.Approval.properties.options.items.properties.mark.enum;
         expect([...said].sort()).toEqual(Object.keys(MARKS).sort());
         expect(said).toContain('later');
+    });
+});
+
+// "So how could you cohere"
+// 「[Opus 5.5] The catalog's own messages (catalog/v1/examples/): what Zirconium draws, and what the island draws in」
+// 「[Opus 5.5] the iPhone Simulator (teranos/ios-common ci/island-draw), from the same file at a pinned commit. Each」
+// 「[Opus 5.5] says only what the catalog says, and is drawn whole.」
+describe('Jenny: the catalog\'s examples are said as the catalog says, and drawn whole', () => {
+    const folder = new URL('../catalog/v1/examples/', import.meta.url);
+    const names = Array.from(new Bun.Glob('*.json').scanSync(folder.pathname)).sort();
+
+    test('there are examples, the island\'s among them', () => {
+        expect(names).toContain('usage.json');
+    });
+
+    test('the island\'s is said as remote-notification-service carries it: a Pill holding the Usage', async () => {
+        const message = await Bun.file(new URL('usage.json', folder)).json();
+        const root = message.createSurface.components.find((c: { id: string }) => c.id === 'root');
+        expect([root.component, message.createSurface.components.find((c: { id: string }) => c.id === root.child).component]).toEqual(['Pill', 'Usage']);
+    });
+
+    for (const name of names) {
+        test(`${name}: each component is the catalog's, with what the catalog requires of it`, async () => {
+            const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
+            const message = await Bun.file(new URL(name, folder)).json();
+            expect(message.createSurface.catalogId).toBe(ELEMENTS_CATALOG);
+            for (const c of message.createSurface.components) {
+                const said = catalog.components[c.component];
+                expect(said, `${c.id} is a ${c.component}, which the catalog does not say`).toBeDefined();
+                for (const field of said.required) expect(c[field], `${c.id} has no ${field}`).toBeDefined();
+                for (const field of Object.keys(c).filter((k) => k !== 'id')) {
+                    expect(said.properties[field], `${c.id} says ${field}, which a ${c.component} has not`).toBeDefined();
+                }
+            }
+        });
+
+        test(`${name}: drawn with nothing said in place`, async () => {
+            const message = await Bun.file(new URL(name, folder)).json();
+            const { element } = drawn([message]);
+            expect(element.querySelector('[data-surface-undrawn]')?.textContent ?? null).toBeNull();
+        });
+    }
+});
+
+// "Chronograph is like the massive beefed up version of the Sparkline here"
+const CHRONO = (chrono: Record<string, unknown>) => ({
+    version: '1.0',
+    createSurface: { surfaceId: 'chrono', catalogId: ELEMENTS_CATALOG, components: [{ id: 'root', component: 'Chronograph', ...chrono }] },
+});
+
+describe('Tim: a Chronograph, drawn as chronograph draws it', () => {
+    test('a panel a series, in name order, on one scale', () => {
+        const { element } = drawn([CHRONO({ title: 'Sentry', unit: 'events an hour', from: 0, bin: 3600,
+            series: [{ name: 'qntx-go', values: [0, 2, 1] }, { name: 'island', values: [1, 0, 0] }] })]);
+        const panels = Array.from(element.querySelectorAll('[data-chronograph-panel]')).map((p) => p.getAttribute('data-chronograph-panel'));
+        expect(panels).toEqual(['island', 'qntx-go']);
+        expect(element.querySelector('[data-chronograph="unit"]')!.textContent).toBe('each panel: events an hour, 0 to 10');
+    });
+
+    // "can't you just make them side scrollable like the graphs?"
+    test('on a narrow screen it keeps the size it is drawn at, and its place scrolls sideways', () => {
+        const { element } = drawn([CHRONO({ title: 'Sentry', unit: 'u', from: 0, bin: 3600, series: [{ name: 'a', values: [1] }] })]);
+        const place = element.querySelector<HTMLElement>('[data-chronograph]')!;
+        expect(place.style.overflowX).toBe('auto');
+        // 「[Opus 5.5] Sideways, as the package's table is: no second scroller (content/scroll.ts).」
+        expect(place.dataset.scroller).toBe('sideways');
+        expect(place.querySelector('svg')!.style.minWidth).toBe('940px');
+    });
+});
+
+describe('Spike: a Chronograph with nothing to draw, or less than nothing', () => {
+    test('without series it is said in place', () => {
+        const { element } = drawn([CHRONO({ title: 'Sentry', unit: 'events an hour', from: 0, bin: 3600 })]);
+        expect(element.querySelector('[data-surface-undrawn="Chronograph"]')!.textContent).toBe('Chronograph without series, from or bin is not drawn');
+    });
+
+    test('a value below nothing is said in place', () => {
+        const { element } = drawn([CHRONO({ title: 'Sentry', unit: 'u', from: 0, bin: 3600, series: [{ name: 'a', values: [1, -1] }] })]);
+        expect(element.querySelector('[data-surface-undrawn="Chronograph"]')!.textContent).toBe('Chronograph with a value below 0 is not drawn');
+    });
+
+    test('the catalog says Chronograph, and what it holds', async () => {
+        const catalog = await Bun.file(new URL('../catalog/v1/catalog.json', import.meta.url)).json();
+        expect(catalog.$defs.anyComponent.oneOf).toContainEqual({ $ref: '#/components/Chronograph' });
+        expect([...catalog.components.Chronograph.required].sort()).toEqual(['bin', 'component', 'from', 'series', 'title', 'unit']);
+        expect(Object.keys(catalog.components.Chronograph.properties).sort()).toEqual(['bands', 'bin', 'component', 'from', 'marks', 'series', 'ticks', 'title', 'unit']);
     });
 });

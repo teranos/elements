@@ -2,12 +2,15 @@ import { TITLE_PRESS, TITLE_INSET } from './forms/title-sizes';
 import { AX } from './forms/ax';
 import { COMPACT_WIDTH } from './compact';
 import { SAY_PRESS, SAY_INSET } from './content/say-sizes';
+import { CHRONOGRAPH_WIDTH } from './chronograph';
 
 // "no element should have content that isnt accesible"
 // Nothing in an element is wider than what holds it: text wraps even where a host said nowrap,
 // a box is no wider than its holder, a row that runs out of room wraps rather than squeezing what
 // is in it, a table divides the width it has (the package's own table is a box that scrolls sideways, and
 // what in it must not break does not), and a grid's tracks give way before the edge does.
+// "can't you just make them side scrollable like the graphs?"
+// 「[Opus 5.5] The package's own Chronograph is never drawn smaller than chronograph draws it: its place scrolls sideways.」
 
 /** What the fit decides, which a style attribute written important would otherwise keep. */
 const FIT_PROPERTIES = ['white-space', 'text-wrap-mode', 'max-width', 'min-width', 'flex-wrap', 'table-layout',
@@ -63,6 +66,7 @@ ${element} [data-form="pillOpen"]:not([data-pill-moving]) { display: block !impo
 ${element} [data-say-press] { box-sizing: border-box !important; width: ${SAY_PRESS}px !important; height: ${SAY_PRESS}px !important; padding: 0 !important; border-radius: 50% !important; flex: none !important; margin: 0 !important; display: inline-grid !important; place-items: center !important; }
 ${element} button[data-fit-even]:not([data-element-id]):not([data-press]):not([data-say-press]) { min-width: var(--fit-even) !important; }
 ${element} table:not(.element-table) { table-layout: fixed !important; width: 100% !important; }
+${element} svg.chronograph { min-width: ${CHRONOGRAPH_WIDTH}px !important; max-width: none !important; }
 ${element} .element-table, ${element} .element-table * { overflow-wrap: break-word !important; }
 @media ${COMPACT_WIDTH} {
 ${[1, 2, 3, 4].map((place) => `${element} .element-table[data-regular~="${place}"] > :is(thead, tbody, tfoot) > tr > :nth-child(${place}) { display: none !important; }`).join('\n')}

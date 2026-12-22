@@ -21,6 +21,8 @@ import { approvalFrom, renderApprovals, MARKS, type Approval, type ApprovalHandl
 import { declareScroller } from './scroll';
 import type { SegmentState } from '../approvals/segments';
 import { table } from '../approvals/grow';
+import { sparklineFrom } from '../sparkline';
+import { chronographFrom } from '../chronograph';
 
 /** A2UI's basic catalog: what a surface is drawn from when it names no other. */
 export const SURFACE_CATALOG = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
@@ -440,11 +442,32 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             const left = Math.max(0, most - took);
             const will = Math.min(perDay * Math.max(0, until - now) / 86400, left);
             const days = perDay > 0 && now + (left / perDay) * 86400 < until ? Math.floor(left / perDay) : null;
+            // 「[Opus 5.5] As slot 1 of the island: whose and how much on the left, how fast and how soon on the right.」
             const head = document.createElement('div');
-            head.textContent = [String(c.name ?? ''), `${took}/${most}`, `${perDay} per day`, ...(days === null ? [] : [`${days} days till quota`])].join(' · ');
+            head.dataset.usageHead = '';
+            for (const [prop, v] of Object.entries({ display: 'flex', 'justify-content': 'space-between', 'align-items': 'flex-start' })) head.style.setProperty(prop, v);
+            gapAt(head, 'md');
+            // 「[Opus 5.5] Two short lines a side, so neither ever wraps: whose and how much; how fast and how soon.」
+            const side = (lines: string[], end: boolean) => {
+                const column = document.createElement('div');
+                for (const [prop, v] of Object.entries({ display: 'flex', 'flex-direction': 'column', 'align-items': end ? 'flex-end' : 'flex-start' })) column.style.setProperty(prop, v);
+                gapAt(column, 'none');
+                for (const said of lines) {
+                    const one = document.createElement('span');
+                    one.style.setProperty('white-space', 'nowrap');
+                    one.textContent = said;
+                    column.appendChild(one);
+                }
+                return column;
+            };
+            const whose = side([String(c.name ?? ''), `${took}/${most}`], false);
+            const how = side([`${perDay} per day`, ...(days === null ? [] : [`${days} days till quota`])], true);
+            head.append(whose, how);
             const line = document.createElement('div');
             line.dataset.usageLine = '';
-            for (const [prop, v] of Object.entries({ display: 'flex', height: '4px', 'border-radius': '2px', overflow: 'hidden', background: '#2a2a2c' })) line.style.setProperty(prop, v);
+            for (const [prop, v] of Object.entries({ display: 'flex', height: '6px', 'border-radius': '3px', overflow: 'hidden', background: '#2a2a2c' })) line.style.setProperty(prop, v);
+            // 「[Opus 5.5] Its three parts touch: one strip.」
+            gapAt(line, 'none');
             const share = (v: number) => `${Math.min(100, Math.max(0, (v / most) * 100))}%`;
             for (const [which, colour, width] of [['took', '#ff3b30', share(took)], ['will', '#ff9500', share(will)], ['left', '#34c759', share(left - will)]] as const) {
                 const piece = document.createElement('div');
@@ -453,14 +476,81 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 piece.style.setProperty('background', colour);
                 line.appendChild(piece);
             }
+            // "Can you see how like the hour lines don't line up, and then how the spark lines are like different horizontal widths"
+            // 「[Opus 5.5] One grid, the Usage's: a column as wide as the widest name, one as wide as the widest rate, and every」
+            // 「[Opus 5.5] line the same width between them, so each step stands over the same step of the next.」
+            node.style.setProperty('display', 'grid');
+            node.style.setProperty('grid-template-columns', 'max-content 1fr max-content');
+            // 「[Opus 5.5] Their lines are the alert's red, as the island draws them.」
+            node.style.setProperty('--elements-sparkline-stroke', '#ff3b30');
+            for (const across of [head, line]) across.style.setProperty('grid-column', '1 / -1');
             node.append(head, line);
-            for (const said of Array.isArray(c.rows) ? c.rows.map(String) : []) {
-                const row = document.createElement('div');
-                row.dataset.usageRow = '';
-                row.textContent = said;
-                node.appendChild(row);
+            // 「[Opus 5.5] Each thing that took it, by id, as a Roll holds its approvals: a Sparkline each.」
+            for (const child of Array.isArray(c.children) ? c.children.map(String) : []) {
+                const one = components.get(child)?.component === 'Sparkline'
+                    ? drawn(child, scope, held, nth)
+                    : undrawn(child, `${child} is not a Sparkline: a Usage holds Sparklines`);
+                one.style.setProperty('grid-column', '1 / -1');
+                if (one.dataset.sparkline !== undefined) {
+                    one.style.setProperty('display', 'grid');
+                    one.style.setProperty('grid-template-columns', 'subgrid');
+                }
+                node.appendChild(one);
             }
-            gapAt(node, 'sm');
+            gapAt(node, 'md');
+            return node;
+        }
+
+        // "Chronograph is like the massive beefed up version of the Sparkline here"
+        // 「[Opus 5.5] chronograph.ts, as wide as its place: what the sender binned, on one scale.」
+        if (kind === 'Chronograph' && of === ELEMENTS_CATALOG) {
+            if (!Array.isArray(c.series) || typeof c.from !== 'number' || typeof c.bin !== 'number' || !(c.bin > 0)) {
+                return undrawn(kind, 'Chronograph without series, from or bin is not drawn');
+            }
+            const series = c.series.map((s: { name?: unknown; values?: unknown }) => ({
+                name: String(s?.name ?? ''),
+                values: Array.isArray(s?.values) ? s.values.map((v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)) : [],
+            }));
+            if (series.some((s) => s.values.some((v) => v != null && v < 0))) return undrawn(kind, 'Chronograph with a value below 0 is not drawn');
+            const list = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
+            node.dataset.chronograph = String(c.title ?? '');
+            // "can't you just make them side scrollable like the graphs?"
+            // 「[Opus 5.5] Never drawn smaller than chronograph draws it: on a narrow screen its place scrolls sideways.」
+            node.style.overflowX = 'auto';
+            // 「[Opus 5.5] It scrolls sideways, as the package's table does: no second scroller (content/scroll.ts).」
+            node.dataset.scroller = 'sideways';
+            node.innerHTML = chronographFrom({ title: String(c.title ?? ''), unit: String(c.unit ?? ''), from: c.from, bin: c.bin, series,
+                bands: list(c.bands), marks: list(c.marks), ticks: list(c.ticks) });
+            return node;
+        }
+
+        // "Yeah, and then you could say that like the sparkline should also be in the catalog, right?"
+        // 「[Opus 5.5] Its name, the package's line (sparkline.ts) and its rate, on one row. Too little for a line is a flat dash.」
+        if (kind === 'Sparkline' && of === ELEMENTS_CATALOG) {
+            if (!Array.isArray(c.values)) return undrawn(kind, 'Sparkline without values is not drawn');
+            if (c.values.some((v) => typeof v === 'number' && v < 0)) return undrawn(kind, 'Sparkline with a value below 0 is not drawn');
+            const values = c.values.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
+            const at = Array.isArray(c.at) ? c.at.map(String) : undefined;
+            const said = String(c.name ?? '');
+            node.dataset.sparkline = said;
+            node.style.setProperty('display', 'flex');
+            node.style.setProperty('align-items', 'center');
+            gapAt(node, 'md');
+            const label = document.createElement('span');
+            label.style.setProperty('white-space', 'nowrap');
+            label.textContent = said;
+            // 「[Opus 5.5] As the island draws it: the line takes the room between the name and the rate.」
+            const line = document.createElement('span');
+            line.dataset.sparklineLine = '';
+            for (const [prop, v] of Object.entries({ flex: '1 1 0%', 'min-width': '0', display: 'block' })) line.style.setProperty(prop, v);
+            line.innerHTML = sparklineFrom(values, { at, name: said, shape: c.shape === 'bars' ? 'bars' : 'line' });
+            node.append(label, line);
+            if (typeof c.rate === 'string' && c.rate) {
+                const rate = document.createElement('span');
+                for (const [prop, v] of Object.entries({ 'min-width': '5ch', 'text-align': 'right', 'font-variant-numeric': 'tabular-nums', 'white-space': 'nowrap' })) rate.style.setProperty(prop, v);
+                rate.textContent = c.rate;
+                node.appendChild(rate);
+            }
             return node;
         }
 
