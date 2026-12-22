@@ -54,7 +54,7 @@ const SHADE = 0.13;
 const BRIGHTEST = 0.6;
 const SHORT = 0.1;
 const BRIGHT = ['#4ade80', '#f87171', '#60a5fa', '#e879f9', '#facc15', '#2dd4bf', '#fb923c', '#d4d4d4'];
-const W = 940, LEFT = 160, RIGHT = 20, TOP = 52, PANEL = 62, GAP = 26, BOTTOM = 44;
+const W = 940, LEFT = 160, RIGHT = 20, TOP = 52, PANEL = 62, BETWEEN = 26, BOTTOM = 44;
 const SCALES = [10, 20, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000];
 
 /** How bright a band is that covers `part` of the line: brighter the shorter it is than SHORT. */
@@ -74,8 +74,8 @@ export function chronographFrom(c: Chronograph): string {
     // 「[Opus 5.5] A reduce, not Math.max(...): a long series passes more than a call may take.」
     const most = c.series.reduce((m, s) => s.values.reduce<number>((n, v) => (v != null && v > n ? v : n), m), 1);
     const top = nice(most);
-    const H = TOP + names.length * (PANEL + GAP) + BOTTOM;
-    const bottom = names.length ? TOP + names.length * (PANEL + GAP) - GAP : TOP;
+    const H = TOP + names.length * (PANEL + BETWEEN) + BOTTOM;
+    const bottom = names.length ? TOP + names.length * (PANEL + BETWEEN) - BETWEEN : TOP;
     const X = (t: number) => LEFT + ((W - LEFT - RIGHT) * (t - t0)) / (t1 - t0 || 1);
     const out: string[] = [
         `<text x="${LEFT}" y="20" font-size="15" font-family="sans-serif" font-weight="bold" fill="${TEXT}">${esc(c.title)}</text>`,
@@ -91,7 +91,7 @@ export function chronographFrom(c: Chronograph): string {
         out.push(`<text data-chronograph="band-label" x="${f1(x)}" y="${bottom + 32}" font-size="11" font-family="sans-serif" fill="${BANDTEXT}" text-anchor="middle">${esc(band.label)}</text>`);
     }
     names.forEach((name, k) => {
-        const y0 = TOP + k * (PANEL + GAP);
+        const y0 = TOP + k * (PANEL + BETWEEN);
         const Y = (v: number) => y0 + PANEL * (1 - v / top);
         const ink = colour.get(name)!;
         const panel: string[] = [
