@@ -805,6 +805,8 @@ describe('Tim: a Chronograph, drawn as chronograph draws it', () => {
         const { element } = drawn([CHRONO({ title: 'Sentry', unit: 'u', from: 0, bin: 3600, series: [{ name: 'a', values: [1] }] })]);
         const place = element.querySelector<HTMLElement>('[data-chronograph]')!;
         expect(place.style.overflowX).toBe('auto');
+        // 「[Opus 5.5] Sideways, as the package's table is: no second scroller (content/scroll.ts).」
+        expect(place.dataset.scroller).toBe('sideways');
         expect(place.querySelector('svg')!.style.minWidth).toBe('940px');
     });
 });

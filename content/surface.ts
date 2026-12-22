@@ -517,6 +517,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             // "can't you just make them side scrollable like the graphs?"
             // 「[Opus 5.5] Never drawn smaller than chronograph draws it: on a narrow screen its place scrolls sideways.」
             node.style.overflowX = 'auto';
+            // 「[Opus 5.5] It scrolls sideways, as the package's table does: no second scroller (content/scroll.ts).」
+            node.dataset.scroller = 'sideways';
             node.innerHTML = chronographFrom({ title: String(c.title ?? ''), unit: String(c.unit ?? ''), from: c.from, bin: c.bin, series,
                 bands: list(c.bands), marks: list(c.marks), ticks: list(c.ticks) });
             return node;
