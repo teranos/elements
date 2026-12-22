@@ -33,7 +33,7 @@ const said = (node: HTMLElement) => node.parentElement?.querySelector<HTMLElemen
 
 /** A switch in a row of its own, so what is said beside it has somewhere to be. */
 const place = (s: Partial<Switch> = {}) => {
-    const handle = switchFrom({ id: 'from-aws', label: 'aws spends the system’s GitHub', on: 'System’s', off: 'Its own', value: true, does: () => {}, ...s });
+    const handle = switchFrom({ id: 'from-garden', label: 'garden spends the system’s GitHub', on: 'System’s', off: 'Its own', value: true, does: () => {}, ...s });
     const row = document.createElement('div');
     row.appendChild(handle.element);
     document.body.appendChild(row);
@@ -48,7 +48,7 @@ describe('Tim: both ends are written, the lit one is in effect', () => {
     test('a switch is one button with both ends written on it, on first', () => {
         const { element } = place();
         expect(element.tagName).toBe('BUTTON');
-        expect(element.dataset.switch).toBe('from-aws');
+        expect(element.dataset.switch).toBe('from-garden');
         expect(ends(element).map((end) => end.textContent)).toEqual(['System’s', 'Its own']);
     });
 
@@ -61,7 +61,7 @@ describe('Tim: both ends are written, the lit one is in effect', () => {
     test('it says what it is for a screen reader, and which end is in effect, without the words doing it', () => {
         const { element } = place();
         expect(element.getAttribute('role')).toBe('switch');
-        expect(element.getAttribute('aria-label')).toBe('aws spends the system’s GitHub');
+        expect(element.getAttribute('aria-label')).toBe('garden spends the system’s GitHub');
         expect(element.getAttribute('aria-checked')).toBe('true');
     });
 
@@ -222,7 +222,7 @@ describe('Jenny: the package dresses it, and a list of them is a list', () => {
 
     test('a list of switches is told apart by name, each flipping alone', async () => {
         const asked: string[] = [];
-        const names = ['aws', 'ground', 'sbvh'];
+        const names = ['garden', 'market', 'harbour'];
         const handles = names.map((name) => switchFrom({
             id: `from-${name}`, label: `${name} spends the system’s GitHub`, on: 'System’s', off: 'Its own', value: true,
             does: (next) => { asked.push(`${name}:${next}`); },
@@ -230,9 +230,9 @@ describe('Jenny: the package dresses it, and a list of them is a list', () => {
         for (const { element } of handles) document.body.appendChild(element);
         handles[1]!.element.click();
         await settle();
-        expect(asked).toEqual(['ground:false']);
+        expect(asked).toEqual(['market:false']);
         expect(handles.map((h) => lit(h.element)[0])).toEqual(['System’s', 'Its own', 'System’s']);
-        expect(document.querySelectorAll('[data-switch="from-ground"]').length).toBe(1);
+        expect(document.querySelectorAll('[data-switch="from-market"]').length).toBe(1);
     });
 
     test('through every press it is the one button it was: the same node, its ends drawn once', async () => {

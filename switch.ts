@@ -15,7 +15,7 @@ export const SWITCH_HEIGHT = 44;
 export interface Switch {
     /** Its name: data-switch, and what a failure beside it is said for. */
     id: string;
-    /** What it is for, read out: "aws spends the system’s GitHub". The ends are not enough alone. */
+    /** What it is for, read out: "garden spends the system’s GitHub". The ends are not enough alone. */
     label: string;
     /** The end written first, lit while the value is true. */
     on: string;
