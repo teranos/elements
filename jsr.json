@@ -1,8 +1,11 @@
 {
   "name": "@teranos/elements",
-  "version": "1.43.1",
+  "version": "1.44.0",
   "license": "MIT",
-  "exports": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./phone": "./phone/index.ts"
+  },
   "publish": {
     "exclude": [
       "browser",

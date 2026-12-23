@@ -132,8 +132,15 @@ test.describe('Tim: the pill', () => {
         // 「[Fable 5.2] Seven pills are wider than one drag across a strip this narrow reaches: a finger drags it again.」
         // 「[Opus 5.5] On a busy CI runner a drag can carry the strip less far than here: the finger drags it again until the last is seen.」
         for (let drag = 0; drag < 20 && !(await seen()); drag++) {
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(b.x + b.width - 10), y }] });
-            for (let x = Math.round(b.x + b.width - 20); x >= b.x - 200; x -= 10) {
+            // 「[Opus 5.6] On a pill: between two pills of a pinned field a finger goes through to what is behind. A runner's first drag」
+            // 「[Opus 5.6] stopped with such a gap under where the finger came down, and every drag after it moved nothing.」
+            const from = await strip.evaluate((s) => {
+                const edge = s.getBoundingClientRect().right - 10;
+                return Math.max(...Array.from(s.children, (pill) => pill.getBoundingClientRect())
+                    .filter((pill) => pill.width > 0 && pill.left < edge).map((pill) => Math.min(edge, pill.right - 10)));
+            });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(from), y }] });
+            for (let x = Math.round(from) - 10; x >= b.x - 200; x -= 10) {
                 await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: Math.max(1, x), y }] });
             }
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
