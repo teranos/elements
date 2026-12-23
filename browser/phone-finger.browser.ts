@@ -36,7 +36,7 @@ const gaps = (page: Page) => page.locator(`${MOLYBDENUM} .phone`).evaluate((phon
 const PHONE = { out: Array(3).fill([11, 11]), in: Array(4).fill(22), tall: Array(4).fill(44) };
 
 test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/phone');
     await page.locator(MOLYBDENUM).waitFor();
 });
 

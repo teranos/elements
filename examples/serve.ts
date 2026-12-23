@@ -26,13 +26,21 @@ Bun.serve({
             });
         }
 
-        if (path === '/main.js') {
-            const built = await Bun.build({ entrypoints: [join(dir, 'main.ts')], sourcemap: 'inline' });
+        // 「[Opus 5.6] A page's script: the specimens (/), and a phone's screen on a page of its own (/phone).」
+        if (path === '/main.js' || path === '/phone.js') {
+            const built = await Bun.build({ entrypoints: [join(dir, path === '/phone.js' ? 'phone.ts' : 'main.ts')], sourcemap: 'inline' });
             if (!built.success) {
                 return new Response(built.logs.join('\n'), { status: 500 });
             }
             return new Response(await built.outputs[0].text(), {
                 headers: { 'Content-Type': 'text/javascript' },
+            });
+        }
+
+        if (path === '/phone') {
+            const page = await Bun.file(join(dir, 'index.html')).text();
+            return new Response(page.replace('/main.js', '/phone.js'), {
+                headers: { 'Content-Type': 'text/html' },
             });
         }
 

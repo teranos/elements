@@ -1,11 +1,12 @@
-// 「[Opus 5.6] Phone specimen: Molybdenum, the next element after Niobium. It rests in the tray and opens as a phone's screen,」
-// 「[Opus 5.6] drawn by @teranos/elements/phone from words and numbers alone. Examples only: nothing here is counted.」
+// 「[Opus 5.6] Phone specimen: Molybdenum, the next element after Niobium, on a page of its own (/phone). It rests in the tray and」
+// 「[Opus 5.6] opens as a phone's screen, drawn by @teranos/elements/phone from words and numbers alone. Nothing here is counted.」
 
+import { configureElements } from '../config';
 import { tray } from '../tray/tray';
 import type { Element } from '../element';
 import { phoneFrom, type PhoneRow } from '../phone';
 
-export function renderPhoneSpecimen(): void {
+function renderPhoneSpecimen(): void {
     const item: Element = {
         id: 'phone-specimen',
         title: 'Molybdenum',
@@ -57,3 +58,7 @@ export function renderPhoneSpecimen(): void {
     };
     tray.add(item);
 }
+
+configureElements({ windowBorderRadius: '0', dotSymbol: true });
+tray.init();
+renderPhoneSpecimen();

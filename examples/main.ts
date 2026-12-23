@@ -16,7 +16,6 @@ import { renderSpawnSpecimen } from './spawn';
 import { renderSwitchSpecimen } from './switch';
 import { renderUsageSpecimen } from './usage';
 import { renderChronographSpecimen } from './chronograph';
-import { renderPhoneSpecimen } from './phone';
 
 // 「[Opus 5.5] What is open is kept in this browser, so a reload comes back where it was left.」
 // "What I think is a fair expectation is to come back where you left off"
@@ -62,4 +61,3 @@ renderSpawnSpecimen();
 renderSwitchSpecimen();
 renderUsageSpecimen();
 renderChronographSpecimen();
-renderPhoneSpecimen();
