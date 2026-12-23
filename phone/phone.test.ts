@@ -1,7 +1,7 @@
-// Personas:
-// - Tim: Happy path, sources, rows and presses drawn from what the host says
-// - Spike: Edge cases, a press not done, a number typed while it is drawn again, a host with no say
-// - Jenny: Complex scenarios, one row open at a time, and a row gone to behind its source
+// 「[Opus 5.6] Personas:」
+// 「[Opus 5.6] - Tim: Happy path, sources, rows and presses drawn from what the host says」
+// 「[Opus 5.6] - Spike: Edge cases, a press not done, a number typed while it is drawn again, a host with no say」
+// 「[Opus 5.6] - Jenny: Complex scenarios, one row open at a time, and a row gone to behind its source」
 
 import { afterEach, describe, test, expect } from 'bun:test';
 import { phoneFrom, usageLine, type Phone, type PhoneRow } from './index';
@@ -9,7 +9,7 @@ import { PHONE_LOOK } from './look';
 import { GAPS } from '../gap-sizes';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
-// happy-dom follows a focus left in another root off the end of the document.
+// 「[Opus 5.6] happy-dom follows a focus left in another root off the end of the document.」
 const stoodSoFar: HTMLElement[] = [];
 afterEach(() => {
     for (const host of stoodSoFar.splice(0)) {
