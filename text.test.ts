@@ -249,7 +249,8 @@ describe('Jenny: the package itself', () => {
         const found: string[] = [];
         for (const file of glob.scanSync({ cwd: import.meta.dir })) {
             if (file.startsWith('node_modules/') || file.startsWith('browser/')) continue;
-            if (file.endsWith('.test.ts') || file === 'text.ts') continue;
+            // 「[Opus 5.6] A phone's text is from its own set, which phone/phone.test.ts holds its look to.」
+            if (file.endsWith('.test.ts') || file === 'text.ts' || file === 'phone/look.ts') continue;
             readFileSync(resolve(import.meta.dir, file), 'utf8').split('\n').forEach((line, i) => {
                 if (sizing.test(line)) found.push(`${file}:${i + 1}: ${line.trim()}`);
             });
