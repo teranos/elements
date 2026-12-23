@@ -27,7 +27,7 @@ function renderPhoneSpecimen(): void {
                     phone.levers({
                         more: { key: 'grove', says: '+$0.50', label: '$0.50 more this week for grove', does: async () => { ceiling += 0.5; } },
                         own: { key: 'grove', stands: ceiling.toFixed(2), after: '/week', label: 'grove a week in dollars', does: async (n) => { ceiling = n; } },
-                        stop: { key: 'grove', says: paused ? 'Resume' : 'Pause', label: 'Pause grove', does: async () => { paused = !paused; } },
+                        stop: { key: 'grove', says: paused ? 'Resume' : 'Pause', label: `${paused ? 'Resume' : 'Pause'} grove`, does: async () => { paused = !paused; } },
                     }),
                 ],
             });

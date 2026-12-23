@@ -30,6 +30,17 @@ function stood(draws: (phone: Phone) => Node[], stands: () => unknown = () => 0)
 const row = (key: string, over: Partial<PhoneRow> = {}): PhoneRow =>
     ({ key, name: key, number: '1', shows: { hours: [0, 1, 2] }, inside: (phone) => [phone.limit('1', 'of 2')], ...over });
 const source = (phone: Phone, rows: PhoneRow[]) => phone.source({ key: 'all', says: ['a', 'b', 'c', 'd'], rows });
+const levers = (phone: Phone, does: { stop: () => Promise<void>; own: (n: number) => Promise<void> }) => phone.levers({
+    more: { key: 'one', says: '+1', label: 'one more', does: async () => {} },
+    own: { key: 'one', stands: '10', label: 'its own', does: does.own },
+    stop: { key: 'one', says: 'Pause', label: 'pause it', does: does.stop },
+});
+const type = (input: HTMLInputElement, says: string) => {
+    input.focus();
+    input.value = says;
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
+};
 const rowIn = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === key)!;
 const isOpen = (body: HTMLElement, key: string) => rowIn(body, key).querySelector('.head')!.getAttribute('aria-expanded') === 'true';
 
@@ -113,6 +124,63 @@ describe('Spike: what goes otherwise', () => {
         expect(input.value).toBe('2');
     });
 
+    test('a press that throws before it promises anything says why too, and can be pressed again', async () => {
+        const { body } = stood(phone => [source(phone, [row('one', {
+            inside: p => [p.whose([], { key: 'one', says: 'Log in', label: 'log in', does: () => { throw new Error('offline'); } })],
+        })])]);
+        rowIn(body, 'one').querySelector<HTMLElement>('.d')!.click();
+        await settled();
+        expect(reads(rowIn(body, 'one').querySelector('.said'))).toBe('offline');
+        expect(rowIn(body, 'one').querySelector('.d')!.classList.contains('busy')).toBe(false);
+    });
+
+    test('what was not done stays said when what waited behind it is done', async () => {
+        const did: number[] = [];
+        const { body } = stood(phone => [source(phone, [row('one', { inside: p => [levers(p, {
+            stop: async () => { await settled(); throw new Error('not paused'); }, own: async (n) => { did.push(n); },
+        })] })])]);
+        rowIn(body, 'one').querySelector<HTMLElement>('.d')!.click();
+        type(rowIn(body, 'one').querySelector('input')!, '7');
+        await settled(); await settled(); await settled();
+        expect(did).toEqual([7]);
+        expect(reads(rowIn(body, 'one').querySelector('.said'))).toBe('not paused');
+    });
+
+    test('a number put back to what it was while another is carried out is carried out after it', async () => {
+        const did: number[] = [];
+        const { body } = stood(phone => [source(phone, [row('one', { inside: p => [levers(p, {
+            stop: async () => {}, own: async (n) => { await settled(); did.push(n); },
+        })] })])]);
+        type(rowIn(body, 'one').querySelector('input')!, '20');
+        type(rowIn(body, 'one').querySelector('input')!, '10');
+        await settled(); await settled(); await settled();
+        expect(did).toEqual([20, 10]);
+    });
+
+    test('what is brought back while a press is carried out is not lost', async () => {
+        const did: string[] = [];
+        const { body } = stood(phone => [source(phone, [row('one', { inside: p => [
+            p.whose([], { key: 'one', says: 'Log in', label: 'log in', does: settled as () => Promise<void> }),
+            p.handBack({ key: 'one', way: 'out', href: 'https://example.com', placeholder: 'code', label: 'code', does: async (said) => { did.push(said); } }),
+        ] })])]);
+        rowIn(body, 'one').querySelector<HTMLElement>('.d')!.click();
+        type(rowIn(body, 'one').querySelector('input')!, 'abc');
+        await settled(); await settled();
+        expect(did).toEqual(['abc']);
+    });
+
+    test('nothing there is to use is a line still: full once anything is used', () => {
+        expect(usageLine({ took: 0, of: 0, perDay: 0, until: 0 }, 'spent', 0)).toContain('#ff3b30 0.00%');
+        expect(usageLine({ took: 1, of: 0, perDay: 0, until: 0 }, 'spent', 0)).toContain('#ff3b30 100.00%');
+    });
+
+    test('a source and a row of one name open apart', () => {
+        const { body } = stood(phone => [phone.source({ key: 'grove', says: ['a', 'b', 'c', 'd'], rows: [row('grove'), row('two'), row('three')] })]);
+        body.querySelector<HTMLElement>('.name')!.click();
+        expect(isOpen(body, 'grove')).toBe(false);
+        expect(body.querySelector<HTMLElement>('.source > .fold')!.inert).toBe(false);
+    });
+
     test('nothing is drawn again while what it stands on is the same', () => {
         const { body, phone } = stood(p => [p.heading('GitHub')]);
         const was = body.querySelector('h2');
@@ -168,5 +236,32 @@ describe('Jenny: one at a time', () => {
         more.click();
         expect(reads(more)).toBe('show less');
         expect([...body.querySelectorAll('.why > .fold .one span:first-child')].map(reads)).toEqual(['c']);
+    });
+
+    test('a row behind a bar opens with the bar and its source, and stays open when drawn again', () => {
+        let n = 1;
+        const { body, phone } = stood(p => [p.source({ key: 'week', says: ['a', 'b', 'c', 'd'], rows: [row('one')], last: [p.bar('logins', 'Logins', [row('orchard')])] })], () => n);
+        phone.open('orchard');
+        const shut = () => !!rowIn(body, 'orchard').closest('[inert]');
+        expect([isOpen(body, 'orchard'), shut()]).toEqual([true, false]);
+        n = 2;
+        phone.draw();
+        expect(shut()).toBe(false);
+    });
+
+    test('each of two lists keeps its own show more', () => {
+        const lines = ['a', 'b'].map(key => ({ key, title: key, number: '1', whole: key }));
+        const { body } = stood(p => [p.list('one', lines, 1), p.list('two', lines, 1)]);
+        const [one, two] = [...body.querySelectorAll<HTMLElement>('button.more')];
+        one!.click(); two!.click();
+        expect([one, two].map(reads)).toEqual(['show less', 'show less']);
+        one!.click();
+        expect([one, two].map(reads)).toEqual(['show more', 'show less']);
+        expect([...body.querySelectorAll<HTMLElement>('.why > .fold')].filter(el => el.querySelector('.one')).map(el => el.inert)).toEqual([true, false]);
+    });
+
+    test('hours behind a bar are drawn to their own most, as a source\'s are', () => {
+        const { body } = stood(p => [p.card([p.bar('b', 'B', [row('one', { shows: { hours: [5, 5] } })])])]);
+        expect(rowIn(body, 'one').querySelector('polyline')!.getAttribute('points')).toBe('0.60,2.50 99.40,2.50');
     });
 });

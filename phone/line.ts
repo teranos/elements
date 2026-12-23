@@ -22,7 +22,8 @@ const LEFT = '#34c759';
 export function usageLine({ took, of, perDay, until }: PhoneLine, means: LineMeans, now: number = Date.now() / 1000): string {
     const [is, next] = TOOK[means];
     const days = Math.max(0, (until - now) / 86400) || 0;
-    const at = (n: number) => `${(Math.min(1, n / of) * 100).toFixed(2)}%`;
+    const share = (n: number) => of > 0 ? Math.min(1, n / of) : Number(n > 0);
+    const at = (n: number) => `${(share(n) * 100).toFixed(2)}%`;
     const used = at(took), will = at(took + perDay * days);
     return `linear-gradient(90deg,${is} ${used},${next} ${used},${next} ${will},${LEFT} ${will})`;
 }

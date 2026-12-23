@@ -198,10 +198,13 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
     toTheEdge(host);
 
     // 「[Fable 5.2] One of each is open at a time: a row, a line of what drives it, and a source by its name.」
-    const open = { row: '', why: '', all: '', rest: '', bar: '', more: false };
+    // 「[Opus 5.6] Shown more is each its own.」
+    const open = { row: '', why: '', all: '', bar: '' };
+    const shown = new Set<string>();
     const typing = new Map<string, string>();
     const busy = new Set<string>();
-    const refused = new Map<string, string>();
+    const refused = new Map<string, string[]>();
+    const whyOf = (key: string): Node[] => (refused.get(key) ?? []).map(said);
     let scrollTo = '';
 
     const said = (says: string) => make('p', 'said', says);
@@ -225,12 +228,23 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
         foldsOf(id).forEach(el => moveFold(el, isOpen));
         pressOf(id).forEach(el => el.setAttribute('aria-expanded', String(isOpen)));
     };
-    const flip = (kind: 'row' | 'why' | 'all' | 'bar', id: string) => {
+    // 「[Opus 5.6] A fold is known by what it is and its key: a source and a row of one name are two.」
+    type Kind = keyof typeof open;
+    const idOf = (kind: Kind, key: string) => `${kind} ${key}`;
+    const flip = (kind: Kind, key: string) => {
         const was = open[kind];
-        open[kind] = was === id ? '' : id;
-        if (was) turn(was, false);
-        if (open[kind]) turn(id, true);
+        open[kind] = was === key ? '' : key;
+        if (was) turn(idOf(kind, was), false);
+        if (open[kind]) turn(idOf(kind, key), true);
     };
+    const folded = (kind: Kind, key: string, inside: Node[]): HTMLElement => {
+        const el = fold(idOf(kind, key), open[kind] === key, inside);
+        el.dataset.kind = kind;
+        el.dataset.key = key;
+        return el;
+    };
+    const opener = (className: string, kind: Kind, key: string): HTMLButtonElement =>
+        button(className, idOf(kind, key), open[kind] === key, () => flip(kind, key));
 
     const button = (className: string, opens: string, isOpen: boolean, does: () => void): HTMLButtonElement => {
         const el = make('button', className);
@@ -245,27 +259,39 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
     };
 
     // 「[Fable 5.2] A press the host carries out: dim until it did, and what it did not do said in the row pressed.」
-    const carry = (key: string, does: () => Promise<void>) => {
+    const carry = async (key: string, does: () => Promise<void>): Promise<void> => {
         if (busy.has(key)) return;
         busy.add(key);
         refused.delete(key);
+        // 「[Opus 5.6] What waited behind it follows it, and what was not done before that stays said.」
+        for (let next: (() => Promise<void>) | undefined = does; next; next = nextOf(key)) {
+            draw();
+            try {
+                await next();
+            } catch (err) {
+                getLogger().warn(getLogSegment(), `[Phone] a press on ${key} was not done`, { err });
+                refused.set(key, [...refused.get(key) ?? [], err instanceof Error ? err.message : String(err)]);
+            }
+        }
+        busy.delete(key);
         draw();
-        does().catch((err: unknown) => {
-            getLogger().warn(getLogSegment(), `[Phone] a press on ${key} was not done`, { err });
-            refused.set(key, err instanceof Error ? err.message : String(err));
-        }).finally(() => {
-            busy.delete(key);
-            const next = waiting.get(key);
-            waiting.delete(key);
-            if (next) carry(key, next); else draw();
-        });
     };
-    // 「[Fable 5.2] A number said while a press is carried out is carried out after it, and not lost.」
-    const waiting = new Map<string, () => Promise<void>>();
-    const edit = (key: string, does: () => Promise<void>) => { if (busy.has(key)) waiting.set(key, does); else carry(key, does); };
+    // 「[Fable 5.2] What is said in a field while a press is carried out is carried out after it, and not lost.」
+    // 「[Opus 5.6] Of one field, what was said last.」
+    const waiting = new Map<string, Map<string, () => Promise<void>>>();
+    const nextOf = (key: string): (() => Promise<void>) | undefined => {
+        const [first] = waiting.get(key) ?? [];
+        if (!first) return undefined;
+        waiting.get(key)!.delete(first[0]);
+        return first[1];
+    };
+    const edit = (key: string, field: string, does: () => Promise<void>) => {
+        if (busy.has(key)) waiting.set(key, (waiting.get(key) ?? new Map<string, () => Promise<void>>()).set(field, does));
+        else void carry(key, does);
+    };
 
     const press = (className: 'a' | 'd', { key, says, label, does }: PhonePress): HTMLButtonElement => {
-        const el = button(className, '', false, () => carry(key, does));
+        const el = button(className, '', false, () => void carry(key, does));
         el.textContent = says;
         el.dataset.focus = `${className} ${key}`;
         el.setAttribute('aria-label', label);
@@ -298,7 +324,8 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
         fits();
         typed(input, key, (says) => {
             const n = Number(says);
-            if (says !== '' && n > 0 && says !== is) edit(key, () => does(n));
+            // 「[Opus 5.6] Put back to what it was while another is carried out, it is said still.」
+            if (says !== '' && n > 0 && (says !== is || busy.has(key))) edit(key, 'value', () => does(n));
             input.value = is;
             fits();
         }, fits);
@@ -326,29 +353,27 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
     };
 
     const rowOf = (row: PhoneRow, most: number): HTMLElement => {
-        const isOpen = open.row === row.key && !!row.inside;
         const el = make('div', ['row', row.tone].filter(Boolean).join(' '));
         el.dataset.row = row.key;
-        const head = button('head', row.inside ? row.key : '', isOpen, () => { if (row.inside) flip('row', row.key); });
+        const head = row.inside ? opener('head', 'row', row.key) : button('head', '', false, () => {});
         head.append(make('span', row.name.length > NAME_FITS ? 'long' : '', row.name), graphOf(row.shows, most), make('span', 'num', row.number));
         el.appendChild(head);
-        if (row.inside) {
-            const why = refused.get(row.key);
-            el.appendChild(fold(row.key, isOpen, [...row.inside(phone), ...(why ? [said(why)] : [])]));
-        }
+        if (row.inside) el.appendChild(folded('row', row.key, [...row.inside(phone), ...whyOf(row.key)]));
         return el;
     };
 
     // 「[Opus 5.6] A press that says show more, and show less once it is.」
-    const shower = (id: string, isOpen: () => boolean, flips: () => void): HTMLButtonElement => {
-        const el = button('more', id, isOpen(), () => {
-            flips();
-            el.textContent = isOpen() ? 'show less' : 'show more';
-            turn(id, isOpen());
+    const showsMore = (id: string, inside: Node[]): Node[] => {
+        const says = () => shown.has(id) ? 'show less' : 'show more';
+        const el = button('more', id, shown.has(id), () => {
+            if (!shown.delete(id)) shown.add(id);
+            el.textContent = says();
+            turn(id, shown.has(id));
         });
-        el.textContent = isOpen() ? 'show less' : 'show more';
-        return el;
+        el.textContent = says();
+        return [fold(id, shown.has(id), inside), el];
     };
+    const mostOf = (rows: PhoneRow[]) => rows.flatMap(row => 'hours' in row.shows ? row.shows.hours : []).reduce((a, b) => Math.max(a, b), 0);
 
     const setOf = (says: string, is: Node): HTMLElement => {
         const el = make('div', 'set');
@@ -368,9 +393,9 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
             later = setTimeout(draw, Math.max(wait, 400));
             return;
         }
-        const shown = JSON.stringify([stands(), [...busy], [...refused], open.row, scrollTo]);
-        if (shown === drawn) return;
-        drawn = shown;
+        const drawnFrom = JSON.stringify([stands(), [...busy], [...refused], open.row, scrollTo]);
+        if (drawnFrom === drawn) return;
+        drawn = drawnFrom;
         const focused = inside?.dataset.focus ?? inside?.dataset.opens;
         const scrolled = host.scrollTop;
         const graphs = () => new Map([...body.querySelectorAll<HTMLElement>('.graph')].map(el => [el.closest<HTMLElement>('.row')?.dataset.row ?? '', el]));
@@ -396,8 +421,11 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
             if (row) {
                 scrollTo = '';
                 // 「[Fable 5.2] One behind its source's name is there once that is open.」
-                const around = row.parentElement?.closest<HTMLElement>('.fold')?.dataset.fold;
-                if (around && open.all !== around) flip('all', around);
+                // 「[Opus 5.6] And one behind a bar once both are.」
+                for (let around = row.parentElement?.closest<HTMLElement>('.fold'); around; around = around.parentElement?.closest<HTMLElement>('.fold')) {
+                    const { kind, key } = around.dataset;
+                    if (kind && key !== undefined && open[kind as Kind] !== key) flip(kind as Kind, key);
+                }
                 row.scrollIntoView?.({ block: 'nearest' });
             }
         }
@@ -412,19 +440,19 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
         source: ({ key, says, alarm = false, said: why = '', sets = [], rows, last = [] }) => {
             const el = make('section', 'source');
             el.style.setProperty('--num', `${Math.max(5, ...rows.map(row => row.number.length))}ch`);
-            const most = Math.max(0, ...rows.flatMap(row => 'hours' in row.shows ? row.shows.hours : []));
+            const most = mostOf(rows);
             const isQuiet = (row: PhoneRow) => row.quiet ?? ('hours' in row.shows && total(row.shows.hours) === 0);
             const first = rows.filter((row, i) => !!row.tone || (i < ROWS_FIRST && !isQuiet(row)));
             const others = rows.filter(row => !first.includes(row));
             const folds = others.length > 0 || sets.length > 0 || last.length > 0;
-            const name = button('name', folds ? key : '', open.all === key, () => { if (folds) flip('all', key); });
+            const name = folds ? opener('name', 'all', key) : button('name', '', false, () => {});
             name.classList.toggle('wasted', alarm);
             says.forEach((one, i) => name.appendChild(make('span', i % 2 ? 'num' : '', one)));
             el.appendChild(name);
             if (why) el.appendChild(said(why));
-            if (sets.length) el.appendChild(fold(key, open.all === key, sets));
+            if (sets.length) el.appendChild(folded('all', key, sets));
             el.append(...first.map(row => rowOf(row, most)));
-            if (others.length || last.length) el.appendChild(fold(key, open.all === key, [...others.map(row => rowOf(row, most)), ...last]));
+            if (others.length || last.length) el.appendChild(folded('all', key, [...others.map(row => rowOf(row, most)), ...last]));
             return el;
         },
         card: (inside) => {
@@ -434,17 +462,17 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
         },
         short: ({ key, name, number, inside }) => {
             const el = make('section', 'source line');
-            const line = button('set', key, open.all === key, () => flip('all', key));
+            const line = opener('set', 'all', key);
             line.append(make('span', '', name), make('span', 'num', number));
-            el.append(line, fold(key, open.all === key, inside));
+            el.append(line, folded('all', key, inside));
             return el;
         },
-        more: inside => [fold('more', open.more, inside), shower('more', () => open.more, () => { open.more = !open.more; })],
+        more: inside => showsMore('more', inside),
         bar: (key, says, rows) => {
             const el = make('div', 'logins');
-            const bar = button('set', key, open.bar === key, () => flip('bar', key));
+            const bar = opener('set', 'bar', key);
             bar.append(make('span', '', says));
-            el.append(bar, fold(key, open.bar === key, rows.map(row => rowOf(row, 0))));
+            el.append(bar, folded('bar', key, rows.map(row => rowOf(row, mostOf(rows)))));
             return el;
         },
         limit: (left, right) => {
@@ -456,16 +484,12 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
             const el = make('div', 'why');
             const line = (one: PhoneListed): Node[] => {
                 const id = `${key} ${one.key}`;
-                const head = button('one', id, open.why === id, () => flip('why', id));
+                const head = opener('one', 'why', id);
                 head.append(make('span', '', one.title), make('span', 'num', one.number));
-                return [head, fold(id, open.why === id, [make('p', 'whole', one.whole)])];
+                return [head, folded('why', id, [make('p', 'whole', one.whole)])];
             };
             el.append(...lines.slice(0, first).flatMap(line));
-            if (lines.length > first) {
-                const rest = `${key} rest`;
-                el.append(fold(rest, open.rest === rest, lines.slice(first).flatMap(line)),
-                    shower(rest, () => open.rest === rest, () => { open.rest = open.rest === rest ? '' : rest; }));
-            }
+            if (lines.length > first) el.append(...showsMore(`rest ${key}`, lines.slice(first).flatMap(line)));
             return el;
         },
         levers: ({ more, own, stop }) => {
@@ -486,10 +510,7 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
             el.classList.add('soft');
             return el;
         },
-        asks: (ask) => {
-            const why = refused.get(ask.key);
-            return [setOf(ask.says, value(ask, [])), ...(why ? [said(why)] : [])];
-        },
+        asks: ask => [setOf(ask.says, value(ask, [])), ...whyOf(ask.key)],
         handBack: ({ key, way, href, placeholder, label, does }) => {
             const out = make('a', '', way);
             out.href = href;
@@ -500,7 +521,7 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
             input.placeholder = placeholder;
             input.setAttribute('aria-label', label);
             input.value = typing.get(id) ?? '';
-            typed(input, id, (says) => { if (says) carry(key, () => does(says)); });
+            typed(input, id, (says) => { if (says) edit(key, 'back', () => does(says)); });
             const field = make('label', 'value'), el = make('div', 'set');
             field.append(input);
             el.append(out, field);
