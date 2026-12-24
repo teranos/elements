@@ -126,3 +126,18 @@ test('a press that creates wears the ax frame at rest, green armed, and the same
     expect(await plus.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe('rgb(74, 222, 128)');
     expect(await box(plus)).toEqual(before);
 });
+
+// "the square buttons you know, each with their logo and so on,"
+test('a square is the square box through its press, outlined, and its mark is drained until it is picked', async ({ page }) => {
+    const square = press(page, 'square');
+    const mark = square.locator('svg');
+    const saturation = () => mark.evaluate((el) => getComputedStyle(el).filter);
+    expect(await saturation()).toBe('saturate(0)');
+    expect(await square.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
+    expect(await square.evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer');
+    await page.addStyleTag({ content: HOSTILE });
+    const boxes = await boxesThrough(page, 'square', 1);
+    sameBox(boxes);
+    isPreset(boxes[0]!, 'square');
+    await expect.poll(saturation).toBe('saturate(1)');
+});

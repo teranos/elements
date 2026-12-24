@@ -37,6 +37,19 @@ export interface OnePress extends Said {
     irrevocable?: never;
     creates?: never;
     armedForMs?: never;
+    square?: never;
+}
+
+// "the square buttons you know, each with their logo and so on,"
+
+/** One press, square, wearing its mark and saying nothing: its title is its name, read out and on a hover. */
+export interface SquarePress extends Said {
+    square: true;
+    mark: SVGSVGElement | string;
+    again?: never;
+    irrevocable?: never;
+    creates?: never;
+    armedForMs?: never;
 }
 
 /** The first press arms and says what the second does; the second does it. */
@@ -45,6 +58,7 @@ interface Second extends Said {
     again: string;
     /** Default ARMED_FOR_MS. */
     armedForMs?: number;
+    square?: never;
 }
 
 /** The second press can be undone: armed, it stays white. */
@@ -67,12 +81,17 @@ export interface CreatingPress extends Second {
 
 export type TwoPress = UndoablePress | IrrevocablePress | CreatingPress;
 
-export type Press = OnePress | TwoPress;
+export type Press = OnePress | TwoPress | SquarePress;
 
 export interface PressHandle {
     element: HTMLButtonElement;
     /** Held back, and why: pressed, it says why beside it. null lets it be pressed again. */
     hold: (why: string | null) => void;
+}
+
+export interface SquareHandle extends PressHandle {
+    /** Picked out of the ones beside it: it keeps the colours its mark otherwise has only under a hover. */
+    pick: (is: boolean) => void;
 }
 
 // "foutmeding at the inputfield makes sense for example"
@@ -101,10 +120,12 @@ export const PRESS_SIZES: Readonly<{
     sm: { readonly width: 104; readonly height: 44 };
     md: { readonly width: 128; readonly height: 44 };
     lg: { readonly width: 152; readonly height: 44 };
+    square: { readonly width: 52; readonly height: 52 };
 }> = Object.freeze({
     sm: Object.freeze({ width: 104, height: 44 } as const),
     md: Object.freeze({ width: 128, height: 44 } as const),
     lg: Object.freeze({ width: 152, height: 44 } as const),
+    square: Object.freeze({ width: 52, height: 52 } as const),
 });
 
 /** A box from the set. */
@@ -127,7 +148,7 @@ const SIZE_IN: Readonly<Record<Form, PressSize>> = Object.freeze({
     inputfield: 'sm',
 });
 
-/** The box a press is in a form, or on the bare page. */
+/** The box a press is in a form, or on the bare page. A square is square in every one. */
 export function pressSizeFor(form: Form | null): PressSize {
     return form === null ? 'lg' : SIZE_IN[form];
 }
@@ -136,6 +157,24 @@ const SIZE_RULE_ID = 'elements-press-size';
 
 const boxed = (size: PressSize) =>
     `width: ${PRESS_SIZES[size].width}px !important; height: ${PRESS_SIZES[size].height}px !important;`;
+
+/** 「[Opus 5.6] A square's outline, its ground when picked, and its ink, as QNTX's door drew them.」 */
+export const SQUARE: Readonly<{ line: '#666666'; lit: '#888888'; ground: 'rgba(37, 38, 37, 0.62)'; hover: 'rgba(255, 255, 255, 0.06)'; ink: '#c5c8c6' }> =
+    Object.freeze({ line: '#666666', lit: '#888888', ground: 'rgba(37, 38, 37, 0.62)', hover: 'rgba(255, 255, 255, 0.06)', ink: '#c5c8c6' } as const);
+
+// 「[Opus 5.6] Its look is a rule and not pinned on the node, because a hover is a rule's to say.」
+// A mark keeps its own colours, but it does not spend them on someone who is
+// only looking. Reaching for one is what pays for it.
+function squareRule(): string {
+    const it = '[data-press][data-press-square]';
+    return `${it} { ${boxed('square')} padding: 0 !important; border: 1px solid ${SQUARE.line} !important; border-radius: 0 !important; cursor: pointer !important; color: ${SQUARE.ink} !important; background: transparent !important; -webkit-backdrop-filter: blur(7px) !important; backdrop-filter: blur(7px) !important; transition: border-color 160ms ease !important; }
+${it}[data-picked] { border-color: ${SQUARE.lit} !important; background: ${SQUARE.ground} !important; }
+${it}:hover { border-color: ${SQUARE.lit} !important; background: ${SQUARE.hover} !important; }
+${it}:focus-visible { outline: 2px solid ${SQUARE.line} !important; outline-offset: 2px !important; }
+${it}[aria-disabled="true"] { color: ${HELD} !important; }
+${it} svg { display: block !important; filter: saturate(0) !important; opacity: 0.7 !important; transition: filter 200ms ease, opacity 200ms ease !important; }
+${it}:is(:hover, :focus-visible, [data-picked]):not([aria-disabled="true"]) svg { filter: saturate(1) !important; opacity: 1 !important; }`;
+}
 
 // Layered and important, as text sizes are: no host stylesheet or style attribute sizes a press.
 // The bare page first, then the wide forms, then the narrow: a press in a window on a workspace is
@@ -146,6 +185,7 @@ ${(['md', 'sm'] as const).map((size) => {
     const forms = (Object.keys(SIZE_IN) as Form[]).filter((form) => SIZE_IN[form] === size);
     return `${forms.map((form) => `[data-form="${form}"] [data-press]`).join(', ')} { ${boxed(size)} }`;
 }).join('\n')}
+${squareRule()}
 }`;
 
 /** The boxes, in the page once. */
@@ -159,7 +199,7 @@ function holdPressSizes(): void {
 
 type Stage = 'rest' | 'armed' | 'doing';
 
-const KEYS = new Set(['id', 'title', 'mark', 'does', 'again', 'irrevocable', 'creates', 'armedForMs']);
+const KEYS = new Set(['id', 'title', 'mark', 'does', 'again', 'irrevocable', 'creates', 'armedForMs', 'square']);
 
 /** Armed to create: the green it shimmers between. */
 export const CREATES: Readonly<{ green: '#4ade80'; light: '#86efac'; ink: '#0b1a0f' }> = Object.freeze({ green: '#4ade80', light: '#86efac', ink: '#0b1a0f' } as const);
@@ -196,6 +236,11 @@ function refuse(press: Press): void {
     if (said.creates !== undefined && !('again' in said)) {
         throw new TypeError(`press ${said.id}: a single press cannot create; that is a second stage's to say`);
     }
+    if ('square' in said) {
+        if (said.square !== true) throw new TypeError(`press ${said.id}: square is true, or not said`);
+        if (!said.mark) throw new TypeError(`press ${said.id}: a square wears a mark`);
+        if ('again' in said) throw new TypeError(`press ${said.id}: a square has one stage`);
+    }
     if (said.creates !== undefined && said.irrevocable !== undefined) {
         throw new TypeError(`press ${said.id}: a second press creates, or cannot be undone, not both`);
     }
@@ -222,10 +267,13 @@ function face(name: string, text: string): HTMLSpanElement {
 }
 
 /** A press, to put where a button goes. */
-export function pressFrom(press: Press): PressHandle {
+export function pressFrom(press: SquarePress): SquareHandle;
+export function pressFrom(press: Press): PressHandle;
+export function pressFrom(press: Press): SquareHandle {
     refuse(press);
     holdPressSizes();
     const two = press.again !== undefined;
+    const square = press.square === true;
 
     const element = document.createElement('button');
     element.type = 'button';
@@ -240,13 +288,15 @@ export function pressFrom(press: Press): PressHandle {
         'text-align': 'center',
         'vertical-align': 'top',
         position: 'relative',
-        'border-width': '0',
-        'border-style': 'none',
-        'border-radius': getWindowBorderRadius(),
+        ...(square ? {} : { 'border-width': '0', 'border-style': 'none', 'border-radius': getWindowBorderRadius() }),
         'font-family': 'var(--font-mono, monospace)',
         'font-weight': 'normal',
         'touch-action': 'manipulation',
     });
+    if (square) {
+        element.dataset.pressSquare = '';
+        element.title = press.title;
+    }
     preventDrag(element);
 
     const title = face('title', press.title);
@@ -337,7 +387,7 @@ export function pressFrom(press: Press): PressHandle {
             seen(runsOut, lit);
             pin(runsOut, { 'animation-name': lit && !stillness() ? RUNS_OUT : 'none' });
         }
-        pin(element, {
+        if (!square) pin(element, {
             'border-color': red ? MEANS.no : green ? CREATES.green : lit ? AX.ink : AX.frame,
             color: red ? MEANS.neither : green ? CREATES.ink : lit ? '#000' : held !== null ? HELD : AX.ink,
             'background-color': red ? MEANS.no : green ? CREATES.green : lit ? AX.ink : AX.ground,
@@ -425,9 +475,11 @@ export function pressFrom(press: Press): PressHandle {
             held = why;
             // Why it was held is no longer so: said, it goes now, not at the next press.
             if (said?.dataset.pressHeld !== undefined) unsay();
-            if (why === null) element.removeAttribute('title');
-            else element.title = why;
+            if (why !== null) element.title = why;
+            else if (square) element.title = press.title;
+            else element.removeAttribute('title');
             show();
         },
+        pick: (is) => { element.toggleAttribute('data-picked', is); },
     };
 }
