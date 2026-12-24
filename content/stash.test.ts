@@ -10,6 +10,7 @@
  * 「[Opus 5.5] - Spike: Edge cases — a strip that scrolls only sideways stands where it was and is let go of」
  * 「[Opus 5.5] - Jenny: Complex scenarios — a box put back twice: the older putting back writes nothing over the newer;」
  *   「[Opus 5.5] laid out again before it could scroll, it still gets to where it was read to」
+ *   「[Opus 5.6] laid out again once it can scroll and before it was put back, it still gets there」
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -143,6 +144,44 @@ describe('Jenny: a box put back twice', () => {
         expect(box.scrollTop).toBe(0);
 
         // 「[Opus 5.5] A window settling (window/window.ts) while it still cannot scroll.」
+        keepingScroll(element, () => {});
+        box.sizes = { ...box.sizes, clientHeight: 500 };
+        grow();
+
+        expect(box.scrollTop).toBe(900);
+        expect(stillWatching()).toBe(0);
+    });
+
+    for (const [where, top] of [['its end', 1500], ['its middle', 900]] as const) {
+        test(`read to ${where}, laid out again once it can scroll and before it was put back, it still gets there`, () => {
+            const box = scrollBox({ scrollHeight: 2000, clientHeight: 500, scrollWidth: 300, clientWidth: 300 });
+            const element = holding(box);
+            box.scrollTop = top;
+            stashContent(element);
+            box.sizes = { ...box.sizes, clientHeight: 2000 };
+            restoreContent(element);
+
+            // 「[Opus 5.6] The window has its size, and settles before the ResizeObserver has said so.」
+            box.sizes = { ...box.sizes, clientHeight: 500 };
+            keepingScroll(element, () => {});
+            grow();
+
+            expect(box.scrollTop).toBe(top);
+            expect(stillWatching()).toBe(0);
+        });
+    }
+
+    test('grown part of the way and laid out again, it still gets to where it was read to', () => {
+        const box = scrollBox({ scrollHeight: 2000, clientHeight: 500, scrollWidth: 300, clientWidth: 300 });
+        const element = holding(box);
+        box.scrollTop = 900;
+        stashContent(element);
+        box.sizes = { ...box.sizes, clientHeight: 2000 };
+        restoreContent(element);
+        box.sizes = { ...box.sizes, clientHeight: 1700 };
+        grow();
+        expect(box.scrollTop).toBe(300);
+
         keepingScroll(element, () => {});
         box.sizes = { ...box.sizes, clientHeight: 500 };
         grow();

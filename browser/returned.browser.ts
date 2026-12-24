@@ -94,3 +94,35 @@ test.describe('Jenny: read to its middle', () => {
         await expect.poll(async () => Math.abs((await top(page)) - stood)).toBeLessThanOrEqual(1);
     });
 });
+
+test.describe('Jenny: the window settles before the browser has said its body grew', () => {
+    // 「[Opus 5.6] Which comes first is the browser's to choose, and it lost the place now and then. Here it is always late.」
+    test.beforeEach(async ({ page }) => {
+        await page.evaluate(() => {
+            const Real = window.ResizeObserver;
+            window.ResizeObserver = class extends Real {
+                private over = false;
+                constructor(told: ResizeObserverCallback) {
+                    super((entries, observer) => { setTimeout(() => { if (!this.over) told(entries, observer); }, 1500); });
+                }
+                disconnect() { this.over = true; super.disconnect(); }
+            };
+        });
+    });
+
+    test('read to its end, it is at its end', async ({ page }) => {
+        await scrollTo(page, 1e6);
+        await returnToButton(page);
+        await open(page);
+
+        await expect.poll(() => fromEnd(page)).toBeLessThanOrEqual(1);
+    });
+
+    test('read to its middle, it is at the same line', async ({ page }) => {
+        const stood = await scrollTo(page, 150);
+        await returnToButton(page);
+        await open(page);
+
+        await expect.poll(async () => Math.abs((await top(page)) - stood)).toBeLessThanOrEqual(1);
+    });
+});
