@@ -10,6 +10,7 @@
  * 「[Opus 5.5] - Spike: Edge cases — a strip that scrolls only sideways stands where it was and is let go of」
  * 「[Opus 5.5] - Jenny: Complex scenarios — a box put back twice: the older putting back writes nothing over the newer;」
  *   「[Opus 5.5] laid out again before it could scroll, it still gets to where it was read to」
+ *   「[Opus 5.6] stashed again before it was ever put back, it still gets there」
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -150,4 +151,23 @@ describe('Jenny: a box put back twice', () => {
         expect(box.scrollTop).toBe(900);
         expect(stillWatching()).toBe(0);
     });
+
+    // 「[Opus 5.6] A busy machine: back to its button and at rest before one frame was drawn, so no observer was told it grew.」
+    for (const [read, at] of [['its middle', 700], ['its end', 1500]] as const) {
+        test(`read to ${read}, and stashed again once it can scroll but before it is told so, it still gets there`, () => {
+            const box = scrollBox({ scrollHeight: 2000, clientHeight: 500, scrollWidth: 300, clientWidth: 300 });
+            const element = holding(box);
+            box.scrollTop = at;
+
+            stashContent(element);
+            box.sizes.clientHeight = 2000;
+            restoreContent(element);
+            box.sizes.clientHeight = 500;
+            stashContent(element);
+            restoreContent(element);
+
+            expect(box.scrollTop).toBe(at);
+            expect(stillWatching()).toBe(0);
+        });
+    }
 });

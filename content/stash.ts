@@ -23,18 +23,22 @@ const AT_END = 2;
 interface Stood { box: HTMLElement; top: number; left: number; atEnd: boolean }
 const stoodAt = new WeakMap<HTMLElement, Stood[]>();
 
-/** A box being put back as it grows: where to, and how to stop. One putting back at a time, the newest. */
-const puttingBack = new WeakMap<HTMLElement, { stood: Stood; stop: () => void }>();
+/** 「[Opus 5.6] A box being put back as it grows: where to, where that has it so far, and how to stop. One putting back at a time, the newest.」 */
+interface PuttingBack { stood: Stood; soFar: { top: number; left: number }; stop: () => void }
+const puttingBack = new WeakMap<HTMLElement, PuttingBack>();
 
 function standingOf(element: HTMLElement): Stood[] {
     const stood: Stood[] = [];
     for (const box of Array.from(element.querySelectorAll<HTMLElement>('*'))) {
         // 「[Opus 5.5] Still being put back: the newer putting back takes over from this one. Where it cannot scroll yet,」
         // 「[Opus 5.5] where it was going is where it stands; where it can, where it is now is, whoever moved it there.」
+        // 「[Opus 5.6] Nobody moved it if it is still where putting it back left it: a busy machine had it back in its button before」
+        // 「[Opus 5.6] a frame was drawn, so before it was told it can scroll, and what was read to its end was stashed as never read.」
         const pending = puttingBack.get(box);
         if (pending) {
             pending.stop();
-            if (!canStand(pending.stood)) { stood.push(pending.stood); continue; }
+            const unmoved = box.scrollTop === pending.soFar.top && box.scrollLeft === pending.soFar.left;
+            if (unmoved || !canStand(pending.stood)) { stood.push(pending.stood); continue; }
         }
         if (box.scrollTop === 0 && box.scrollLeft === 0) continue;
         const down = box.scrollHeight - box.clientHeight;
@@ -81,8 +85,10 @@ function standAgain(stood: Stood): void {
     puttingBack.get(box)?.stop();
     put(stood);
     if (standing(stood) || typeof ResizeObserver === 'undefined') return;
+    const where = () => ({ top: box.scrollTop, left: box.scrollLeft });
     const growing = new ResizeObserver(() => {
         put(stood);
+        pending.soFar = where();
         if (standing(stood)) stop();
     });
     const stop = () => {
@@ -91,7 +97,8 @@ function standAgain(stood: Stood): void {
         if (puttingBack.get(box)?.stop === stop) puttingBack.delete(box);
     };
     for (const kind of TAKEN) box.addEventListener(kind, stop, { passive: true });
-    puttingBack.set(box, { stood, stop });
+    const pending: PuttingBack = { stood, soFar: where(), stop };
+    puttingBack.set(box, pending);
     growing.observe(box);
 }
 
