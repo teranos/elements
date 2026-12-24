@@ -163,8 +163,8 @@ export const SQUARE: Readonly<{ line: '#666666'; lit: '#888888'; ground: 'rgba(3
     Object.freeze({ line: '#666666', lit: '#888888', ground: 'rgba(37, 38, 37, 0.62)', hover: 'rgba(255, 255, 255, 0.06)', ink: '#c5c8c6' } as const);
 
 // 「[Opus 5.6] Its look is a rule and not pinned on the node, because a hover is a rule's to say.」
-// A mark keeps its own colours, but it does not spend them on someone who is
-// only looking. Reaching for one is what pays for it.
+// 「[Opus 5.6] A mark keeps its own colours, but it does not spend them on someone who is」
+// 「[Opus 5.6] only looking. Reaching for one is what pays for it.」
 function squareRule(): string {
     const it = '[data-press][data-press-square]';
     return `${it} { ${boxed('square')} padding: 0 !important; border: 1px solid ${SQUARE.line} !important; border-radius: 0 !important; cursor: pointer !important; color: ${SQUARE.ink} !important; background: transparent !important; -webkit-backdrop-filter: blur(7px) !important; backdrop-filter: blur(7px) !important; transition: border-color 160ms ease !important; }
