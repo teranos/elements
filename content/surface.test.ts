@@ -310,6 +310,7 @@ describe('Spike: what is no surface, or not drawn', () => {
 });
 
 // "Go ahead, start with CheckBox"
+// "That's a toggle, not a checkbox"
 const TOLD = (check: Record<string, unknown>, dataModel: Record<string, unknown> = {}) => ({
     version: '1.0',
     createSurface: {
@@ -323,101 +324,113 @@ const TOLD = (check: Record<string, unknown>, dataModel: Record<string, unknown>
         dataModel,
     },
 });
-const switchIn = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('[role="switch"]')!;
-const lit = (root: HTMLElement) => root.querySelector('[data-switch-end][data-on="true"]')!.textContent;
+const boxIn = (root: HTMLElement) => root.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+const ticked = (root: HTMLElement) => boxIn(root).checked;
 
-describe('Tim: a CheckBox is the package\'s switch, beside its label', () => {
+describe('Tim: a CheckBox is a box to tick, and its label after it', () => {
     const AT_PATH = { label: 'Harbour is told', value: { '@path': '/harbour' } };
 
-    test('its label is on screen and is what the switch is called, and the end in effect is lit', () => {
+    test('it is a checkbox and no switch, its label on screen after it and what it is called', () => {
         const { element } = drawn([TOLD(AT_PATH, { harbour: true })]);
         const said = element.querySelector<HTMLElement>('[data-surface-component="harbour"]')!;
-        expect(said.querySelector('[data-surface-label]')!.textContent).toBe('Harbour is told');
-        expect(switchIn(said).dataset.switch).toBe('told-harbour');
-        expect(switchIn(said).getAttribute('aria-label')).toBe('Harbour is told');
-        expect(switchIn(said).getAttribute('aria-checked')).toBe('true');
-        expect(lit(said)).toBe('On');
+        expect(said.querySelector('[role="switch"]')).toBeNull();
+        expect(ticked(said)).toBe(true);
+        expect(boxIn(said).dataset.surfaceCheck).toBe('told-harbour');
+        const label = boxIn(said).labels![0];
+        expect(label.textContent).toBe('Harbour is told');
+        expect(boxIn(said).nextElementSibling!.textContent).toBe('Harbour is told');
     });
 
-    test('pressed, it is the other, and nothing is sent until a press tells the host', async () => {
+    test('the tick is drawn while it is ticked, and only then', () => {
+        const { element } = drawn([TOLD(AT_PATH, { harbour: true })]);
+        expect(boxIn(element).style.getPropertyValue('background-image')).toContain('url(');
+        boxIn(element).click();
+        expect(boxIn(element).style.getPropertyValue('background-image')).toBe('none');
+    });
+
+    test('the row of it is as tall as a finger', () => {
+        const { element } = drawn([TOLD(AT_PATH)]);
+        expect(boxIn(element).labels![0].style.getPropertyValue('min-height')).toBe('44px');
+    });
+
+    test('ticked or unticked, and nothing is sent until a press tells the host', async () => {
         const told: SurfaceAction[] = [];
         const { element } = drawn([TOLD(AT_PATH, { harbour: true })], (action) => { told.push(action); });
-        switchIn(element).click();
+        boxIn(element).click();
         await settled();
-        expect(lit(element)).toBe('Off');
+        expect(ticked(element)).toBe(false);
         expect(told).toEqual([]);
         element.querySelector<HTMLButtonElement>('[data-press="told-send"]')!.click();
         await settled();
         expect(told[0].context).toEqual({ harbour: false });
     });
 
-    test('its label pressed is the switch pressed, once', async () => {
+    test('its label pressed is the box pressed, once', async () => {
         const { element } = drawn([TOLD(AT_PATH, { harbour: false })]);
         element.querySelector<HTMLElement>('[data-surface-label]')!.click();
         await settled();
-        expect(lit(element)).toBe('On');
+        expect(ticked(element)).toBe(true);
     });
 
-    test('a value said outright is where it starts, and it still flips', async () => {
+    test('a value said outright is where it starts, and it is still ticked and unticked', async () => {
         const { element } = drawn([TOLD({ label: 'Harbour is told', value: true })]);
-        expect(lit(element)).toBe('On');
-        switchIn(element).click();
+        expect(ticked(element)).toBe(true);
+        boxIn(element).click();
         await settled();
-        expect(lit(element)).toBe('Off');
+        expect(ticked(element)).toBe(false);
     });
 });
 
 describe('Spike: a CheckBox that does not say which it is', () => {
-    test('data that says nothing yet is off, and a press writes it', async () => {
+    test('data that says nothing yet is unticked, and a press writes it', async () => {
         const { element } = drawn([TOLD({ label: 'Harbour is told', value: { '@path': '/harbour' } })]);
-        expect(lit(element)).toBe('Off');
-        switchIn(element).click();
+        expect(ticked(element)).toBe(false);
+        boxIn(element).click();
         await settled();
-        expect(lit(element)).toBe('On');
+        expect(ticked(element)).toBe(true);
     });
 
     test('with no label it is said in place', () => {
         const { element } = drawn([TOLD({ value: true })]);
-        expect(switchIn(element)).toBeNull();
+        expect(boxIn(element)).toBeNull();
         expect(element.querySelector('[data-surface-undrawn="CheckBox"]')!.textContent).toBe('CheckBox with no label is not drawn yet');
     });
 
     test('a label its data says later draws it then', () => {
         const { element, say } = drawn([TOLD({ label: { '@path': '/says' }, value: true })]);
-        expect(switchIn(element)).toBeNull();
+        expect(boxIn(element)).toBeNull();
         say([{ version: '1.0', updateDataModel: { surfaceId: 'told', path: '/says', value: 'Harbour is told' } }]);
-        expect(switchIn(element).getAttribute('aria-label')).toBe('Harbour is told');
+        expect(boxIn(element).labels![0].textContent).toBe('Harbour is told');
     });
 
-    test('a function call for its value is said in place, never drawn as off', () => {
+    test('a function call for its value is said in place, never drawn as unticked', () => {
         const { element } = drawn([TOLD({ label: 'Harbour is told', value: { '@call': 'not', args: {} } })]);
-        expect(switchIn(element)).toBeNull();
+        expect(boxIn(element)).toBeNull();
         expect(element.querySelector('[data-surface-undrawn="CheckBox"]')!.textContent).toBe('CheckBox with a function call is not drawn yet');
     });
 
     test('a value neither true nor false is said in place, and drawn once it is one', () => {
         const { element, say } = drawn([TOLD({ label: 'Harbour is told', value: { '@path': '/harbour' } }, { harbour: 'yes' })]);
-        expect(switchIn(element)).toBeNull();
+        expect(boxIn(element)).toBeNull();
         expect(element.querySelector('[data-surface-undrawn="CheckBox"]')!.textContent).toBe('CheckBox that is neither true nor false is not drawn');
         say([{ version: '1.0', updateDataModel: { surfaceId: 'told', path: '/harbour', value: true } }]);
-        expect(lit(element)).toBe('On');
+        expect(ticked(element)).toBe(true);
         say([{ version: '1.0', updateDataModel: { surfaceId: 'told', path: '/harbour', value: 'no' } }]);
-        expect(switchIn(element)).toBeNull();
+        expect(boxIn(element)).toBeNull();
     });
 });
 
 describe('Jenny: a CheckBox whose agent says more', () => {
-    test('the same switch follows what the agent says of it, its label with it', () => {
+    test('the same box follows what the agent says of it, its label with it', () => {
         const { element, say } = drawn([TOLD({ label: { '@path': '/says' }, value: { '@path': '/harbour' } }, { harbour: true, says: 'Harbour is told' })]);
-        const before = switchIn(element);
+        const before = boxIn(element);
         say([{ version: '1.0', updateDataModel: { surfaceId: 'told', value: { harbour: false, says: 'Harbour is told first' } } }]);
-        expect(switchIn(element)).toBe(before);
-        expect(lit(element)).toBe('Off');
+        expect(boxIn(element)).toBe(before);
+        expect(ticked(element)).toBe(false);
         expect(element.querySelector('[data-surface-label]')!.textContent).toBe('Harbour is told first');
-        expect(before.getAttribute('aria-label')).toBe('Harbour is told first');
     });
 
-    test('one each of a list drawn from data, and a press flips its own alone', async () => {
+    test('one each of a list drawn from data, and a press ticks its own alone', async () => {
         const { element } = drawn([{
             version: '1.0',
             createSurface: {
@@ -429,12 +442,12 @@ describe('Jenny: a CheckBox whose agent says more', () => {
                 dataModel: { beds: [{ name: 'Garden', watered: false }, { name: 'Shed', watered: false }] },
             },
         }]);
-        const [garden, shed] = Array.from(element.querySelectorAll<HTMLButtonElement>('[role="switch"]'));
+        const [garden, shed] = Array.from(element.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
         shed.click();
         await settled();
-        expect([garden, shed].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-checked')]))
-            .toEqual([['Garden', 'false'], ['Shed', 'true']]);
-        expect(garden.dataset.switch).not.toBe(shed.dataset.switch);
+        expect([garden, shed].map((b) => [b.labels![0].textContent, b.checked]))
+            .toEqual([['Garden', false], ['Shed', true]]);
+        expect(garden.dataset.surfaceCheck).not.toBe(shed.dataset.surfaceCheck);
     });
 });
 

@@ -15,7 +15,6 @@
 import { pressFrom, MEANS } from '../forms/press';
 import { pillFrom } from '../forms/pill';
 import { fieldFrom } from '../forms/field';
-import { switchFrom } from '../switch';
 import { sizeText } from '../text';
 import { gapAt } from '../gap';
 import { approvalFrom, renderApprovals, MARKS, type Approval, type ApprovalHandle, type ApprovalOption, type ApprovalRoll, type ApprovalStep } from '../approvals/approvals';
@@ -605,15 +604,16 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             return field.element;
         }
 
-        // 「[Opus 5.6] True or false is the package's switch (switch.ts). The catalog's CheckBox has no words for its ends, so they are」
-        // 「[Opus 5.6] On and Off. What it is set to is kept on the surface, as what is typed is: a press elsewhere tells the host.」
+        // "That's a toggle, not a checkbox"
+        // 「[Opus 5.6] A box to tick, the browser's own, and its words after it. Whether it is ticked is kept on the surface, as what is」
+        // 「[Opus 5.6] typed is: a press elsewhere tells the host.」
         if (kind === 'CheckBox') {
             const label = () => words(c.label, scope);
             if (!label()) {
                 readers.push(() => label() !== '');
                 return undrawn(kind, 'CheckBox with no label is not drawn yet');
             }
-            // 「[Opus 5.6] Data that says nothing yet is off. Anything else that is no boolean is no answer, and is never shown as one.」
+            // 「[Opus 5.6] Data that says nothing yet is unticked. Anything else that is no boolean is no answer, and is never shown as one.」
             const stands = (): boolean | null => {
                 const v = value(c.value, scope) ?? false;
                 return typeof v === 'boolean' ? v : null;
@@ -624,22 +624,35 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 return undrawn(kind, value(c.value, scope) === CALLED ? 'CheckBox with a function call is not drawn yet' : 'CheckBox that is neither true nor false is not drawn');
             }
             const path = bound(c.value, scope);
-            const flip = switchFrom({ id: name, label: label(), on: 'On', off: 'Off', value: now, does: (next) => { if (path !== null) write(path, next); } });
-            // 「[Opus 5.6] A label, so its words are pressed as the switch is.」
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.dataset.surfaceCheck = name;
+            box.checked = now;
+            const show = () => {
+                for (const [prop, v] of Object.entries(box.checked ? TICKED : UNTICKED)) box.style.setProperty(prop, v, 'important');
+            };
+            for (const [prop, v] of Object.entries(CHECK)) box.style.setProperty(prop, v, 'important');
+            show();
+            box.addEventListener('change', () => {
+                show();
+                if (path !== null) write(path, box.checked);
+            });
+            // 「[Opus 5.6] A label, so its words are pressed as the box is, the row of them as tall as a finger.」
             const whole = document.createElement('label');
-            for (const [prop, v] of Object.entries({ display: 'flex', 'align-items': 'center', 'justify-content': 'space-between', cursor: 'pointer' })) whole.style.setProperty(prop, v);
-            gapAt(whole, 'md');
+            for (const [prop, v] of Object.entries({ display: 'flex', 'align-items': 'center', 'min-height': '44px', cursor: 'pointer' })) whole.style.setProperty(prop, v);
+            gapAt(whole, 'sm');
+            preventDrag(whole);
             const says = document.createElement('span');
             says.dataset.surfaceLabel = '';
             says.textContent = label();
-            whole.append(says, flip.element);
+            whole.append(box, says);
             node.appendChild(whole);
             readers.push(() => {
                 const is = stands();
                 if (is === null || !label()) return true;
-                if (path !== null) flip.set(is);
+                if (path !== null) box.checked = is;
+                show();
                 says.textContent = label();
-                flip.element.setAttribute('aria-label', label());
                 return false;
             });
             return node;
