@@ -6,7 +6,7 @@
  * happens to Germanium: the button is its own element.
  *
  * Beside it, the press, Button Form's variation that does rather than opens:
- * one press, two stages, one that cannot be undone, one that creates, one that fails, one square.
+ * 「[Opus 5.6] one press, two stages, one that cannot be undone, one that creates, one that fails, one square.」
  */
 
 import { canvasPlaced } from '../canvas/placed';
