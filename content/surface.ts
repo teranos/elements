@@ -12,8 +12,8 @@
  * 「[Fable 5.2] A surface whose root is the package's Pill is one (surfacePillFrom).」
  */
 
-import { preventDrag } from '../canvas/drag';
-import { pressFrom, AX, MEANS } from '../forms/press';
+import { checkboxFrom } from '../forms/checkbox';
+import { pressFrom, MEANS } from '../forms/press';
 import { pillFrom } from '../forms/pill';
 import { fieldFrom } from '../forms/field';
 import { sizeText } from '../text';
@@ -135,17 +135,6 @@ const ALIGN: Record<string, string> = { start: 'flex-start', end: 'flex-end', ce
 const LIST: Record<string, string> = { display: 'flex', 'flex-direction': 'column' };
 /** An option in that list: the whole line, its words at its start. */
 const IN_LIST: Record<string, string> = { display: 'block', width: '100%', 'text-align': 'left' };
-
-/** 「[Opus 5.6] A box to tick: a field's frame and ground (forms/field.ts), and ticked, its ink with the tick cut out of it in black.」 */
-const CHECK: Record<string, string> = {
-    appearance: 'none', '-webkit-appearance': 'none', 'box-sizing': 'border-box', flex: '0 0 auto',
-    width: '22px', height: '22px', margin: '0', cursor: 'pointer',
-    'border-width': '2px', 'border-style': 'solid', 'border-radius': '2px',
-    'background-position': 'center', 'background-repeat': 'no-repeat', 'background-size': '16px 16px',
-};
-const TICK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 8.5l3.5 3.5L13 4.5" fill="none" stroke="#000" stroke-width="2.5"/></svg>')}")`;
-const TICKED: Record<string, string> = { 'background-color': AX.ink, 'border-color': AX.ink, 'background-image': TICK };
-const UNTICKED: Record<string, string> = { 'background-color': AX.ground, 'border-color': AX.frame, 'background-image': 'none' };
 
 /** A function call where a value goes: not answered yet. */
 const CALLED = Symbol('called');
@@ -616,9 +605,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             return field.element;
         }
 
-        // "That's a toggle, not a checkbox"
-        // 「[Opus 5.6] A box to tick, the browser's own, and its words after it. Whether it is ticked is kept on the surface, as what is」
-        // 「[Opus 5.6] typed is: a press elsewhere tells the host.」
+        // 「[Opus 5.6] The package's checkbox (forms/checkbox.ts). Whether it is ticked is kept on the surface, as what is typed is: a press」
+        // 「[Opus 5.6] elsewhere tells the host.」
         if (kind === 'CheckBox') {
             const label = () => words(c.label, scope);
             if (!label()) {
@@ -636,35 +624,14 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 return undrawn(kind, value(c.value, scope) === CALLED ? 'CheckBox with a function call is not drawn yet' : 'CheckBox that is neither true nor false is not drawn');
             }
             const path = bound(c.value, scope);
-            const box = document.createElement('input');
-            box.type = 'checkbox';
-            box.dataset.surfaceCheck = name;
-            box.checked = now;
-            const show = () => {
-                for (const [prop, v] of Object.entries(box.checked ? TICKED : UNTICKED)) box.style.setProperty(prop, v, 'important');
-            };
-            for (const [prop, v] of Object.entries(CHECK)) box.style.setProperty(prop, v, 'important');
-            show();
-            box.addEventListener('change', () => {
-                show();
-                if (path !== null) write(path, box.checked);
-            });
-            // 「[Opus 5.6] A label, so its words are pressed as the box is, the row of them as tall as a finger.」
-            const whole = document.createElement('label');
-            for (const [prop, v] of Object.entries({ display: 'flex', 'align-items': 'center', 'min-height': '44px', cursor: 'pointer' })) whole.style.setProperty(prop, v);
-            gapAt(whole, 'sm');
-            preventDrag(whole);
-            const says = document.createElement('span');
-            says.dataset.surfaceLabel = '';
-            says.textContent = label();
-            whole.append(box, says);
-            node.appendChild(whole);
+            const box = checkboxFrom({ id: name, label: label(), value: now });
+            if (path !== null) box.input.addEventListener('change', () => write(path, box.input.checked));
+            node.appendChild(box.element);
             readers.push(() => {
                 const is = stands();
                 if (is === null || !label()) return true;
-                if (path !== null) box.checked = is;
-                show();
-                says.textContent = label();
+                if (path !== null) box.set(is);
+                box.retitle(label());
                 return false;
             });
             return node;

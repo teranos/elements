@@ -23,8 +23,8 @@ const AT_END = 2;
 interface Stood { box: HTMLElement; top: number; left: number; atEnd: boolean }
 const stoodAt = new WeakMap<HTMLElement, Stood[]>();
 
-/** 「[Opus 5.6] A box being put back as it grows: where to, where that has it so far, and how to stop. One putting back at a time, the newest.」 */
-interface PuttingBack { stood: Stood; soFar: { top: number; left: number }; stop: () => void }
+/** A box being put back as it grows: where to, where it has got, and how to stop. One putting back at a time, the newest. */
+interface PuttingBack { stood: Stood; got: { top: number; left: number }; stop: () => void }
 const puttingBack = new WeakMap<HTMLElement, PuttingBack>();
 
 function standingOf(element: HTMLElement): Stood[] {
@@ -32,13 +32,12 @@ function standingOf(element: HTMLElement): Stood[] {
     for (const box of Array.from(element.querySelectorAll<HTMLElement>('*'))) {
         // 「[Opus 5.5] Still being put back: the newer putting back takes over from this one. Where it cannot scroll yet,」
         // 「[Opus 5.5] where it was going is where it stands; where it can, where it is now is, whoever moved it there.」
-        // 「[Opus 5.6] Nobody moved it if it is still where putting it back left it: a busy machine had it back in its button before」
-        // 「[Opus 5.6] a frame was drawn, so before it was told it can scroll, and what was read to its end was stashed as never read.」
         const pending = puttingBack.get(box);
         if (pending) {
             pending.stop();
-            const unmoved = box.scrollTop === pending.soFar.top && box.scrollLeft === pending.soFar.left;
-            if (unmoved || !canStand(pending.stood)) { stood.push(pending.stood); continue; }
+            // 「[Opus 5.6] Nobody moved it since: it is still on its way, and a window settling before the ResizeObserver」
+            // 「[Opus 5.6] has said the box grew took that for the top, and a chat read to its newest line opened at its top.」
+            if (!canStand(pending.stood) || !movedSince(pending)) { stood.push(pending.stood); continue; }
         }
         if (box.scrollTop === 0 && box.scrollLeft === 0) continue;
         const down = box.scrollHeight - box.clientHeight;
@@ -60,6 +59,13 @@ function canStand({ box, top, left, atEnd }: Stood): boolean {
     const down = box.scrollHeight - box.clientHeight;
     const across = box.scrollWidth - box.clientWidth;
     return ((top === 0 && !atEnd) || down > AT_END) && (left === 0 || across > 0);
+}
+
+/** 「[Opus 5.6] Whether a box was moved from where putting it back got it: a box that shrank clamps, and was not moved.」 */
+function movedSince({ stood: { box }, got }: PuttingBack): boolean {
+    const top = Math.min(got.top, Math.max(0, box.scrollHeight - box.clientHeight));
+    const left = Math.min(got.left, Math.max(0, box.scrollWidth - box.clientWidth));
+    return Math.abs(box.scrollTop - top) > 1 || Math.abs(box.scrollLeft - left) > 1;
 }
 
 /** Whether a box stands where it stood, on each axis it was scrolled on: one that cannot scroll there yet stands nowhere. */
@@ -85,10 +91,11 @@ function standAgain(stood: Stood): void {
     puttingBack.get(box)?.stop();
     put(stood);
     if (standing(stood) || typeof ResizeObserver === 'undefined') return;
-    const where = () => ({ top: box.scrollTop, left: box.scrollLeft });
+    const got = { top: box.scrollTop, left: box.scrollLeft };
     const growing = new ResizeObserver(() => {
         put(stood);
-        pending.soFar = where();
+        got.top = box.scrollTop;
+        got.left = box.scrollLeft;
         if (standing(stood)) stop();
     });
     const stop = () => {
@@ -97,8 +104,7 @@ function standAgain(stood: Stood): void {
         if (puttingBack.get(box)?.stop === stop) puttingBack.delete(box);
     };
     for (const kind of TAKEN) box.addEventListener(kind, stop, { passive: true });
-    const pending: PuttingBack = { stood, soFar: where(), stop };
-    puttingBack.set(box, pending);
+    puttingBack.set(box, { stood, got, stop });
     growing.observe(box);
 }
 

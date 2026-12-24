@@ -335,22 +335,10 @@ describe('Tim: a CheckBox is a box to tick, and its label after it', () => {
         const said = element.querySelector<HTMLElement>('[data-surface-component="harbour"]')!;
         expect(said.querySelector('[role="switch"]')).toBeNull();
         expect(ticked(said)).toBe(true);
-        expect(boxIn(said).dataset.surfaceCheck).toBe('told-harbour');
         const label = boxIn(said).labels![0];
+        expect(label.dataset.checkbox).toBe('told-harbour');
         expect(label.textContent).toBe('Harbour is told');
         expect(boxIn(said).nextElementSibling!.textContent).toBe('Harbour is told');
-    });
-
-    test('the tick is drawn while it is ticked, and only then', () => {
-        const { element } = drawn([TOLD(AT_PATH, { harbour: true })]);
-        expect(boxIn(element).style.getPropertyValue('background-image')).toContain('url(');
-        boxIn(element).click();
-        expect(boxIn(element).style.getPropertyValue('background-image')).toBe('none');
-    });
-
-    test('the row of it is as tall as a finger', () => {
-        const { element } = drawn([TOLD(AT_PATH)]);
-        expect(boxIn(element).labels![0].style.getPropertyValue('min-height')).toBe('44px');
     });
 
     test('ticked or unticked, and nothing is sent until a press tells the host', async () => {
@@ -367,7 +355,7 @@ describe('Tim: a CheckBox is a box to tick, and its label after it', () => {
 
     test('its label pressed is the box pressed, once', async () => {
         const { element } = drawn([TOLD(AT_PATH, { harbour: false })]);
-        element.querySelector<HTMLElement>('[data-surface-label]')!.click();
+        (boxIn(element).nextElementSibling as HTMLElement).click();
         await settled();
         expect(ticked(element)).toBe(true);
     });
@@ -427,7 +415,7 @@ describe('Jenny: a CheckBox whose agent says more', () => {
         say([{ version: '1.0', updateDataModel: { surfaceId: 'told', value: { harbour: false, says: 'Harbour is told first' } } }]);
         expect(boxIn(element)).toBe(before);
         expect(ticked(element)).toBe(false);
-        expect(element.querySelector('[data-surface-label]')!.textContent).toBe('Harbour is told first');
+        expect(boxIn(element).labels![0].textContent).toBe('Harbour is told first');
     });
 
     test('one each of a list drawn from data, and a press ticks its own alone', async () => {
@@ -447,7 +435,7 @@ describe('Jenny: a CheckBox whose agent says more', () => {
         await settled();
         expect([garden, shed].map((b) => [b.labels![0].textContent, b.checked]))
             .toEqual([['Garden', false], ['Shed', true]]);
-        expect(garden.dataset.surfaceCheck).not.toBe(shed.dataset.surfaceCheck);
+        expect(garden.labels![0].dataset.checkbox).not.toBe(shed.labels![0].dataset.checkbox);
     });
 });
 
