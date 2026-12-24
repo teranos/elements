@@ -16,10 +16,10 @@ export function misuse(): void {
     pressFrom({ id: 'plus', title: '+', again: 'made', creates: true, irrevocable: true, does: () => {} });
     // @ts-expect-error armed for a while is a second stage's
     pressFrom({ id: 'save', title: 'Save', armedForMs: 8000, does: () => {} });
-    // 「[Opus 5.6] @ts-expect-error a square wears a mark」
+    // @ts-expect-error 「[Opus 5.6] a square wears a mark」
     pressFrom({ id: 'google', title: 'Google', square: true, does: () => {} });
-    // 「[Opus 5.6] @ts-expect-error a square has one stage」
+    // @ts-expect-error 「[Opus 5.6] a square has one stage」
     pressFrom({ id: 'google', title: 'Google', square: true, mark: 'G', again: 'linked', does: () => {} });
-    // 「[Opus 5.6] @ts-expect-error only a square is picked out of the ones beside it」
+    // @ts-expect-error 「[Opus 5.6] only a square is picked out of the ones beside it」
     pressFrom({ id: 'save', title: 'Save', does: () => {} }).pick(true);
 }
