@@ -276,8 +276,8 @@ describe('Spike: "To be clear that you\'re arming the button and can then press 
 });
 
 describe('Jenny: "I just want a preselection of sizes"', () => {
-    test('there are three boxes, each a width and a height', () => {
-        expect(Object.keys(PRESS_SIZES)).toEqual(['sm', 'md', 'lg']);
+    test('there are three boxes and the square, each a width and a height', () => {
+        expect(Object.keys(PRESS_SIZES)).toEqual(['sm', 'md', 'lg', 'square']);
         for (const box of Object.values(PRESS_SIZES)) {
             expect(box.width).toBeGreaterThan(0);
             expect(box.height).toBeGreaterThanOrEqual(44);
@@ -322,6 +322,66 @@ describe('Jenny: "I just want a preselection of sizes"', () => {
         for (const face of element.querySelectorAll<HTMLElement>('[data-face]')) {
             expect(face.hidden).toBe(false);
             expect(face.style.display).not.toBe('none');
+        }
+    });
+});
+
+describe('"the square buttons you know, each with their logo and so on,"', () => {
+    const logo = () => document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    test('Tim: a square wears its mark, says its name to who cannot see it, and does it', async () => {
+        const mark = logo();
+        const { element } = place({ id: 'google', title: 'Google', square: true, mark, does: () => { done.push('google'); } });
+        expect(element.dataset.pressSquare).toBe('');
+        expect(element.querySelector('[data-face="title"]')!.firstChild).toBe(mark);
+        expect(element.getAttribute('aria-label')).toBe('Google');
+        expect(element.title).toBe('Google');
+        element.click();
+        await settle();
+        expect(done).toEqual(['google']);
+    });
+
+    test('Tim: the one that was picked stays picked through its press, until it is not', async () => {
+        const handle = pressFrom({ id: 'google', title: 'Google', square: true, mark: logo(), does: () => { handle.pick(true); } });
+        document.body.appendChild(handle.element);
+        expect(handle.element.hasAttribute('data-picked')).toBe(false);
+        handle.element.click();
+        await settle();
+        expect(handle.element.hasAttribute('data-picked')).toBe(true);
+        handle.pick(false);
+        expect(handle.element.hasAttribute('data-picked')).toBe(false);
+    });
+
+    test('Spike: a failure is said beside it, as beside every press', async () => {
+        const { element } = place({ id: 'google', title: 'Google', square: true, mark: logo(), does: () => { throw new Error('502 from the node'); } });
+        element.click();
+        await settle();
+        expect(element.nextElementSibling?.textContent).toBe('502 from the node');
+    });
+
+    test('Spike: held and let go, it still says its name on a hover', () => {
+        const { element, hold } = place({ id: 'google', title: 'Google', square: true, mark: logo(), does: () => {} });
+        hold('the key does not exist yet');
+        expect(element.title).toBe('the key does not exist yet');
+        hold(null);
+        expect(element.title).toBe('Google');
+    });
+
+    test('Spike: a square has a mark and one stage', () => {
+        const untyped = (said: Record<string, unknown>) => () => pressFrom(said as unknown as Press);
+        expect(untyped({ id: 'a', title: 'Google', square: true, does: () => {} })).toThrow(TypeError);
+        expect(untyped({ id: 'b', title: 'Google', square: false, mark: 'G', does: () => {} })).toThrow(TypeError);
+        expect(untyped({ id: 'c', title: 'Google', square: true, mark: 'G', again: 'x', does: () => {} })).toThrow(TypeError);
+    });
+
+    test('Jenny: its box and its look are the page rule\'s, whatever form it stands in', () => {
+        const { element } = place({ id: 'google', title: 'Google', square: true, mark: logo(), does: () => {} });
+        const rule = document.getElementById('elements-press-size')!.textContent!;
+        const { width, height } = PRESS_SIZES.square;
+        expect(width).toBe(height);
+        expect(rule.lastIndexOf(`width: ${width}px !important; height: ${height}px !important;`)).toBeGreaterThan(rule.lastIndexOf('[data-form='));
+        for (const name of ['width', 'height', 'padding', 'border-color', 'background-color']) {
+            expect(element.style.getPropertyValue(name)).toBe('');
         }
     });
 });

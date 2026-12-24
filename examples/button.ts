@@ -6,7 +6,7 @@
  * happens to Germanium: the button is its own element.
  *
  * Beside it, the press, Button Form's variation that does rather than opens:
- * one press, two stages, one that cannot be undone, one that creates, one that fails.
+ * 「[Opus 5.6] one press, two stages, one that cannot be undone, one that creates, one that fails, one square.」
  */
 
 import { canvasPlaced } from '../canvas/placed';
@@ -72,6 +72,15 @@ export function renderButtonSpecimen(): void {
         pressFrom({ id: 'germanium-plus', title: '+', again: 'the canvas is made', creates: true, does: moment }).element,
         pressFrom({ id: 'germanium-fail', title: 'Send', does: async () => { await moment(); throw new Error('502 from the node'); } }).element,
     );
+    const logo = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    logo.setAttribute('viewBox', '0 0 24 24');
+    logo.setAttribute('width', '24');
+    logo.setAttribute('height', '24');
+    const drawn = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    for (const [name, value] of Object.entries({ cx: '12', cy: '12', r: '11', fill: '#0085ff' })) drawn.setAttribute(name, value);
+    logo.append(drawn);
+    const square = pressFrom({ id: 'germanium-square', title: 'A way in', square: true, mark: logo, does: async () => { square.pick(true); await moment(); } });
+    presses.append(square.element);
     body.appendChild(presses);
     element.appendChild(body);
     area.appendChild(element);
