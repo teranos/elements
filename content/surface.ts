@@ -12,7 +12,8 @@
  * 「[Fable 5.2] A surface whose root is the package's Pill is one (surfacePillFrom).」
  */
 
-import { pressFrom, MEANS } from '../forms/press';
+import { preventDrag } from '../canvas/drag';
+import { pressFrom, AX, MEANS } from '../forms/press';
 import { pillFrom } from '../forms/pill';
 import { fieldFrom } from '../forms/field';
 import { sizeText } from '../text';
@@ -134,6 +135,17 @@ const ALIGN: Record<string, string> = { start: 'flex-start', end: 'flex-end', ce
 const LIST: Record<string, string> = { display: 'flex', 'flex-direction': 'column' };
 /** An option in that list: the whole line, its words at its start. */
 const IN_LIST: Record<string, string> = { display: 'block', width: '100%', 'text-align': 'left' };
+
+/** 「[Opus 5.6] A box to tick: a field's frame and ground (forms/field.ts), and ticked, its ink with the tick cut out of it in black.」 */
+const CHECK: Record<string, string> = {
+    appearance: 'none', '-webkit-appearance': 'none', 'box-sizing': 'border-box', flex: '0 0 auto',
+    width: '22px', height: '22px', margin: '0', cursor: 'pointer',
+    'border-width': '2px', 'border-style': 'solid', 'border-radius': '2px',
+    'background-position': 'center', 'background-repeat': 'no-repeat', 'background-size': '16px 16px',
+};
+const TICK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 8.5l3.5 3.5L13 4.5" fill="none" stroke="#000" stroke-width="2.5"/></svg>')}")`;
+const TICKED: Record<string, string> = { 'background-color': AX.ink, 'border-color': AX.ink, 'background-image': TICK };
+const UNTICKED: Record<string, string> = { 'background-color': AX.ground, 'border-color': AX.frame, 'background-image': 'none' };
 
 /** A function call where a value goes: not answered yet. */
 const CALLED = Symbol('called');
