@@ -41,7 +41,7 @@ function refuse(checkbox: Checkbox): void {
 
 const TICK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 8.5l3.5 3.5L13 4.5" fill="none" stroke="#000" stroke-width="2.5"/></svg>')}")`;
 
-// Written important on the node itself: no stylesheet, layered or not, says otherwise.
+// 「[Opus 5.6] Written important on the node itself: no stylesheet, layered or not, says otherwise.」
 function pin(node: HTMLElement, styles: Record<string, string>): void {
     for (const [name, value] of Object.entries(styles)) node.style.setProperty(name, value, 'important');
 }
