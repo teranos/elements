@@ -6,6 +6,7 @@
 import { preventDrag } from '../canvas/drag';
 import { sizeText } from '../text';
 import { AX } from './ax';
+import { MEANS } from './press';
 import { gapAt } from '../gap';
 
 /** The keyboard a phone brings up for it: the one thing a field varies by. */
@@ -31,12 +32,16 @@ export interface FieldHandle {
     element: HTMLElement;
     /** What a failure is said at: throw AtField(input, ...) from a press's does. A textarea when lines were asked for. */
     input: HTMLInputElement | HTMLTextAreaElement;
+    /** 「[Opus 5.6] What is wrong with what it holds, said under its input for as long as it is so. null: nothing is.」 */
+    wrong: (why: string | null) => void;
 }
 
 const KEYS = new Set(['id', 'label', 'placeholder', 'value', 'keyboard', 'lines']);
 
 /** Each field's own id, so two fields of one name in a page are two inputs a label each points to. */
 let fields = 0;
+/** 「[Opus 5.6] Each saying's own id, for the field it is said at to point to.」 */
+let wrongs = 0;
 
 /** What a caller with no types is stopped on, where the compiler stops a typed one. */
 function refuse(field: Field): void {
@@ -102,5 +107,39 @@ export function fieldFrom(field: Field): FieldHandle {
     sizeText(label, 'sm');
 
     element.append(label, input);
-    return { element, input };
+
+    let said: HTMLElement | null = null;
+    // 「[Opus 5.6] Only its own saying is put in what the input points to, and taken out: what else it points to is not the field's.」
+    const pointsTo = (id: string, is: boolean) => {
+        const others = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((one) => one && one !== id);
+        const all = is ? [...others, id] : others;
+        if (all.length) input.setAttribute('aria-describedby', all.join(' '));
+        else input.removeAttribute('aria-describedby');
+    };
+    const wrong = (why: string | null) => {
+        if (why === null) {
+            if (said === null) return;
+            pointsTo(said.id, false);
+            said.remove();
+            said = null;
+            input.removeAttribute('aria-invalid');
+            pin(input, { 'border-color': AX.frame });
+            return;
+        }
+        if (said === null) {
+            said = document.createElement('div');
+            said.id = `elements-field-wrong-${++wrongs}`;
+            said.dataset.fieldWrong = field.id;
+            said.setAttribute('role', 'alert');
+            sizeText(said, 'sm');
+            // 「[Opus 5.6] On black, whatever the element is drawn on: there no reads at 4.5 to 1 (forms/means-contrast.test.ts).」
+            pin(said, { 'font-family': 'var(--font-mono)', color: MEANS.no, 'background-color': '#000', padding: '2px 4px', 'user-select': 'text' });
+            input.after(said);
+            pointsTo(said.id, true);
+            input.setAttribute('aria-invalid', 'true');
+            pin(input, { 'border-color': MEANS.no });
+        }
+        if (said.textContent !== why) said.textContent = why;
+    };
+    return { element, input, wrong };
 }

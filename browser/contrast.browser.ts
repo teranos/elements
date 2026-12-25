@@ -169,6 +169,19 @@ test.describe('Spike: a press held back', () => {
     });
 });
 
+// 「[Opus 5.6] What a field says is wrong with it, and why the press under it is held, are read too.」
+test.describe('Spike: a field left empty', () => {
+    test('technetium\'s name, wrong, and its press, asked why it is held, are readable', async ({ page }) => {
+        const surface = page.locator('[data-surface="technetium-name"]');
+        await surface.locator('input').focus();
+        await surface.locator('input').blur();
+        await expect(surface.locator('[data-field-wrong]')).toBeVisible();
+        await surface.locator('[data-press]').click({ force: true });
+        await expect(surface.locator('[data-press-said]')).toBeVisible();
+        expect(await unreadable(page, '[data-element-id="required-specimen"]')).toEqual([]);
+    });
+});
+
 // 「[Opus 5.5] CodeRabbit on #115: "Composite opacity groups before calculating contrast." An element's opacity fades it and all it」
 // 「[Opus 5.5] holds as one picture: white on black at 0.6 over a white page reads 5.74 to 1, not the 3.22 a second fading gives.」
 test.describe('Spike: what opacity does', () => {

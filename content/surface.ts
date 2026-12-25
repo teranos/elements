@@ -139,6 +139,39 @@ const IN_LIST: Record<string, string> = { display: 'block', width: '100%', 'text
 /** A function call where a value goes: not answered yet. */
 const CALLED = Symbol('called');
 
+/** 「[Opus 5.6] One of a component's checks: what must hold, and what is said when it does not.」 */
+interface Check {
+    holds: () => boolean;
+    says: string;
+}
+
+/** 「[Opus 5.6] A2UI's `required`: not null, not undefined, not empty. A space is something, and so are 0 and false.」 */
+const isThere = (v: unknown): boolean => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0);
+
+/**
+ * 「[Opus 5.6] Tells when a person leaves an input. Left by a mouse going down elsewhere, it is told once the mouse is up and has」
+ * 「[Opus 5.6] clicked: what is then said takes room, and would move what the mouse went down on from under it.」
+ */
+function whenLeft(input: HTMLElement, left: () => void): void {
+    let within: AbortController | null = null;
+    let down = false;
+    input.addEventListener('focus', () => {
+        within?.abort();
+        within = new AbortController();
+        down = false;
+        document.addEventListener('mousedown', () => { down = true; }, { capture: true, signal: within.signal });
+        document.addEventListener('mouseup', () => { down = false; }, { capture: true, signal: within.signal });
+    });
+    input.addEventListener('blur', () => {
+        // 「[Opus 5.6] The window lost the focus, and the input still has it in the page: nobody left it.」
+        if (document.activeElement === input) return;
+        within?.abort();
+        within = null;
+        if (down) document.addEventListener('mouseup', () => { setTimeout(left, 0); }, { capture: true, once: true });
+        else left();
+    });
+}
+
 /** A surface, to put where what an element holds goes. */
 export function surfaceFrom(surface: Surface): SurfaceHandle {
     const element = document.createElement('div');
@@ -151,6 +184,11 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     let readers: (() => boolean | void)[] = [];
     /** The roll being drawn, while one is: its approvals put themselves in it. */
     let rolling: { roll: ApprovalRoll; pressed: Map<Approval, (option: ApprovalOption, step: ApprovalStep) => void> } | null = null;
+
+    /** 「[Opus 5.6] The fields a person has been in and left, by name: what is wrong is said at these, drawn anew or not.」 */
+    const beenIn = new Set<string>();
+    /** 「[Opus 5.6] All is being drawn anew: an input that loses the focus by being taken out was not left by anybody.」 */
+    let drawing = false;
 
     /** Each message's kind and what it says, or a throw: nothing of a list is taken unless all of it can be. */
     const understood = (messages: readonly unknown[]): { kind: Kind; says: Json }[] => {
@@ -199,6 +237,35 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     };
     const bound = (said: unknown, scope: string): string | null =>
         (isObject(said) && typeof said['@path'] === 'string' ? from(scope, said['@path']) : null);
+
+    /**
+     * 「[Opus 5.6] A component's `@checks`, in order, or why it cannot be drawn with them: a check that is not answered is said in」
+     * 「[Opus 5.6] place, never passed over, or what is wrong would be taken for right.」
+     */
+    const checksOf = (c: Json, scope: string): Check[] | string => {
+        const said = c['@checks'];
+        if (said === undefined) return [];
+        if (!Array.isArray(said)) return 'with checks that are no list is not drawn';
+        const checks: Check[] = [];
+        for (const rule of said) {
+            const condition = isObject(rule) ? rule.condition : undefined;
+            if (isObject(condition) && '@path' in condition) return 'with a check of a path is not drawn yet';
+            if (!isObject(condition) || typeof condition['@call'] !== 'string') return 'with a check that calls nothing is not drawn';
+            const of = condition.catalogId ?? catalog;
+            if (of !== undefined && of !== SURFACE_CATALOG && of !== ELEMENTS_CATALOG) return 'with a check of another catalog is not drawn yet';
+            if (condition['@call'] !== 'required') return `with a check of ${condition['@call']} is not drawn yet`;
+            const args = condition.args;
+            if (!isObject(args) || !('value' in args)) return 'with a check that names no value is not drawn';
+            if (value(args.value, scope) === CALLED) return 'with a check of a function call is not drawn yet';
+            checks.push({
+                holds: () => isThere(value(args.value, scope)),
+                says: typeof rule.message === 'string' && rule.message ? rule.message : 'a value is needed',
+            });
+        }
+        return checks;
+    };
+    /** 「[Opus 5.6] What the first check that fails says, or null: they all hold.」 */
+    const failing = (checks: Check[]): string | null => checks.find((check) => !check.holds())?.says ?? null;
 
     /** Said where something would stand, of what is not drawn. */
     const undrawn = (what: string, says: string): HTMLElement => {
@@ -297,12 +364,24 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             if (!event) return undrawn(kind, 'Button with a function call is not drawn yet');
             const title = () => words(child.text, scope);
             if (!title()) return undrawn(kind, 'Button that says nothing is not drawn yet');
+            const checks = checksOf(c, scope);
+            if (typeof checks === 'string') return undrawn(kind, `${kind} ${checks}`);
             const press = pressFrom({ id: name, title: title(), does: tells(event, componentId, scope) });
             node.appendChild(press.element);
             readers.push(() => {
                 const face = press.element.querySelector('[data-face="title"]');
                 if (face && title() && face.textContent !== title()) face.textContent = title();
             });
+            // 「[Opus 5.6] A2UI: "If any check fails, the button is automatically disabled." Here a press is held: it sends nothing, and says why.」
+            let held: string | null = null;
+            const hold = () => {
+                const why = failing(checks);
+                if (why === held) return;
+                held = why;
+                press.hold(why);
+            };
+            hold();
+            readers.push(hold);
             return node;
         }
 
@@ -585,6 +664,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             if (variant !== 'shortText' && variant !== 'longText') return undrawn(kind, `TextField ${variant} is not drawn yet`);
             const label = words(c.label, scope);
             if (!label) return undrawn(kind, 'TextField with no label is not drawn yet');
+            const checks = checksOf(c, scope);
+            if (typeof checks === 'string') return undrawn(kind, `${kind} ${checks}`);
             const placeholder = words(c.placeholder, scope);
             const field = fieldFrom({
                 id: name,
@@ -601,6 +682,17 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                     const says = words(c.value, scope);
                     if (field.input.value !== says) field.input.value = says;
                 });
+            }
+            // 「[Opus 5.6] Nobody is told a field is empty before they have been in it and left. From then on it says what is so.」
+            if (checks.length) {
+                const say = () => { if (beenIn.has(name)) field.wrong(failing(checks)); };
+                whenLeft(field.input, () => {
+                    if (drawing) return;
+                    beenIn.add(name);
+                    say();
+                });
+                say();
+                readers.push(say);
             }
             return field.element;
         }
@@ -693,7 +785,9 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
 
     function draw(): void {
         readers = [];
+        drawing = true;
         element.replaceChildren();
+        drawing = false;
         if (components.has('root')) element.appendChild(drawn('root', '', new Set(), ''));
     }
 

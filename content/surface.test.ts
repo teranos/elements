@@ -959,3 +959,182 @@ describe('Spike: a Chronograph with nothing to draw, or less than nothing', () =
         expect(Object.keys(catalog.components.Chronograph.properties).sort()).toEqual(['bands', 'bin', 'component', 'from', 'marks', 'series', 'ticks', 'title', 'unit']);
     });
 });
+
+// "a field can't say by itself that it's empty or wrong"
+// 「[Opus 5.6] A2UI's @checks, on a TextField and a Button, with its `required`: the one function answered here so far.」
+const NEEDED = (path: string, message?: string) => ({
+    condition: { '@call': 'required', args: { value: { '@path': path } } },
+    ...(message === undefined ? {} : { message }),
+});
+const NAMED = (checks: unknown = [NEEDED('/name', 'A name is needed')], dataModel: Record<string, unknown> = { name: '' }) => ({
+    version: '1.0',
+    createSurface: {
+        surfaceId: 'named',
+        catalogId: CATALOG,
+        components: [
+            { id: 'root', component: 'Column', children: ['name', 'send'] },
+            { id: 'name', component: 'TextField', label: 'Your name', value: { '@path': '/name' }, '@checks': checks },
+            { id: 'send', component: 'Button', child: 'send_says', '@checks': checks, action: { event: { name: 'named', context: { name: { '@path': '/name' } } } } },
+            { id: 'send_says', component: 'Text', text: 'This is my name' },
+        ],
+        dataModel,
+    },
+});
+const inputIn = (root: HTMLElement, id = 'name') => root.querySelector<HTMLInputElement>(`[data-surface-component="${id}"] input`)!;
+const wrongIn = (root: HTMLElement, id = 'name') => root.querySelector(`[data-surface-component="${id}"] [role="alert"]`)?.textContent ?? null;
+const sendIn = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('[data-press="named-send"]')!;
+const typed = (input: HTMLInputElement, says: string) => {
+    input.value = says;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+};
+const left = (input: HTMLInputElement) => { input.focus(); input.blur(); };
+const nameIs = (value: unknown) => ({ version: '1.0', updateDataModel: { surfaceId: 'named', path: '/name', value } });
+
+describe('Tim: a field that is required says it is empty', () => {
+    test('left empty, it says so at itself; typed into, it no longer does', () => {
+        const { element } = drawn([NAMED()]);
+        left(inputIn(element));
+        expect(wrongIn(element)).toBe('A name is needed');
+        expect(inputIn(element).getAttribute('aria-invalid')).toBe('true');
+        typed(inputIn(element), 'T');
+        expect(wrongIn(element)).toBeNull();
+        expect(inputIn(element).hasAttribute('aria-invalid')).toBe(false);
+    });
+
+    test('a press with a check that fails tells the host nothing, and says why', async () => {
+        const told: SurfaceAction[] = [];
+        const { element } = drawn([NAMED()], (action) => { told.push(action); });
+        expect(sendIn(element).getAttribute('aria-disabled')).toBe('true');
+        sendIn(element).click();
+        await settled();
+        expect(told).toEqual([]);
+        expect(sendIn(element).nextElementSibling!.textContent).toBe('A name is needed');
+    });
+
+    test('filled, the press tells the host, once', async () => {
+        const told: SurfaceAction[] = [];
+        const { element } = drawn([NAMED()], (action) => { told.push(action); });
+        typed(inputIn(element), 'Tim');
+        expect(sendIn(element).getAttribute('aria-disabled')).toBe('false');
+        sendIn(element).click();
+        await settled();
+        expect(told.map((action) => action.context)).toEqual([{ name: 'Tim' }]);
+    });
+});
+
+describe('Spike: when a check is said, and which are answered', () => {
+    test('a field nobody has been in says nothing, whatever its data does', () => {
+        const { element, say } = drawn([NAMED()]);
+        expect(wrongIn(element)).toBeNull();
+        say([nameIs('Tim'), nameIs('')]);
+        expect(wrongIn(element)).toBeNull();
+    });
+
+    test('being typed into for the first time, it is not told off before it is left', () => {
+        const { element } = drawn([NAMED()]);
+        inputIn(element).focus();
+        typed(inputIn(element), 'T');
+        typed(inputIn(element), '');
+        expect(wrongIn(element)).toBeNull();
+        inputIn(element).blur();
+        expect(wrongIn(element)).toBe('A name is needed');
+    });
+
+    // 「[Opus 5.6] Said between a mouse going down and coming up, it would move what is under the mouse, and the click would miss it.」
+    test('left by a mouse going down, it says so once the mouse is up', async () => {
+        const { element } = drawn([NAMED()]);
+        inputIn(element).focus();
+        sendIn(element).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        inputIn(element).blur();
+        expect(wrongIn(element)).toBeNull();
+        sendIn(element).dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+        await settled();
+        expect(wrongIn(element)).toBe('A name is needed');
+    });
+
+    test('its data filled by the agent takes back what it said, and holds the press no longer', () => {
+        const { element, say } = drawn([NAMED()]);
+        left(inputIn(element));
+        say([nameIs('Tim')]);
+        expect(wrongIn(element)).toBeNull();
+        expect(sendIn(element).getAttribute('aria-disabled')).toBe('false');
+    });
+
+    for (const [what, value, needed] of [
+        ['null', null, true], ['an empty list', [], true], ['a space', ' ', false], ['0', 0, false], ['false', false, false],
+    ] as const) {
+        test(`${what} is ${needed ? 'empty' : 'not empty'}, as A2UI's required says`, () => {
+            const { element } = drawn([NAMED(undefined, { name: value })]);
+            expect(sendIn(element).getAttribute('aria-disabled')).toBe(String(needed));
+        });
+    }
+
+    test('a check with no message says a value is needed', () => {
+        const { element } = drawn([NAMED([NEEDED('/name')])]);
+        left(inputIn(element));
+        expect(wrongIn(element)).toBe('a value is needed');
+    });
+
+    for (const [what, checks, says] of [
+        ['a function not answered yet', [{ condition: { '@call': 'email', args: { value: { '@path': '/name' } } } }], 'with a check of email is not drawn yet'],
+        ['one it answers beside one it does not', [NEEDED('/name'), { condition: { '@call': 'length', args: { value: { '@path': '/name' }, min: 2 } } }], 'with a check of length is not drawn yet'],
+        ['a function of another catalog', [{ condition: { '@call': 'required', catalogId: 'https://example.com/other', args: { value: '' } } }], 'with a check of another catalog is not drawn yet'],
+        ['a path', [{ condition: { '@path': '/ok' } }], 'with a check of a path is not drawn yet'],
+        ['a call within the call', [{ condition: { '@call': 'required', args: { value: { '@call': 'formatString', args: { value: '' } } } } }], 'with a check of a function call is not drawn yet'],
+        ['nothing it can read', [{ condition: { '@call': 'required' } }], 'with a check that names no value is not drawn'],
+        ['no list', 'required', 'with checks that are no list is not drawn'],
+    ] as const) {
+        test(`checked by ${what}, a field and a press are said in place, never drawn as if unchecked`, () => {
+            const { element } = drawn([NAMED(checks)]);
+            expect(element.querySelector('[data-surface-undrawn="TextField"]')!.textContent).toBe(`TextField ${says}`);
+            expect(element.querySelector('[data-surface-undrawn="Button"]')!.textContent).toBe(`Button ${says}`);
+        });
+    }
+});
+
+describe('Jenny: two fields that are required, and an agent that says more', () => {
+    const TWO = {
+        version: '1.0',
+        createSurface: {
+            surfaceId: 'named',
+            catalogId: CATALOG,
+            components: [
+                { id: 'root', component: 'Column', children: ['name', 'mail', 'send'] },
+                { id: 'name', component: 'TextField', label: 'Your name', value: { '@path': '/name' }, '@checks': [NEEDED('/name', 'A name is needed')] },
+                { id: 'mail', component: 'TextField', label: 'Your mail', value: { '@path': '/mail' }, '@checks': [NEEDED('/mail', 'A mail is needed')] },
+                { id: 'send', component: 'Button', child: 'send_says', '@checks': [NEEDED('/name', 'A name is needed'), NEEDED('/mail', 'A mail is needed')], action: { event: { name: 'named' } } },
+                { id: 'send_says', component: 'Text', text: 'send' },
+            ],
+        },
+    };
+
+    test('each says its own, and the press says the first that fails', async () => {
+        const { element } = drawn([TWO]);
+        left(inputIn(element, 'mail'));
+        expect([wrongIn(element, 'name'), wrongIn(element, 'mail')]).toEqual([null, 'A mail is needed']);
+        typed(inputIn(element, 'name'), 'Tim');
+        sendIn(element).click();
+        await settled();
+        expect(sendIn(element).nextElementSibling!.textContent).toBe('A mail is needed');
+        typed(inputIn(element, 'mail'), 'tim@example.com');
+        expect(sendIn(element).nextElementSibling).toBeNull();
+        expect(sendIn(element).getAttribute('aria-disabled')).toBe('false');
+    });
+
+    test('drawn anew while one says it is empty, that one still does, and the other still does not', () => {
+        const { element, say } = drawn([TWO]);
+        left(inputIn(element, 'name'));
+        inputIn(element, 'mail').focus();
+        say([{ version: '1.0', updateComponents: { surfaceId: 'named', components: [{ id: 'send_says', component: 'Text', text: 'send it' }] } }]);
+        expect([wrongIn(element, 'name'), wrongIn(element, 'mail')]).toEqual(['A name is needed', null]);
+    });
+
+    test('a press the host refused says so, and a check that then fails holds it', async () => {
+        const { element, say } = drawn([NAMED(undefined, { name: 'Tim' })], () => { throw new Error('that name is taken'); });
+        sendIn(element).click();
+        await settled();
+        expect(sendIn(element).nextElementSibling!.textContent).toBe('that name is taken');
+        say([nameIs('')]);
+        expect(sendIn(element).getAttribute('aria-disabled')).toBe('true');
+    });
+});
