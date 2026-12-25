@@ -398,11 +398,14 @@ export function morphDotToPanel(
     }
     const fromRect = morph.rect;
 
-    const direction = detectSlideDirection();
+    // "when I open Tweak on the phone, it opens for the bottom half of the phone screen"
+    // 「[Opus 5.6] Asked by the element (element.ts, opensHalf), and only where a finger is what points.」
+    const half = item.opensHalf === true && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const direction = half ? 'from-bottom' : detectSlideDirection();
 
-    // Panel dimensions: full viewport width, full viewport height
+    // Panel dimensions: full viewport width, full viewport height unless it asked for half
     const panelWidth = window.innerWidth;
-    const panelHeight = window.innerHeight;
+    const panelHeight = half ? Math.round(window.innerHeight / 2) : window.innerHeight;
 
     // Target position based on slide direction
     const targetX = 0;
@@ -431,7 +434,7 @@ export function morphDotToPanel(
 
         const directionClass = direction === 'from-top' ? 'panel--from-top' : 'panel--from-bottom';
         // Morph class leaves with the morph; the element's own classes survive
-        morph.commitClass(`panel panel--fullscreen ${directionClass}`);
+        morph.commitClass(`panel ${half ? '' : 'panel--fullscreen '}${directionClass}`);
         element.style.cssText = '';
         element.style.position = 'fixed';
         element.style.left = `${targetX}px`;
