@@ -23,7 +23,7 @@ export function glideFrom(start: number, draw: (part: number) => void): Glide {
             const mine = ++turn;
             const from = part;
             const began = performance.now();
-            // A way half gone takes half the time.
+            // 「[Opus 5.6] A way half gone takes half the time.」
             const takes = ms * Math.abs(next - from);
             return new Promise((resolve) => {
                 const step = () => {
