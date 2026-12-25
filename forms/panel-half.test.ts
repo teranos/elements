@@ -7,7 +7,7 @@
  * 「[Opus 5.6] Personas:」
  * 「[Opus 5.6] - Tim: Happy path — on a touch screen it is the lower half, and what is above it is the page's」
  * 「[Opus 5.6] - Spike: Edge cases — one that does not ask is the whole screen as before, and so is one that asks where there is a mouse」
- * 「[Opus 5.6] - Jenny: Complex scenarios — to the tray and back, it is half again」
+ * 「[Opus 5.6] - Jenny: Complex scenarios — to the tray and back, it is half again; dragged from half to half」
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -122,5 +122,120 @@ describe('Jenny: to the tray and back', () => {
         await open({ opensHalf: true });
 
         expect(at()).toEqual(half());
+    });
+});
+
+/** 「[Opus 5.6] A finger set down on the strip, moved `by` px (up is less than 0) and lifted, slowly enough to be no flick.」 */
+async function drag(by: number, slowly = true): Promise<void> {
+    const say = (type: string, y: number | null) => {
+        const ev = new Event(type, { bubbles: true, cancelable: true });
+        Object.assign(ev, { touches: y === null ? [] : [{ clientX: 40, clientY: y }] });
+        element.querySelector('.title-bar')!.dispatchEvent(ev);
+    };
+    say('touchstart', 8);
+    for (let i = 1; i <= 4; i++) say('touchmove', 8 + (by * i) / 4);
+    if (slowly) await wait(Math.abs(by) / 0.5 + 60);
+    say('touchend', null);
+    await wait(SETTLED);
+}
+const upper = () => [0, Math.round(window.innerHeight / 2)];
+const far = () => Math.round(window.innerHeight * 0.4);
+
+// "currently it only allows me to drag down. But what if we could drag it up? So it covers the top half of the screen."
+describe('Tim: dragged up', () => {
+    test('it is the upper half, and what is under it is the page\'s', async () => {
+        restorePointer = pointer('coarse');
+        await open({ opensHalf: true });
+
+        await drag(-far());
+
+        expect(getForm(element)).toBe('panel');
+        expect(at()).toEqual(upper());
+        expect(element.style.transform).toBe('');
+        expect(element.classList.contains('panel--from-top')).toBe(true);
+        expect(element.classList.contains('panel--from-bottom')).toBe(false);
+    });
+});
+
+describe('Spike: dragged up a little, or where there is no other half', () => {
+    test('a little, slowly, and it is the lower half still', async () => {
+        restorePointer = pointer('coarse');
+        await open({ opensHalf: true });
+
+        await drag(-40);
+
+        expect(at()).toEqual(half());
+        expect(element.style.transform).toBe('');
+    });
+
+    test('a flick is enough', async () => {
+        restorePointer = pointer('coarse');
+        await open({ opensHalf: true });
+
+        await drag(-60, false);
+
+        expect(at()).toEqual(upper());
+    });
+
+    test('it goes no further than the top of the screen under the finger', async () => {
+        restorePointer = pointer('coarse');
+        await open({ opensHalf: true });
+        const seen: number[] = [];
+        element.addEventListener('touchmove', () => seen.push(parseFloat(element.style.transform.slice('translateY('.length))));
+
+        await drag(-window.innerHeight);
+
+        expect(Math.min(...seen)).toBe(-half()[0]!);
+    });
+
+    test('one that is the whole screen stays where it is', async () => {
+        restorePointer = pointer('coarse');
+        await open();
+
+        await drag(-far());
+
+        expect(at()).toEqual(whole());
+    });
+});
+
+describe('Jenny: up, down, and away', () => {
+    test('from the upper half, dragged down it is the lower half, and dragged down again it is in the tray', async () => {
+        restorePointer = pointer('coarse');
+        await open({ opensHalf: true });
+        const was = element;
+
+        await drag(-far());
+        await drag(far());
+        expect(getForm(element)).toBe('panel');
+        expect(at()).toEqual(half());
+
+        await drag(far());
+        expect(getForm(element)).toBe('dot');
+        expect(tray.contains(was)).toBe(true);
+    });
+
+    test('what it holds starts at its top edge in either half, with nothing left of the drag in its room', async () => {
+        restorePointer = pointer('coarse');
+        await open({ opensHalf: true });
+        // 「[Opus 5.6] As a browser measures it: where its style puts it, and where the drag has it.」
+        element.getBoundingClientRect = () => {
+            const top = parseFloat(element.style.top) + (parseFloat(element.style.transform.slice('translateY('.length)) || 0);
+            const height = parseFloat(element.style.height);
+            return { x: 0, y: top, top, left: 0, right: window.innerWidth, width: window.innerWidth, height, bottom: top + height, toJSON: () => ({}) } as DOMRect;
+        };
+
+        await drag(-far());
+        expect([element.style.paddingTop, element.style.paddingBottom].map(parseFloat)).toEqual([0, 0]);
+    });
+
+    test('from the upper half its minimize button takes it to the tray', async () => {
+        restorePointer = pointer('coarse');
+        await open({ opensHalf: true });
+        await drag(-far());
+
+        element.querySelector<HTMLButtonElement>('.title-bar button')!.click();
+        await wait(SETTLED);
+
+        expect(getForm(element)).toBe('dot');
     });
 });
