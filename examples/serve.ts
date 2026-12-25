@@ -2,7 +2,7 @@
 /**
  * Runs the package's examples. Bundles main.ts on each request so an edit
  * is a reload, and serves index.html beside it. No host stylesheets — the
- * page carries black and white, and the colours in colours.css.
+ * 「[Opus 5.6] page carries black and white, and the colours in colours.css.」
  */
 
 import { join } from 'path';
