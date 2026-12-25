@@ -20,7 +20,8 @@
     .card:focus-visible, .row:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     [data-form="cardOpen"]:focus { outline: none; }
     .face { display: flex; flex-direction: column; }
-    .held { padding: 72px 16px 16px; display: flex; flex-direction: column; }
+    [data-form="cardOpen"] .face { padding: 72px 16px 0; }
+    .held { padding: 16px; display: flex; flex-direction: column; }
     .row { padding: 16px 0; cursor: pointer; }
     .one { padding: 72px 16px 16px; display: flex; flex-direction: column; }
     .menu { background: #000; color: #fff; border-right: 1px solid #fff; }

@@ -75,6 +75,57 @@ describe('Tim: into it and out of it', () => {
     });
 });
 
+// "It's like the content of the card isn't part of the transition, which is not nice."
+describe('Tim: what is on the card goes with it', () => {
+    const at = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    /** 「[Opus 5.6] A picture on the card, 10 from its corner and 20 wide; on the screen the host's CSS has it at 30, 50 and 60 wide.」 */
+    const picture = () => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        card.element.querySelector('b')!.replaceWith(svg);
+        svg.getBoundingClientRect = () => getForm(card.element) === 'card' ? at(26, 104, 20, 20) : at(card.element.getBoundingClientRect().left + 30, card.element.getBoundingClientRect().top + 50, 60, 60);
+        return svg;
+    };
+    test('it is on the screen still, the same node, and at no moment see-through', async () => {
+        const face = card.element.querySelector('b')!;
+        const seen: string[] = [];
+        card.onGrown(() => { for (let n: HTMLElement | null = face; n && n !== card.element; n = n.parentElement) seen.push(n.style.opacity); });
+        card.element.click();
+        await wait(SETTLED);
+        expect(card.element.querySelector('b')).toBe(face);
+        expect(face.closest('[hidden]')).toBeNull();
+        expect(card.body.contains(face)).toBe(true);
+        expect(seen.every((o) => o === '')).toBe(true);
+    });
+    test('it starts where it was on the card and ends where the screen has it', async () => {
+        const svg = picture();
+        const said: string[] = [];
+        card.onGrown(() => said.push(svg.style.transform));
+        card.element.click();
+        await wait(SETTLED);
+        expect(said[0]).toBe('translate(-20px, -40px) scale(0.3333, 0.3333)');
+        expect(said.at(-1)).toBe('');
+        card.shut();
+        await wait(SETTLED);
+        expect(said.at(-1)).toBe('translate(-20px, -40px) scale(0.3333, 0.3333)');
+        expect(svg.style.transform).toBe('');
+    });
+    test('what more it holds comes from under the edge of the card, and is not on the card', async () => {
+        const said: string[] = [];
+        const held = card.element.querySelector<HTMLElement>('[data-card-held]')!;
+        expect(held.hidden).toBe(true);
+        // 「[Opus 5.6] The screen has it at its own top; the card is 106 high.」
+        held.getBoundingClientRect = () => at(0, 94, 390, 200);
+        card.onGrown(() => said.push(held.style.transform));
+        card.element.click();
+        await wait(SETTLED);
+        expect(said[0]).toBe('translateY(106px)');
+        expect(said.at(-1)).toBe('');
+        card.shut();
+        await wait(SETTLED);
+        expect(held.hidden).toBe(true);
+    });
+});
+
 describe('Spike: at the edges', () => {
     test('let go short of it, it is the screen still', async () => {
         card.element.click();
@@ -106,13 +157,13 @@ describe('Jenny: one element, one body', () => {
     test('in, out and in again: what it holds was drawn once and is the same node', async () => {
         card.element.click();
         await wait(SETTLED);
-        const body = card.element.lastElementChild;
+        const body = card.body.lastElementChild;
         card.shut();
         await wait(SETTLED);
         card.element.click();
         await wait(SETTLED);
         expect(drawn).toBe(1);
-        expect(card.element.lastElementChild).toBe(body);
+        expect(card.body.lastElementChild).toBe(body);
     });
     test('a level gone into goes first, and the card with the next swipe', async () => {
         card.element.click();
@@ -129,5 +180,30 @@ describe('Jenny: one element, one body', () => {
         await finger(card.element, 500, 0);
         await wait(SETTLED);
         expect(getForm(card.element)).toBe('card');
+    });
+    test('Escape goes out of a level first, as the swipe does', async () => {
+        const escape = () => document.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true }), { key: 'Escape' }));
+        card.element.click();
+        await wait(SETTLED);
+        deeper(card.body, document.createElement('i'));
+        await wait(SETTLED);
+        escape();
+        await wait(SETTLED);
+        expect(card.element.querySelector('i')).toBeNull();
+        expect(getForm(card.element)).toBe('cardOpen');
+        escape();
+        await wait(SETTLED);
+        expect(getForm(card.element)).toBe('card');
+    });
+    test('shut from inside a level, the card has its face again', async () => {
+        const face = card.element.querySelector('b')!;
+        card.element.click();
+        await wait(SETTLED);
+        deeper(card.body, document.createElement('i'));
+        await wait(SETTLED);
+        card.shut();
+        await wait(SETTLED);
+        expect(card.element.querySelector('i')).toBeNull();
+        for (let n: HTMLElement | null = face; n && n !== card.element; n = n.parentElement) expect([n.style.visibility, n.style.transform]).toEqual(['', '']);
     });
 });
