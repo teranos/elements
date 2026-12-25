@@ -69,7 +69,7 @@ function listen(): void {
         const down = Math.abs(e.touches[0]!.clientY - y);
         if (!moving) {
             if (Math.abs(across) < SLOP && down < SLOP) return;
-            // More down than across is what is there scrolling.
+            // 「[Opus 5.6] More down than across is what is there scrolling.」
             if (across <= 0 || down > across) { step = null; return; }
             moving = true;
         }
