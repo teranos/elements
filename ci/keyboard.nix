@@ -14,7 +14,7 @@ let
   checkout.uses = "actions/checkout@v6";
   bun = {
     uses = "oven-sh/setup-bun@v2";
-    "with".bun-version = "1.3.9";
+    "with".bun-version = "1.4.4";
   };
   install.run = "bun install --frozen-lockfile";
   serve = {
