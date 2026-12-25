@@ -75,6 +75,8 @@ export function switchFrom(sw: Switch): SwitchHandle {
         'border-width': '0',
         'border-style': 'none',
         'background-color': 'transparent',
+        // 「[Opus 5.6] The colour of the words around it, which a browser gives no button by itself.」
+        color: 'inherit',
         'font-family': 'var(--font-mono, monospace)',
         'font-weight': 'normal',
         cursor: 'pointer',
@@ -97,7 +99,10 @@ export function switchFrom(sw: Switch): SwitchHandle {
     const make = (text: string): HTMLSpanElement => {
         const end = document.createElement('span');
         end.dataset.switchEnd = '';
-        end.textContent = text;
+        // 「[Opus 5.6] Its words are in a span of their own: the end is lit in its own colour, and they are written over that.」
+        const words = document.createElement('span');
+        words.textContent = text;
+        end.append(words);
         sizeText(end, 'xs');
         // 「[Sonnet 5.5] Outside any element no rule of the package's sizes text, so an end says its size itself too: by the」
         // 「[Sonnet 5.5] page's own variable, which follows the person's text size and the Compact least, and not by 10px.」
@@ -129,9 +134,10 @@ export function switchFrom(sw: Switch): SwitchHandle {
         for (const [end, lit] of [[first, value], [second, !value]] as const) {
             end.dataset.on = String(lit);
             pin(end, {
-                'background-color': lit ? AX.ink : 'transparent',
-                color: lit ? '#000' : HELD,
+                'background-color': lit ? 'currentcolor' : 'transparent',
+                color: lit ? 'inherit' : HELD,
             });
+            pin(end.firstElementChild as HTMLElement, { color: lit ? '#000' : 'inherit' });
         }
     };
 

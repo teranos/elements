@@ -52,16 +52,17 @@ export function checkboxFrom(checkbox: Checkbox): CheckboxHandle {
 
     const input = document.createElement('input');
     input.type = 'checkbox';
-    // 「[Opus 5.6] A field's frame and ground (forms/field.ts); ticked, its ink with the tick on it.」
+    // 「[Opus 5.6] A field's frame and ground (forms/field.ts); ticked, the words' own colour with the tick on it.」
     pin(input, {
-        appearance: 'none', '-webkit-appearance': 'none', 'box-sizing': 'border-box', flex: '0 0 auto',
+        // 「[Opus 5.6] The colour of the words it stands beside, which a browser gives no field by itself.」
+        color: 'inherit', appearance: 'none', '-webkit-appearance': 'none', 'box-sizing': 'border-box', flex: '0 0 auto',
         width: '22px', height: '22px', margin: '0', cursor: 'pointer',
         'border-width': '2px', 'border-style': 'solid', 'border-radius': '2px',
         'background-position': 'center', 'background-repeat': 'no-repeat', 'background-size': '16px 16px',
     });
     const show = () => pin(input, {
-        'background-color': input.checked ? AX.ink : AX.ground,
-        'border-color': input.checked ? AX.ink : AX.frame,
+        'background-color': input.checked ? 'currentcolor' : AX.ground,
+        'border-color': input.checked ? 'currentcolor' : AX.frame,
         'background-image': input.checked ? TICK : 'none',
     });
     input.addEventListener('change', show);
