@@ -37,6 +37,14 @@ describe('Tim: a box to tick', () => {
         expect([input.checked, drawnTicked(input)]).toEqual([false, false]);
     });
 
+    // "you also take into consideration my complaints I had about it, about the color."
+    test('ticked, it is the colour of the words beside it, and no colour of the package\'s', () => {
+        const { input } = placed({ id: 'copy', label: 'Send me a copy', value: true });
+        expect(input.style.getPropertyValue('color')).toBe('inherit');
+        expect(input.style.getPropertyValue('background-color')).toBe('currentcolor');
+        expect(input.style.getPropertyValue('border-color')).toBe('currentcolor');
+    });
+
     test('its row is as tall as a finger', () => {
         expect(placed({ id: 'copy', label: 'Send me a copy' }).element.style.getPropertyValue('min-height')).toBe('44px');
     });
