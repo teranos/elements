@@ -138,7 +138,10 @@ Where this package ends and a host begins. The test that settles each line is in
   "the square buttons you know, each with their logo and so on,"
   「[Opus 5.6] A press may say it is `square`: 52 by 52 in every form, one stage, wearing a mark. Which logo is the host's; its box, outline, hover and what picked looks like (`pick`) are the package's.」
   "foutmeding at the inputfield makes sense for example"
-  「[Opus 5.5] A press is never disabled: held back (`hold(why)`) it is drawn in `HELD`, a grey that still reads at 4.5 to 1, never faded, and `aria-disabled`, still reached by a keyboard, and pressed it says why beside it. What `does` could not do because of a field it throws as `AtField(field, ...)`, and it is said at that field, which is marked invalid and points to it.」
+  「[Opus 5.5] A press is never disabled: held back (`hold(why)`) it is drawn in `HELD`, a grey that still reads at 4.5 to 1, never faded, and `aria-disabled`, still reached by a keyboard, and pressed it says why beside it. What `does` could not do because of a field it throws as `AtField(field, ...)`, and that field is marked invalid.」
+  "If the inputfield became red border, that communicates it."
+  "The fact that things can jump from under your finger and allow you to mishit"
+  「[Opus 5.6] A refusal moves nothing. A field's is its red border, its words read out and drawn nowhere. Any other lies over the page (`forms/said.ts`), by the press, the switch or the approval it is of; pressed, it goes, and what is under it is not pressed.」
 - **A field is the package's; what it asks for is the host's.**
   "and elements should own all inputfields"
   `fieldFrom` is one line of text with its label shown above it and tied to it, as tall as a finger, dressed as a press is. A field varies only by the keyboard a phone brings up (`KEYBOARDS`: text, email, tel); anything else is a `TypeError`. Selenium is the specimen.

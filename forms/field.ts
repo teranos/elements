@@ -6,7 +6,7 @@
 import { preventDrag } from '../canvas/drag';
 import { sizeText } from '../text';
 import { AX } from './ax';
-import { MEANS } from './press';
+import { reddened } from './said';
 import { gapAt } from '../gap';
 
 /** The keyboard a phone brings up for it: the one thing a field varies by. */
@@ -106,17 +106,16 @@ export function fieldFrom(field: Field): FieldHandle {
 
     element.append(label, input);
 
-    // "If the inputfield became red border, that communicates it."
-    // 「[Opus 5.6] A border it has already, so nothing under it moves. The ring of the focus stands clear of it, or it would cover it.」
+    let unred: (() => void) | null = null;
     const wrong = (why: string | null) => {
-        pin(input, { 'border-color': why === null ? AX.frame : MEANS.no });
         if (why === null) {
+            unred?.();
+            unred = null;
             for (const name of ['aria-invalid', 'aria-description']) input.removeAttribute(name);
-            input.style.removeProperty('outline-offset');
         } else {
             input.setAttribute('aria-invalid', 'true');
             input.setAttribute('aria-description', why);
-            pin(input, { 'outline-offset': '2px' });
+            unred ??= reddened(input);
         }
     };
     return { element, input, wrong };

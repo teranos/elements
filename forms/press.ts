@@ -10,6 +10,7 @@ import type { Form } from '../form';
 export const MEANS: Readonly<{ yes: '#16873c'; no: '#d93636'; neither: '#fff' }> = Object.freeze({ yes: '#16873c', no: '#d93636', neither: '#fff' } as const);
 
 import { AX } from './ax';
+import { failure, reddened, sayOver, unseen } from './said';
 import { getWindowBorderRadius } from '../config';
 export { AX };
 
@@ -99,7 +100,7 @@ export interface SquareHandle extends PressHandle {
 
 // "foutmeding at the inputfield makes sense for example"
 
-/** What a press could not do because of a field: thrown from does, it is said at that field. */
+/** What a press could not do because of a field: thrown from does, that field's border is red. 「[Opus 5.6] Its words are read out, and drawn nowhere.」 */
 export class AtField extends Error {
     constructor(readonly field: HTMLElement, message: string) {
         super(message);
@@ -356,26 +357,18 @@ export function pressFrom(press: Press): SquareHandle {
 
     const seen = (node: HTMLElement, shown: boolean) => pin(node, { visibility: shown ? 'visible' : 'hidden' });
 
-    // Beside the press, never in it.
-    const beside = (text: string, color: string): HTMLElement => {
-        const line = document.createElement('div');
-        line.textContent = text;
-        sizeText(line, 'sm');
-        pin(line, { 'font-family': 'var(--font-mono)', color, 'user-select': 'text' });
-        element.after(line);
-        return line;
-    };
-
     const show = () => {
         element.dataset.stage = stage;
         seen(title, stage !== 'doing');
         seen(doing, stage === 'doing');
         if (stage === 'armed' && again === null) {
-            again = beside(`again: ${(press as TwoPress).again}`, MEANS.neither);
+            again = document.createElement('div');
+            again.textContent = `again: ${(press as TwoPress).again}`;
             again.dataset.pressAgain = press.id;
             // 「[Fable 5.2] Armed, a press is filled and its bar runs out: that a second press confirms is seen. What it does is」
             // 「[Fable 5.2] said to a screen reader and written nowhere.」
-            pin(again, { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', 'clip-path': 'inset(50%)', 'white-space': 'nowrap' });
+            unseen(again);
+            element.after(again);
         } else if (stage !== 'armed' && again !== null) {
             again.remove();
             again = null;
@@ -409,19 +402,23 @@ export function pressFrom(press: Press): SquareHandle {
     };
 
     // The field a failure was said at, and what it pointed to before.
-    let misfilled: { field: HTMLElement; describedBy: string | null } | null = null;
+    let misfilled: { field: HTMLElement; describedBy: string | null; unred: () => void } | null = null;
 
-    // Beside the press, not in it: what failed never changes the press's size. At the field, when it is a field's.
+    // Beside the press, not in it: what failed never changes the press's size.
+    // 「[Opus 5.6] Over the page, so nothing around it moves. A field's own is its red border.」
     const say = (err: unknown) => {
-        said = beside(err instanceof Error ? err.message : String(err), MEANS.no);
+        said = failure(err);
         said.dataset.pressSaid = press.id;
         said.id = `elements-press-said-${++sayings}`;
-        said.setAttribute('role', 'alert');
         if (err instanceof AtField) {
-            misfilled = { field: err.field, describedBy: err.field.getAttribute('aria-describedby') };
+            misfilled = { field: err.field, describedBy: err.field.getAttribute('aria-describedby'), unred: reddened(err.field) };
             err.field.setAttribute('aria-invalid', 'true');
             err.field.setAttribute('aria-describedby', misfilled.describedBy === null ? said.id : `${misfilled.describedBy} ${said.id}`);
+            unseen(said);
             err.field.after(said);
+        } else {
+            element.after(said);
+            sayOver(said, element, unsay);
         }
     };
 
@@ -429,6 +426,7 @@ export function pressFrom(press: Press): SquareHandle {
         said?.remove();
         said = null;
         if (misfilled === null) return;
+        misfilled.unred();
         misfilled.field.removeAttribute('aria-invalid');
         if (misfilled.describedBy === null) misfilled.field.removeAttribute('aria-describedby');
         else misfilled.field.setAttribute('aria-describedby', misfilled.describedBy);

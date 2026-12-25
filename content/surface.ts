@@ -13,7 +13,8 @@
  */
 
 import { checkboxFrom } from '../forms/checkbox';
-import { pressFrom, MEANS } from '../forms/press';
+import { pressFrom } from '../forms/press';
+import { failure, sayOver } from '../forms/said';
 import { pillFrom } from '../forms/pill';
 import { fieldFrom } from '../forms/field';
 import { sizeText } from '../text';
@@ -425,18 +426,20 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             const path = bound(c.value, scope);
             let failed: HTMLElement | null = null;
             // 「[Fable 5.2] Every press is sent, as every approval's is: what stands is written where the agent bound it, then told.」
-            const pressed = (option: ApprovalOption, step: ApprovalStep) => {
+            const unsay = () => {
                 failed?.remove();
                 failed = null;
+            };
+            const pressed = (option: ApprovalOption, step: ApprovalStep) => {
+                unsay();
                 if (path !== null) write(path, { option: option.label, says: step.says, ...(step.settles ? { settles: step.settles } : {}) });
                 tells(event, componentId, scope)().catch((err: unknown) => {
-                    failed = document.createElement('div');
-                    failed.setAttribute('role', 'alert');
+                    unsay();
+                    failed = failure(err);
                     failed.dataset.surfaceSaid = componentId;
-                    failed.textContent = err instanceof Error ? err.message : String(err);
-                    failed.style.setProperty('color', MEANS.no);
-                    sizeText(failed, 'sm');
                     handle.card.appendChild(failed);
+                    // 「[Opus 5.6] Across its head, where none of its presses are.」
+                    sayOver(failed, handle.card, unsay, 'head');
                 });
             };
             // 「[Fable 5.2] In a roll it is one of the roll's, in the roll's order; on its own, it stands where it was said.」

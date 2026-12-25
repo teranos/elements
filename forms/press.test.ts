@@ -2,7 +2,7 @@
 // Personas: Tim (one press, two stages), Spike (rest is never red, arming runs out, a failure beside it, misuse), Jenny (every face from the start).
 
 import { describe, test, expect, beforeEach } from 'bun:test';
-import { pressFrom, pressSizeFor, AtField, AX, HELD, PRESS_SIZES, type Press } from './press';
+import { pressFrom, pressSizeFor, AtField, AX, HELD, MEANS, PRESS_SIZES, type Press } from './press';
 
 /** JSDOM says a colour back as rgb(); happy-dom as it was set. Either is the colour. */
 const isColor = (got: string, hex: string): boolean => {
@@ -163,6 +163,21 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         expect(element.nextElementSibling).toBeNull();
     });
 
+    // "The fact that things can jump from under your finger and allow you to mishit"
+    test('a failure is out of the flow, and pressed it goes and presses nothing under it', async () => {
+        let under = 0;
+        document.body.addEventListener('click', () => { under++; });
+        const { element } = place({ id: 'save', title: 'Save', does: () => { throw new Error('502 from the node'); } });
+        element.click();
+        await settle();
+        const said = element.nextElementSibling as HTMLElement;
+        expect(said.style.getPropertyValue('position')).toBe('absolute');
+        const before = under;
+        said.click();
+        expect(element.nextElementSibling).toBeNull();
+        expect(under).toBe(before);
+    });
+
     test('a press can be held back: never disabled, and pressed it says why beside it', async () => {
         const handle = place({ id: 'save', title: 'Save', does: () => { done.push('save'); } });
         handle.hold('nothing changed yet');
@@ -229,6 +244,9 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         element.click();
         await settle();
         const said = field.nextElementSibling as HTMLElement;
+        // "If the inputfield became red border, that communicates it."
+        expect(isColor(field.style.getPropertyValue('border-color'), MEANS.no)).toBe(true);
+        expect(said.style.getPropertyValue('clip-path')).toBe('inset(50%)');
         expect(said.textContent).toBe('a name is needed');
         expect(said.getAttribute('role')).toBe('alert');
         expect(field.getAttribute('aria-invalid')).toBe('true');
@@ -238,6 +256,7 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         element.click();
         await settle();
         expect(field.nextElementSibling).toBe(element);
+        expect(field.style.getPropertyValue('border-color')).toBe('');
         expect(field.hasAttribute('aria-invalid')).toBe(false);
         expect(field.getAttribute('aria-describedby')).toBe('hint');
     });

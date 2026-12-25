@@ -29,7 +29,7 @@ export function renderFieldSpecimen(): void {
             const email = fieldFrom({ id: 'selenium-email', label: 'Email', placeholder: 'you@example.com', keyboard: 'email' });
             // The keyboard is the field's; what the browser may fill in is the autocomplete's.
             email.input.autocomplete = 'email';
-            // What is wrong is said at the field, never a send that cannot be pressed.
+            // What is wrong is the field's red border, never a send that cannot be pressed.
             const send = pressFrom({ id: 'selenium-send', title: 'Send', does: () => {
                 if (!email.input.value.includes('@')) throw new AtField(email.input, 'an email has an @ in it');
             } });

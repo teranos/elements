@@ -4,7 +4,8 @@
 import { preventDrag } from './canvas/drag';
 import { gapAt } from './gap';
 import { sizeText } from './text';
-import { AX, HELD, MEANS } from './forms/press';
+import { AX, HELD } from './forms/press';
+import { failure, sayOver } from './forms/said';
 
 // 「[Sonnet 5.5] A button pretending to be a toggle: its label said what it would do and the press flipped it, so what was in」
 // 「[Sonnet 5.5] effect was never written anywhere. A switch has both ends on it, and the lit one is the one in effect.」
@@ -134,30 +135,23 @@ export function switchFrom(sw: Switch): SwitchHandle {
         }
     };
 
+    const unsay = () => {
+        said?.remove();
+        said = null;
+    };
+
     // 「[Sonnet 5.5] Beside the switch, never in it: what failed never changes the switch's size.」
+    // 「[Opus 5.6] Over the page (forms/said.ts), so nothing around it moves either.」
     const say = (err: unknown) => {
-        said = document.createElement('div');
-        said.textContent = err instanceof Error ? err.message : String(err);
+        said = failure(err);
         said.dataset.switchSaid = sw.id;
-        said.setAttribute('role', 'alert');
-        sizeText(said, 'sm');
-        // 「[Sonnet 5.5] Red reads 4.5 to 1 on black (forms/means-contrast.test.ts) and not on every surface a switch stands on, so」
-        // 「[Sonnet 5.5] the refusal brings the black it reads on.」
-        pin(said, {
-            'font-family': 'var(--font-mono, monospace)',
-            color: MEANS.no,
-            'background-color': '#000000',
-            padding: '2px 6px',
-            'border-radius': '4px',
-            'user-select': 'text',
-        });
         element.after(said);
+        sayOver(said, element, unsay);
     };
 
     const pressed = async () => {
         if (busy) return;
-        said?.remove();
-        said = null;
+        unsay();
         busy = true;
         toldDuring = false;
         show();
