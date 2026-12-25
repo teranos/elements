@@ -169,11 +169,13 @@ export { pressFrom, pressSizeFor, AtField, MEANS, HELD, CREATES, SQUARE, ARMED_F
 // A field: one line of text with its label, the package's only field but the chat's
 export { fieldFrom, KEYBOARDS } from './forms/field';
 export { checkboxFrom } from './forms/checkbox';
+export { dividerFrom } from './divider';
 export { flowFrom } from './forms/flow';
 export { AX } from './forms/ax';
 export type { Flow, FlowStep, FlowHandle } from './forms/flow';
 export type { Field, FieldHandle, Keyboard } from './forms/field';
 export type { Checkbox, CheckboxHandle } from './forms/checkbox';
+export type { Divider } from './divider';
 export type { Press, OnePress, SquarePress, SquareHandle, TwoPress, UndoablePress, IrrevocablePress, CreatingPress, PressHandle, PressSize } from './forms/press';
 export { beginMorphToTooltip, beginMorphToAnchor, beginMorphToButton } from './morph-transaction';
 export type { TooltipBox } from './morph-transaction';

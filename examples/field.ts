@@ -7,6 +7,7 @@
 // "and demonstrate it in one of the example elements"
 
 import { tray } from '../tray/tray';
+import { dividerFrom } from '../divider';
 import { fieldFrom } from '../forms/field';
 import { pressFrom, AtField } from '../forms/press';
 import { surfaceFrom } from '../content/surface';
@@ -40,7 +41,7 @@ export function renderFieldSpecimen(): void {
             presses.style.display = 'flex';
             presses.style.flexWrap = 'wrap';
             gapAt(presses, 'md');
-            presses.append(send.element, invite.element);
+            presses.append(send.element, dividerFrom({ axis: 'vertical' }), invite.element);
             // 「[Opus 5.6] A2UI's CheckBox, as an agent says it: ticked, nothing is told until a press tells it.」
             const copy = surfaceFrom({ messages: [{
                 version: '1.0',
@@ -50,7 +51,7 @@ export function renderFieldSpecimen(): void {
                     dataModel: { copy: false },
                 },
             }] });
-            body.append(email.element, copy.element, presses);
+            body.append(email.element, copy.element, dividerFrom(), presses);
             return body;
         },
     };
