@@ -47,7 +47,7 @@ async function openSelenium(page: Page) {
     await expect(selenium).toHaveAttribute('data-form', 'window');
     // data-form is written as the morph starts; the window is where it stands once it ends.
     await expect.poll(() => selenium.evaluate((el) => el.classList.contains('morphing'))).toBe(false);
-    const field = selenium.locator('input');
+    const field = selenium.locator('input[type="email"]');
     await expect(field).toBeVisible();
     return { selenium, field };
 }

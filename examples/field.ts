@@ -9,6 +9,7 @@
 import { tray } from '../tray/tray';
 import { fieldFrom } from '../forms/field';
 import { pressFrom, AtField } from '../forms/press';
+import { surfaceFrom } from '../content/surface';
 import type { Element } from '../element';
 import { gapAt } from '../gap';
 
@@ -40,7 +41,16 @@ export function renderFieldSpecimen(): void {
             presses.style.flexWrap = 'wrap';
             gapAt(presses, 'md');
             presses.append(send.element, invite.element);
-            body.append(email.element, presses);
+            // 「[Opus 5.6] A2UI's CheckBox, as an agent says it: ticked, nothing is told until a press tells it.」
+            const copy = surfaceFrom({ messages: [{
+                version: '1.0',
+                createSurface: {
+                    surfaceId: 'selenium-copy',
+                    components: [{ id: 'root', component: 'CheckBox', label: 'Send me a copy', value: { '@path': '/copy' } }],
+                    dataModel: { copy: false },
+                },
+            }] });
+            body.append(email.element, copy.element, presses);
             return body;
         },
     };

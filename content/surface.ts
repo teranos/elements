@@ -12,6 +12,7 @@
  * 「[Fable 5.2] A surface whose root is the package's Pill is one (surfacePillFrom).」
  */
 
+import { checkboxFrom } from '../forms/checkbox';
 import { pressFrom, MEANS } from '../forms/press';
 import { pillFrom } from '../forms/pill';
 import { fieldFrom } from '../forms/field';
@@ -602,6 +603,38 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 });
             }
             return field.element;
+        }
+
+        // 「[Opus 5.6] The package's checkbox (forms/checkbox.ts). Whether it is ticked is kept on the surface, as what is typed is: a press」
+        // 「[Opus 5.6] elsewhere tells the host.」
+        if (kind === 'CheckBox') {
+            const label = () => words(c.label, scope);
+            if (!label()) {
+                readers.push(() => label() !== '');
+                return undrawn(kind, 'CheckBox with no label is not drawn yet');
+            }
+            // 「[Opus 5.6] Data that says nothing yet is unticked. Anything else that is no boolean is no answer, and is never shown as one.」
+            const stands = (): boolean | null => {
+                const v = value(c.value, scope) ?? false;
+                return typeof v === 'boolean' ? v : null;
+            };
+            const now = stands();
+            if (now === null) {
+                readers.push(() => stands() !== null);
+                return undrawn(kind, value(c.value, scope) === CALLED ? 'CheckBox with a function call is not drawn yet' : 'CheckBox that is neither true nor false is not drawn');
+            }
+            const path = bound(c.value, scope);
+            const box = checkboxFrom({ id: name, label: label(), value: now });
+            if (path !== null) box.input.addEventListener('change', () => write(path, box.input.checked));
+            node.appendChild(box.element);
+            readers.push(() => {
+                const is = stands();
+                if (is === null || !label()) return true;
+                if (path !== null) box.set(is);
+                box.retitle(label());
+                return false;
+            });
+            return node;
         }
 
         if (kind === 'ChoicePicker') {
