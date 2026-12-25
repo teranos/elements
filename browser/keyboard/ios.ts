@@ -65,7 +65,13 @@ let failed: string[] = [];
 try {
     // The page opens Selenium low on the screen, and says so.
     let ready: Report | undefined;
-    for (let i = 0; i < 90 && !ready; i++) {
+    // 「[Opus 5.6] A Safari just launched on a slow machine can take a URL and never load it: it is handed it again.」
+    for (let i = 0; i < 180 && !ready; i++) {
+        if (i > 0 && i % 45 === 0) {
+            console.log(`no page after ${i}s, opening it again`);
+            shot(`0-no-page-after-${i}s`);
+            Bun.spawnSync(['xcrun', 'simctl', 'openurl', UDID, `${HARNESS}/`]);
+        }
         ready = (await reports()).find((r) => r.event === 'ready');
         if (!ready) await sleep(1000);
     }

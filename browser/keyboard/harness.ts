@@ -26,6 +26,8 @@ Bun.serve({
     port: PORT,
     async fetch(req) {
         const path = new URL(req.url).pathname;
+        // 「[Opus 5.6] What was asked for and when, for a run whose page never came.」
+        if (!path.startsWith('/report')) console.log(`${new Date().toISOString()} ${path}`);
         if (path === '/main.js') return bundle('examples/main.ts');
         if (path === '/page.js') return bundle('browser/keyboard/page.ts');
         if (path === '/pill-page.js') return bundle('browser/keyboard/pill-page.ts');
@@ -34,6 +36,8 @@ Bun.serve({
             return new Response('ok');
         }
         if (path === '/reports') return Response.json(reports);
+        // 「[Opus 5.6] The colours the examples give, as examples/serve.ts serves them.」
+        if (path === '/colours.css') return new Response(Bun.file(join(root, 'examples/colours.css')), { headers: { 'Content-Type': 'text/css' } });
         const html = await Bun.file(join(root, 'examples/index.html')).text();
         // 「[Fable 5.2] The pill of what one agent said has a page of its own: /pill.」
         const page = path === '/pill' ? '/pill-page.js' : '/page.js';
