@@ -91,6 +91,11 @@ Where this package ends and a host begins. The test that settles each line is in
 - **A window that holds more than a window may is a panel; the package's, and the host has no say.**
   "situations like this, the Element should just open full screen like a panel"
   「[Opus 5.5] Whether an element opens as a window or a panel was asked once, of what it held when it opened: a node's answer still on its way, so a "Loading…" was measured and it opened as a window that its content then outgrew. A window sized by what it holds now asks again as what it holds arrives, measured as it was at opening, and once it holds more than a window may take it is a panel, its content carried (`window/window.ts`, `fitsAsWindow`). What arrived while it was still opening is asked about as it settles. A window a person gave a size stays theirs.」
+- 「[Opus 5.6] **An element may open over half a phone's screen; the host asks (`opensHalf`), and how is the package's.**」
+  "Like I can open Tweak, but I can't see what I'm adjusting."
+  「[Opus 5.6] On a touch screen its panel is the lower half, and what is above it stays the page's. One that does not ask opens as it did.」
+  "currently it only allows me to drag down. But what if we could drag it up? So it covers the top half of the screen."
+  「[Opus 5.6] Dragged up by its strip it is the upper half; dragged down from there it is the lower half again, and from the lower half it goes to the tray. The page under it is not told and does not move.」
 - **The presses of a list stand in one place; the package's, and the host has no say.**
   "buttons in row's should be consistnetly placed and alligned"
   Each row wrapped on its own, so a long name dropped its press to the left while the rest stayed right. The rows of one list wrap together (`fit.ts`, `wrapRows`).

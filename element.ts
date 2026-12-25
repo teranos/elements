@@ -25,6 +25,9 @@ export interface Element {
     // "should not start at top when opening requiring user to scroll down every single time":
     // 'end' opens scrolled to what was said last, and follows what is said after, unless scrolled up.
     opensAt?: 'end';
+    // "I can open Tweak, but I can't see what I'm adjusting":
+    // 「[Opus 5.6] on a touch screen its panel is the lower half of the screen, and what is above it stays the page's.」
+    opensHalf?: true;
     // TODO: Add 'programmature' form type for full code editor that can minimize to tray
     // No size: an element never declares how big it is. A window measures its content.
     defaultX?: number;                   // Default position

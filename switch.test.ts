@@ -208,11 +208,15 @@ describe('Jenny: the package dresses it, and a list of them is a list', () => {
         expect(place().element.style.getPropertyValue('min-height')).toBe(`${SWITCH_HEIGHT}px`);
     });
 
-    test('the lit end is the ax element\'s ink and the other end is held back, on the ax element\'s ground', () => {
-        const [first, second] = ends(place({ value: true }).element);
-        // 「[Sonnet 5.5] happy-dom says a colour as it was set, JSDOM as rgb(): either is the colour.」
-        expect(first!.style.getPropertyValue('background-color')).toMatch(/#d4f0d4|212, 240, 212/);
-        expect(first!.style.getPropertyValue('color')).toMatch(/#000|rgb\(0, 0, 0\)/);
+    // "you also take into consideration my complaints I had about it, about the color."
+    test('the lit end is the words\' own colour and the other end is held back, on the ax element\'s ground', () => {
+        const { element } = place({ value: true });
+        const [first, second] = ends(element);
+        expect(element.style.getPropertyValue('color')).toBe('inherit');
+        expect(first!.style.getPropertyValue('background-color')).toBe('currentcolor');
+        // 「[Opus 5.6] The end's own colour is what lights it, so what is written on it has one of its own.」
+        expect(first!.style.getPropertyValue('color')).toBe('inherit');
+        expect((first!.firstElementChild as HTMLElement).style.getPropertyValue('color')).toMatch(/#000|rgb\(0, 0, 0\)/);
         expect(second!.style.getPropertyValue('background-color')).toBe('transparent');
         expect(second!.style.getPropertyValue('color')).toMatch(new RegExp(`${HELD}|153, 153, 153`));
         const track = place().element.querySelector<HTMLElement>('[data-switch-track]')!;
