@@ -333,6 +333,29 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         }
     });
 
+    test('Escape on a press that said why takes it back, and is heard by nothing else; elsewhere it is not the press\'s', async () => {
+        const { element } = place({ id: 'save', title: 'Save', does: () => { throw new Error('502 from the node'); } });
+        const other = document.body.appendChild(document.createElement('button'));
+        const heard: string[] = [];
+        const hear = (e: Event) => { heard.push((e as KeyboardEvent).key); };
+        document.addEventListener('keydown', hear, true);
+        const key = (at: HTMLElement, name: string) => { at.focus(); at.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: name })); };
+        try {
+            element.click();
+            await settle();
+            key(other, 'Escape');
+            key(element, 'a');
+            expect(element.nextElementSibling!.textContent).toBe('502 from the node');
+            key(element, 'Escape');
+            expect(element.nextElementSibling).toBe(other);
+            expect(heard).toEqual(['Escape', 'a']);
+            key(element, 'Escape');
+            expect(heard).toEqual(['Escape', 'a', 'Escape']);
+        } finally {
+            document.removeEventListener('keydown', hear, true);
+        }
+    });
+
     test('what is said listens to the page only while it is there', async () => {
         const on = new Set<unknown>();
         const undo = [document, window].map((target) => {

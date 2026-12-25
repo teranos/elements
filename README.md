@@ -152,7 +152,7 @@ Where this package ends and a host begins. The test that settles each line is in
   「[Opus 5.5] A press is never disabled: held back (`hold(why)`) it is drawn in `HELD`, which still reads at 4.5 to 1, never faded, and `aria-disabled`, still reached by a keyboard, and pressed it says why beside it. What `does` could not do because of a field it throws as `AtField(field, ...)`, and that field is marked invalid.」
   "If the inputfield became red border, that communicates it."
   "The fact that things can jump from under your finger and allow you to mishit"
-  「[Opus 5.6] A refusal moves nothing. A field's is its border in no's colour, which the host gives (`--elements-no`), its words read out and drawn nowhere. Any other lies over the page (`forms/said.ts`), by the press, the switch or the approval it is of; pressed, it goes, and what is under it is not pressed.」
+  「[Opus 5.6] A refusal moves nothing. A field's is its border in no's colour, which the host gives (`--elements-no`), its words read out and drawn nowhere. Any other lies over the page (`forms/said.ts`), by the press, the switch or the approval it is of; pressed, it goes, and what is under it is not pressed. With the focus there, Escape takes it too, and nothing around it hears that.」
 - **A field is the package's; what it asks for is the host's.**
   "and elements should own all inputfields"
   `fieldFrom` is one line of text with its label shown above it and tied to it, as tall as a finger, dressed as a press is. A field varies only by the keyboard a phone brings up (`KEYBOARDS`: text, email, tel); anything else is a `TypeError`. Selenium is the specimen.

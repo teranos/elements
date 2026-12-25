@@ -59,6 +59,27 @@ test.describe('Spike: what is said over the page takes no room', () => {
         await expect(page.locator('[data-press-said]')).toHaveCount(0);
     });
 
+    // 「[Opus 5.6] CodeRabbit on #143: by keyboard, a held press only said it again.」
+    test('by keyboard, Escape on the press takes the line and nothing else; the next one is the page\'s', async ({ page, hasTouch }) => {
+        await selenium(page, hasTouch);
+        const [invite, said] = [page.locator('[data-press="selenium-invite"]'), page.locator('[data-press-said="selenium-invite"]')];
+        await page.evaluate(() => {
+            const w = window as unknown as { escapes: number };
+            w.escapes = 0;
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') w.escapes++; });
+        });
+        const escapes = () => page.evaluate(() => (window as unknown as { escapes: number }).escapes);
+        await invite.focus();
+        await page.keyboard.press('Enter');
+        await expect(said).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(said).toHaveCount(0);
+        await expect(invite).toBeFocused();
+        expect(await escapes()).toBe(0);
+        await page.keyboard.press('Escape');
+        expect(await escapes()).toBe(1);
+    });
+
     test('a press that fails moves none of the presses after it', async ({ page }) => {
         await page.goto('/');
         const of = '.canvas-button-specimen';

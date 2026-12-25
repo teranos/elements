@@ -44,7 +44,7 @@ function seenIn(node: HTMLElement): { left: number; top: number; right: number; 
 
 /**
  * 「[Opus 5.6] Draws a line already in the page over it: under `of`, above it where there is no room under, or across its head.」
- * 「[Opus 5.6] `gone` is called when the line itself is pressed. Returns what takes the line away, and stops following the page for it.」
+ * 「[Opus 5.6] `gone` is called when the line itself is pressed, or Escape is while the focus is in `of`. Returns what takes the line away, and stops following the page for it.」
  */
 export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, where: 'by' | 'head' = 'by'): () => void {
     // 「[Opus 5.6] MEANS.no reads 4.5 to 1 on black and not on every ground it lies over, so it brings its own.」
@@ -75,6 +75,14 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
         gone();
     });
 
+    // 「[Opus 5.6] As a pill's (forms/pill.ts): it is the innermost thing open, and what is around it does not hear the Escape.」
+    const escape = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || !of.contains(document.activeElement)) return;
+        e.stopPropagation();
+        e.preventDefault();
+        gone();
+    };
+
     // 「[Opus 5.6] Told at once as it is put in the page, or taken out with what held it and not by whoever said it: its size is none then.」
     const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => follow()) : null;
     let following = false;
@@ -88,11 +96,13 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
         place();
         document.addEventListener('scroll', place, { capture: true, passive: true });
         window.addEventListener('resize', place);
+        window.addEventListener('keydown', escape, true);
     };
     const still = () => {
         following = false;
         document.removeEventListener('scroll', place, true);
         window.removeEventListener('resize', place);
+        window.removeEventListener('keydown', escape, true);
     };
     let above: boolean | null = null;
     const place = () => {

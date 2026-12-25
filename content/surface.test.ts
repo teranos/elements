@@ -1224,6 +1224,71 @@ describe('Jenny: two fields that are required, and an agent that says more', () 
             });
         }
 
+        // 「[Opus 5.6] CodeRabbit on #143: two lists of one row told their first items apart by nothing.」
+        const TWO_LISTS = {
+            version: '1.0',
+            createSurface: {
+                surfaceId: 'named',
+                catalogId: CATALOG,
+                components: [
+                    { id: 'root', component: 'Column', children: ['left', 'right'] },
+                    { id: 'left', component: 'Column', children: { componentId: 'one', path: '/left' } },
+                    { id: 'right', component: 'Column', children: { componentId: 'one', path: '/right' } },
+                    ...PEOPLE.createSurface.components.slice(1),
+                ],
+                dataModel: { left: [{ name: '' }], right: [{ name: '' }] },
+            },
+        };
+        for (const at of [0, 1]) {
+            const only = [at === 0, at === 1];
+            test(`two lists of the same row: the field left, or its press pressed, is wrong and the other list's is not (${at})`, async () => {
+                const by = drawn([TWO_LISTS]);
+                left(inputs(by.element)[at]!);
+                expect(wrong(by.element)).toEqual(only);
+                const pressed = drawn([TWO_LISTS]);
+                pressed.element.querySelectorAll<HTMLElement>('[data-press]')[at]!.click();
+                await settled();
+                expect(wrong(pressed.element)).toEqual(only);
+                pressed.say([{ version: '1.0', updateComponents: { surfaceId: 'named', components: [{ id: 'send_says', component: 'Text', text: 'send it' }] } }]);
+                expect(wrong(pressed.element)).toEqual(only);
+            });
+        }
+
+        test('a press that waits for an item itself waits no longer once another is there', async () => {
+            const { element, say } = drawn([{
+                version: '1.0',
+                createSurface: {
+                    surfaceId: 'named',
+                    catalogId: CATALOG,
+                    components: [
+                        { id: 'root', component: 'Column', children: ['all', 'first', 'send'] },
+                        { id: 'all', component: 'Column', children: { componentId: 'said', path: '/names' } },
+                        { id: 'said', component: 'Text', text: 'one' },
+                        { id: 'first', component: 'TextField', label: 'The first', value: { '@path': '/names/0' } },
+                        { id: 'send', component: 'Button', child: 'said', '@checks': [NEEDED('/names/0')], action: { event: { name: 'named' } } },
+                    ],
+                    dataModel: { names: ['', 'b'] },
+                },
+            }]);
+            sendIn(element).click();
+            await settled();
+            expect(wrong(element)).toEqual([true]);
+            say([told('/names', [null, 'b'])]);
+            expect(wrong(element)).toEqual([false]);
+        });
+
+        test('a list that is gone, and back as another, tells nobody off for the one that was', () => {
+            const { element, say } = drawn([PEOPLE]);
+            const root = PEOPLE.createSurface.components[0]!;
+            const says = (component: unknown) => ({ version: '1.0', updateComponents: { surfaceId: 'named', components: [component] } });
+            left(inputs(element)[1]!);
+            expect(wrong(element)).toEqual([false, true, false]);
+            say([says({ id: 'root', component: 'Column', children: [] })]);
+            say([told('/people', who('x', 'y', 'z'))]);
+            say([says(root)]);
+            expect(wrong(element)).toEqual([false, false, false]);
+        });
+
         test('typed into and emptied again, an item is still its own', () => {
             const { element } = drawn([PEOPLE]);
             left(inputs(element)[1]!);

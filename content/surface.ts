@@ -174,11 +174,11 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     /** The roll being drawn, while one is: its approvals put themselves in it. */
     let rolling: { roll: ApprovalRoll; pressed: Map<Approval, (option: ApprovalOption, step: ApprovalStep) => void> } | null = null;
 
-    /** 「[Opus 5.6] The fields a person has been in and left, by name, and whose item each stands in: these show that they are wrong, drawn anew or not.」 */
+    /** 「[Opus 5.6] The fields a person has been in and left, each by its component and where in the data it stands, and that place: these show that they are wrong, drawn anew or not.」 */
     const beenIn = new Map<string, string>();
-    /** 「[Opus 5.6] Where in the data each held press that was pressed waits, by the press's name: a field bound there shows it.」 */
+    /** 「[Opus 5.6] Where in the data each held press that was pressed waits, by its component and where in the data it stands: a field bound there shows it.」 */
     const waitedFor = new Map<string, Set<string>>();
-    /** 「[Opus 5.6] The checks of each press that is drawn, by its name.」 */
+    /** 「[Opus 5.6] The checks of each press that is drawn, by the same.」 */
     let pressChecks = new Map<string, Check[]>();
     /** 「[Opus 5.6] The fields that are drawn, each showing whether it is wrong: asked once every press is drawn too.」 */
     let shows: (() => void)[] = [];
@@ -285,8 +285,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
 
     /** 「[Opus 5.6] What is asked of a field by the presses that were pressed, or null.」 */
     const askedOf = (path: string): string | null => {
-        for (const [name, paths] of waitedFor) {
-            const says = paths.has(path) ? failing((pressChecks.get(name) ?? []).filter((check) => check.path === path)) : null;
+        for (const [key, paths] of waitedFor) {
+            const says = paths.has(path) ? failing((pressChecks.get(key) ?? []).filter((check) => check.path === path)) : null;
             if (says !== null) return says;
         }
         return null;
@@ -294,8 +294,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
 
     /** 「[Opus 5.6] What stands here is another now: what was so of the one that stood in its place is not so of it.」 */
     const forget = (path: string) => {
-        const under = (at: string) => at.startsWith(`${path}/`);
-        for (const [name, scope] of beenIn) if (under(`${scope}/`)) beenIn.delete(name);
+        const under = (at: string) => `${at}/`.startsWith(`${path}/`);
+        for (const [key, scope] of beenIn) if (under(scope)) beenIn.delete(key);
         for (const paths of waitedFor.values()) for (const at of paths) if (under(at)) paths.delete(at);
     };
     /**
@@ -304,15 +304,17 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
      * 「[Opus 5.6] off for another.」
      */
     const told = (path: string, v: unknown) => {
+        // 「[Opus 5.6] Only a list that is written whole, or has one item written whole, can have others in it.」
         const at = `/${steps(path).map((step) => step.split('~').join('~0').split('/').join('~1')).join('/')}`;
         const items = (list: string) => { const is = read(data, list); return Array.isArray(is) ? is.map((item) => JSON.stringify(item) ?? '') : []; };
-        const were = Array.from(lists, (list) => [list, items(list)] as const);
+        const whole = (list: string) => at === '/' || `${list}/`.startsWith(`${at}/`) || at.slice(0, at.lastIndexOf('/')) === list;
+        const were = Array.from(lists).filter(whole).map((list) => [list, items(list)] as const);
         data = written(data, path, v);
         for (const [list, was] of were) {
             const now = items(list);
             const others = was.flatMap((item, i) => (item === now[i] ? [] : [`${list}/${i}`]));
             if (now.length < was.length || (now.length > was.length && others.length)) forget(list);
-            else for (const item of others) if (at === '/' || `${item}/`.startsWith(`${at}/`)) forget(item);
+            else others.forEach(forget);
         }
     };
 
@@ -370,6 +372,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         const of = typeof c['@catalogId'] === 'string' ? c['@catalogId'] : catalog;
         if (of !== undefined && of !== SURFACE_CATALOG && of !== ELEMENTS_CATALOG) return undrawn(kind, `${kind} is not drawn yet`);
         const name = `${id}-${componentId}${nth}`;
+        // 「[Opus 5.6] What is kept of it is by where it stands in the data: two lists may draw the same row.」
+        const key = `${componentId} ${scope}`;
         const node = document.createElement('div');
         node.dataset.surfaceComponent = componentId;
 
@@ -415,14 +419,14 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             });
             // 「[Opus 5.6] A2UI: "If any check fails, the button is automatically disabled." Here a press is held: pressed, it sends」
             // 「[Opus 5.6] nothing, and the fields it waits for show it. Nothing is written, so nothing moves.」
-            pressChecks.set(name, checks);
+            pressChecks.set(key, checks);
             let held: string | null = null;
             const hold = () => {
                 const why = failing(checks);
                 if (why === held) return;
                 held = why;
                 press.hold(why, () => {
-                    waitedFor.set(name, new Set(checks.flatMap((check) => (check.path !== null && !check.holds() ? [check.path] : []))));
+                    waitedFor.set(key, new Set(checks.flatMap((check) => (check.path !== null && !check.holds() ? [check.path] : []))));
                     changed();
                 });
             };
@@ -734,12 +738,12 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             // 「[Opus 5.6] A field is never wrong before a person has been in it and left, or pressed what waits for it. From then on it」
             // 「[Opus 5.6] shows what is so.」
             const show = () => {
-                field.wrong((beenIn.has(name) ? failing(checks) : null) ?? (path === null ? null : askedOf(path)));
+                field.wrong((beenIn.has(key) ? failing(checks) : null) ?? (path === null ? null : askedOf(path)));
             };
             field.input.addEventListener('blur', () => {
                 // 「[Opus 5.6] Taken out by a redraw, or the window itself lost the focus: nobody left it.」
                 if (drawing || document.activeElement === field.input) return;
-                beenIn.set(name, scope);
+                beenIn.set(key, scope);
                 show();
             });
             shows.push(show);
@@ -837,15 +841,19 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         readers = [];
         shows = [];
         pressChecks = new Map();
+        const were = new Set(lists);
+        lists.clear();
         drawing = true;
         element.replaceChildren();
         drawing = false;
         if (components.has('root')) element.appendChild(drawn('root', '', new Set(), ''));
+        // 「[Opus 5.6] A list drawn no longer is not followed: what was so of its items is not kept.」
+        for (const list of were) if (!lists.has(list)) forget(list);
         // 「[Opus 5.6] A press that is gone, or no longer checks that, waits for nothing there.」
-        for (const [name, paths] of waitedFor) {
-            const checked = new Set((pressChecks.get(name) ?? []).map((check) => check.path));
+        for (const [key, paths] of waitedFor) {
+            const checked = new Set((pressChecks.get(key) ?? []).map((check) => check.path));
             for (const path of paths) if (!checked.has(path)) paths.delete(path);
-            if (!paths.size) waitedFor.delete(name);
+            if (!paths.size) waitedFor.delete(key);
         }
         for (const show of shows) show();
     }
