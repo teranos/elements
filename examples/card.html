@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>@teranos/elements — card, way out, menu</title>
+  <style>
+    /* The page's own: black and white, as the other specimens (index.html). The package brings no colour. */
+    :root { --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: #000; color: #fff; font: 13px/1.4 var(--font-mono); overflow: hidden; }
+    #cards { position: fixed; inset: 0; }
+    .card { background: #000; color: #fff; border: 1px solid #fff; border-radius: 12px; cursor: pointer; }
+    #cards > .card { position: absolute; padding: 14px; }
+    #cards > [data-card-place], #cards > .card { width: 150px; height: 110px; }
+    #cards > .gold { left: 16px; top: 72px; }
+    #cards > .silver { right: 16px; top: 232px; }
+    #cards > .copper { left: 40px; bottom: 96px; }
+    .card:focus-visible, .row:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    [data-form="cardOpen"]:focus { outline: none; }
+    .face { display: flex; flex-direction: column; }
+    .held { padding: 72px 16px 16px; display: flex; flex-direction: column; }
+    .row { padding: 16px 0; cursor: pointer; }
+    .one { padding: 72px 16px 16px; display: flex; flex-direction: column; }
+    .menu { background: #000; color: #fff; border-right: 1px solid #fff; }
+    .menu [data-menu-head] { display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid #fff; }
+    .picture { width: 32px; height: 32px; border: 1px solid #fff; border-radius: 50%; }
+    .menu [data-row] { display: block; width: 100%; min-height: 44px; padding: 13px 14px; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    .menu [data-row]::before { content: attr(data-symbol); display: inline-block; width: 1.6em; padding-right: 10px; box-sizing: content-box; text-align: center; color: #aaa; }
+  </style>
+</head>
+<body>
+  <main id="cards"></main>
+  <script type="module" src="/card.js"></script>
+</body>
+</html>
