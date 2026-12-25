@@ -26,9 +26,9 @@ Bun.serve({
             });
         }
 
-        // 「[Opus 5.6] A page's script: the specimens (/), and a phone's screen on a page of its own (/phone).」
-        if (path === '/main.js' || path === '/phone.js') {
-            const built = await Bun.build({ entrypoints: [join(dir, path === '/phone.js' ? 'phone.ts' : 'main.ts')], sourcemap: 'inline' });
+        // 「[Opus 5.6] A page's script: the specimens (/), and a phone's screen on a page of its own (/phone), and cards with the way out of them (/card).」
+        if (path === '/main.js' || path === '/phone.js' || path === '/card.js') {
+            const built = await Bun.build({ entrypoints: [join(dir, { '/main.js': 'main.ts', '/phone.js': 'phone.ts', '/card.js': 'card.ts' }[path])], sourcemap: 'inline' });
             if (!built.success) {
                 return new Response(built.logs.join('\n'), { status: 500 });
             }
@@ -36,6 +36,8 @@ Bun.serve({
                 headers: { 'Content-Type': 'text/javascript' },
             });
         }
+
+        if (path === '/card') return new Response(Bun.file(join(dir, 'card.html')), { headers: { 'Content-Type': 'text/html' } });
 
         if (path === '/phone') {
             const page = await Bun.file(join(dir, 'index.html')).text();
