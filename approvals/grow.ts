@@ -99,7 +99,7 @@ export function table(head: string[], rows: string[][]): HTMLElement {
         c.textContent = value;
         c.style.textAlign = 'left';
         c.style.padding = '4px 8px 4px 0';
-        c.style.borderBottom = '1px solid #444';
+        c.style.borderBottom = '1px solid rgba(255,255,255,0.27)';
         c.style.whiteSpace = 'nowrap';
         return c;
     };

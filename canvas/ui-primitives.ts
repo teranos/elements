@@ -57,7 +57,7 @@ export function createStatusLine(): { element: HTMLElement; show(msg: string, is
         element: el,
         show(msg: string, isError = false) {
             el.textContent = msg;
-            el.style.color = isError ? 'var(--color-error, #ef4444)' : 'var(--color-success, #22c55e)';
+            el.style.color = isError ? 'var(--elements-no,#fff)' : 'var(--elements-yes,#fff)';
             if (timer) clearTimeout(timer);
             if (!isError) {
                 timer = setTimeout(() => { el.textContent = ''; }, 4000);

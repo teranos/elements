@@ -7,12 +7,13 @@
  *
  * 「[Opus 5.5] Personas:」
  * 「[Opus 5.5] - Tim: Happy path — yes and no, as words on black, read」
- * 「[Opus 5.5] - Spike: Edge cases — yes and no, as a fill under white words, read」
+ * 「[Opus 5.5] - Spike: Edge cases — yes and no, as a fill under the words on it, read」
  * 「[Opus 5.5] - Jenny: Complex scenarios — the approvals' failed bar is the same no」
  */
 
 import { describe, test, expect } from 'bun:test';
-import { MEANS } from './press';
+import { AX, MEANS, ON_MEANS, CREATES, HELD } from './press';
+import { coloured } from '../test-colours';
 import { FAILED } from '../approvals/segments';
 
 function luminance(hex: string): number {
@@ -25,17 +26,37 @@ const contrast = (a: string, b: string) => {
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
-describe('Tim: as words on black', () => {
-    for (const means of ['yes', 'no'] as const) {
-        test(`${means} reads`, () => expect(contrast(MEANS[means], '#000000')).toBeGreaterThanOrEqual(4.5));
-    }
-});
+// 「[Opus 5.6] Laid over black, as the examples' page is: rgba, and white with less of it.」
+const onBlack = (c: string): string => {
+    const m = c.match(/^rgba?\(([^)]+)\)$/);
+    const long = c.length === 4 ? `#${[...c.slice(1)].map((x) => x + x).join('')}` : c;
+    const [r, g, b, a = 1] = m ? m[1]!.split(',').map(Number) : [1, 3, 5].map((i) => parseInt(long.slice(i, i + 2), 16)).concat(long.length === 9 ? parseInt(long.slice(7), 16) / 255 : 1);
+    return `#${[r!, g!, b!].map((v) => Math.round(v * a).toString(16).padStart(2, '0')).join('')}`;
+};
 
-describe('Spike: as a fill under white words', () => {
-    for (const means of ['yes', 'no'] as const) {
-        test(`${means} reads`, () => expect(contrast('#ffffff', MEANS[means])).toBeGreaterThanOrEqual(4.5));
-    }
-});
+// "it should be like provided by the host. What those colors are"
+for (const [whose, given] of [['as the examples give them', true], ['given none, black and white', false]] as const) {
+    const of = (asked: string) => onBlack(coloured(asked, given));
+
+    describe(`Tim: as words on black, ${whose}`, () => {
+        for (const means of ['yes', 'no'] as const) {
+            test(`${means} reads`, () => expect(contrast(of(MEANS[means]), '#000000')).toBeGreaterThanOrEqual(4.5));
+        }
+        test('what is held back reads, and so does what is pressed', () => {
+            expect(contrast(of(HELD), of(AX.ground))).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(of(AX.ink), of(AX.ground))).toBeGreaterThanOrEqual(4.5);
+        });
+    });
+
+    describe(`Spike: as a fill under its words, ${whose}`, () => {
+        for (const means of ['yes', 'no', 'neither'] as const) {
+            test(`${means} reads`, () => expect(contrast(of(ON_MEANS[means]), of(MEANS[means]))).toBeGreaterThanOrEqual(4.5));
+        }
+        test('creates reads', () => {
+            expect(contrast(of(CREATES.ink), of(CREATES.fill))).toBeGreaterThanOrEqual(4.5);
+        });
+    });
+}
 
 describe('Jenny: the approvals\' failed bar', () => {
     test('is no', () => expect(FAILED).toBe(MEANS.no));

@@ -73,8 +73,8 @@ const TOO_WIDE_STYLE = `
     font-family: var(--font-mono, monospace);
     white-space: normal;
     overflow-wrap: anywhere;
-    color: #ffe4ec;
-    background: var(--color-error, #b3261e);
+    color: var(--elements-on-no,#000);
+    background: var(--elements-no,#fff);
 }
 `;
 

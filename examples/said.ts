@@ -14,7 +14,7 @@
  */
 
 import { pillFrom, PILL_RESTED } from '../forms/pill';
-import { MEANS, CREATES, ARMED_FOR_MS } from '../forms/press';
+import { MEANS, ON_MEANS, CREATES, ARMED_FOR_MS } from '../forms/press';
 import { gapAt } from '../gap';
 
 interface Said {
@@ -114,8 +114,8 @@ function round(act: 'send' | 'edit' | 'cancel', says: string, does: () => void, 
             return;
         }
         press.dataset.armed = '';
-        press.style.setProperty('background-color', armed === 'yes' ? CREATES.green : MEANS.no, 'important');
-        press.style.setProperty('color', armed === 'yes' ? CREATES.ink : MEANS.neither, 'important');
+        press.style.setProperty('background-color', armed === 'yes' ? CREATES.fill : MEANS.no, 'important');
+        press.style.setProperty('color', armed === 'yes' ? CREATES.ink : ON_MEANS.no, 'important');
         waits = setTimeout(rest, ARMED_FOR_MS);
     });
     return press;

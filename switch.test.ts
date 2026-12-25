@@ -5,6 +5,7 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { switchFrom, SWITCH_HEIGHT, type Switch } from './switch';
 import { AX, HELD } from './forms/press';
+import { coloured } from './test-colours';
 import { GAPS } from './gap';
 
 
@@ -183,12 +184,12 @@ describe('Jenny: the package dresses it, and a list of them is a list', () => {
         }
     });
 
-    test('a refusal is red on a ground it reads on, whatever surface the switch stands on', async () => {
+    test('a refusal is in no\'s colour on a ground it reads on, whatever surface the switch stands on', async () => {
         const { element } = place({ does: () => { throw new Error('refused'); } });
         element.click();
         await settle();
         const line = said(element)!;
-        const ink = hexOf(line.style.getPropertyValue('color'));
+        const ink = hexOf(coloured(line.style.getPropertyValue('color')));
         const ground = hexOf(line.style.getPropertyValue('background-color'));
         expect(ground).toBe('#000000');
         expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
@@ -218,10 +219,9 @@ describe('Jenny: the package dresses it, and a list of them is a list', () => {
         expect(first!.style.getPropertyValue('color')).toBe('inherit');
         expect((first!.firstElementChild as HTMLElement).style.getPropertyValue('color')).toMatch(/#000|rgb\(0, 0, 0\)/);
         expect(second!.style.getPropertyValue('background-color')).toBe('transparent');
-        expect(second!.style.getPropertyValue('color')).toMatch(new RegExp(`${HELD}|153, 153, 153`));
+        expect(second!.style.getPropertyValue('color')).toBe(HELD);
         const track = place().element.querySelector<HTMLElement>('[data-switch-track]')!;
-        expect(track.style.getPropertyValue('background-color')).toContain('25, 25, 30');
-        expect(AX.ground).toContain('25, 25, 30');
+        expect(track.style.getPropertyValue('background-color')).toBe(AX.ground);
     });
 
     test('a list of switches is told apart by name, each flipping alone', async () => {

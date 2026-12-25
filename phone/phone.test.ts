@@ -44,6 +44,10 @@ const type = (input: HTMLInputElement, says: string) => {
 const rowIn = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === key)!;
 const isOpen = (body: HTMLElement, key: string) => rowIn(body, key).querySelector('.head')!.getAttribute('aria-expanded') === 'true';
 
+// 「[Opus 5.6] What the host gives a line, by name.」
+const TOOK = 'var(--elements-usage-took,#fff)', WILL = 'var(--elements-usage-will,#ffffff99)', LEFT = 'var(--elements-usage-left,#ffffff4d)';
+const CASHED = 'var(--elements-usage-cashed,#fff)', TO_CASH = 'var(--elements-usage-to-cash,#ffffff99)';
+
 describe('Tim: a phone is drawn from what the host says', () => {
     test('a heading, a source of four words, and its first two rows; the rest behind its name', () => {
         const { body } = stood(phone => [phone.heading('GitHub'), source(phone, [row('one'), row('two'), row('three'), row('four', { quiet: true })])]);
@@ -63,18 +67,18 @@ describe('Tim: a phone is drawn from what the host says', () => {
             row('stamp', { tone: 'hit', shows: { stamp: 'Expired since:', tone: 'expired' } }),
         ])]);
         expect(rowIn(body, 'hours').querySelectorAll('.graph svg').length).toBe(1);
-        expect(rowIn(body, 'line').querySelector<HTMLElement>('.graph.week')!.style.getPropertyValue('--line')).toContain('#ff3b30 20.00%');
+        expect(rowIn(body, 'line').querySelector<HTMLElement>('.graph.week')!.style.getPropertyValue('--line')).toContain(`${TOOK} 20.00%`);
         expect(reads(rowIn(body, 'stamp').querySelector('.stamp.expired'))).toBe('Expired since:');
     });
 
     test('a line is used, will be used before it begins again, and left', () => {
         const day = 86400;
         expect(usageLine({ took: 20, of: 100, perDay: 15, until: 2 * day }, 'spent', 0))
-            .toBe('linear-gradient(90deg,#ff3b30 20.00%,#ff9500 20.00%,#ff9500 50.00%,#34c759 50.00%)');
+            .toBe(`linear-gradient(90deg,${TOOK} 20.00%,${WILL} 20.00%,${WILL} 50.00%,${LEFT} 50.00%)`);
         expect(usageLine({ took: 20, of: 100, perDay: 15, until: 2 * day }, 'cashed-in', 0))
-            .toBe('linear-gradient(90deg,#af52de 20.00%,#007aff 20.00%,#007aff 50.00%,#34c759 50.00%)');
+            .toBe(`linear-gradient(90deg,${CASHED} 20.00%,${TO_CASH} 20.00%,${TO_CASH} 50.00%,${LEFT} 50.00%)`);
         expect(usageLine({ took: 3.49, of: 3, perDay: 2, until: 2 * day }, 'spent', 0))
-            .toBe('linear-gradient(90deg,#ff3b30 100.00%,#ff9500 100.00%,#ff9500 100.00%,#34c759 100.00%)');
+            .toBe(`linear-gradient(90deg,${TOOK} 100.00%,${WILL} 100.00%,${WILL} 100.00%,${LEFT} 100.00%)`);
     });
 
     test('a press is carried out and its row drawn again with what the host then says', async () => {
@@ -170,8 +174,8 @@ describe('Spike: what goes otherwise', () => {
     });
 
     test('nothing there is to use is a line still: full once anything is used', () => {
-        expect(usageLine({ took: 0, of: 0, perDay: 0, until: 0 }, 'spent', 0)).toContain('#ff3b30 0.00%');
-        expect(usageLine({ took: 1, of: 0, perDay: 0, until: 0 }, 'spent', 0)).toContain('#ff3b30 100.00%');
+        expect(usageLine({ took: 0, of: 0, perDay: 0, until: 0 }, 'spent', 0)).toContain(`${TOOK} 0.00%`);
+        expect(usageLine({ took: 1, of: 0, perDay: 0, until: 0 }, 'spent', 0)).toContain(`${TOOK} 100.00%`);
     });
 
     test('a source and a row of one name open apart', () => {

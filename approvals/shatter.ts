@@ -220,11 +220,12 @@ function project(cx: number, cy: number, [x, y, z]: Vec3): [number, number] {
     return [cx + x * k, cy + y * k];
 }
 
-function tintOf(color: string): string {
-    return color === '#fff' ? '#b8c2d0' : color;
+// 「[Opus 5.6] The button's own outline as the page draws it: a canvas takes no var().」
+function tintOf(btn: HTMLElement): string {
+    return getComputedStyle(btn).borderTopColor;
 }
 
-export function shatter(btn: HTMLElement, e: MouseEvent, color: string): void {
+export function shatter(btn: HTMLElement, e: MouseEvent): void {
     const r = btn.getBoundingClientRect();
     // A press from the keyboard has no point: it breaks from the middle.
     const px = (e.clientX || e.clientY ? e.clientX : r.left + r.width / 2) - r.left;
@@ -270,7 +271,7 @@ export function shatter(btn: HTMLElement, e: MouseEvent, color: string): void {
             sign: side,
             exit: [0, 0],
             age: 0,
-            tint: tintOf(color),
+            tint: tintOf(btn),
             chip: false,
         });
         const chips = 4 + Math.floor(Math.random() * 3);
@@ -295,7 +296,7 @@ export function shatter(btn: HTMLElement, e: MouseEvent, color: string): void {
                 sign: 1,
                 exit: [0, 0],
                 age: 0,
-                tint: tintOf(color),
+                tint: tintOf(btn),
                 chip: true,
             });
         }

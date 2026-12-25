@@ -5,17 +5,21 @@ import { preventDrag } from '../canvas/drag';
 import { sizeText, TEXT_SIZES, type TextSize } from '../text';
 import type { Form } from '../form';
 
-/** What an outline says: yes is green, no is red, neither is white. The approvals' options wear it too. */
-// 「[Opus 5.5] Each reads at 4.5 to 1 as words on black and as a fill under white words (forms/means-contrast.test.ts).」
-export const MEANS: Readonly<{ yes: '#16873c'; no: '#d93636'; neither: '#fff' }> = Object.freeze({ yes: '#16873c', no: '#d93636', neither: '#fff' } as const);
+/** 「[Opus 5.6] What an outline says, yes, no or neither, in the colours its host gives (examples/colours.css). The approvals' options wear it too.」 */
+export const MEANS: Readonly<{ yes: string; no: string; neither: string }> =
+    Object.freeze({ yes: 'var(--elements-yes,#fff)', no: 'var(--elements-no,#fff)', neither: '#fff' });
+
+/** 「[Opus 5.6] The words on it, where it is a fill.」 */
+export const ON_MEANS: Readonly<{ yes: string; no: string; neither: string }> =
+    Object.freeze({ yes: 'var(--elements-on-yes,#000)', no: 'var(--elements-on-no,#000)', neither: '#000' });
 
 import { AX } from './ax';
 import { getWindowBorderRadius } from '../config';
 export { AX };
 
 // 「[Opus 5.5] CodeRabbit on #115: faded to 0.4, a held press read 3.32 to 1. "A colour that fails it is fixed, never excused."」
-/** What a press held back, or an option not yet to be chosen, is drawn in: it reads at 4.5 to 1 on black and on AX.ground. */
-export const HELD = '#999999';
+/** What a press held back, or an option not yet to be chosen, is drawn in. */
+export const HELD = 'var(--elements-held,#ffffff99)';
 
 /** How long an armed press waits for its second press before it is at rest again. */
 export const ARMED_FOR_MS = 5000;
@@ -158,9 +162,9 @@ const SIZE_RULE_ID = 'elements-press-size';
 const boxed = (size: PressSize) =>
     `width: ${PRESS_SIZES[size].width}px !important; height: ${PRESS_SIZES[size].height}px !important;`;
 
-/** 「[Opus 5.6] A square's outline, its ground when picked, and its ink, as QNTX's door drew them.」 */
-export const SQUARE: Readonly<{ line: '#666666'; lit: '#888888'; ground: 'rgba(37, 38, 37, 0.62)'; hover: 'rgba(255, 255, 255, 0.06)'; ink: '#c5c8c6' }> =
-    Object.freeze({ line: '#666666', lit: '#888888', ground: 'rgba(37, 38, 37, 0.62)', hover: 'rgba(255, 255, 255, 0.06)', ink: '#c5c8c6' } as const);
+/** 「[Opus 5.6] A square's outline, its ground when picked, and its ink: white, more of it or less.」 */
+export const SQUARE: Readonly<{ line: string; lit: string; ground: string; hover: string; ink: string }> =
+    Object.freeze({ line: 'rgba(255, 255, 255, 0.4)', lit: 'rgba(255, 255, 255, 0.53)', ground: 'rgba(255, 255, 255, 0.1)', hover: 'rgba(255, 255, 255, 0.06)', ink: 'rgba(255, 255, 255, 0.78)' });
 
 // 「[Opus 5.6] Its look is a rule and not pinned on the node, because a hover is a rule's to say.」
 // 「[Opus 5.6] A mark keeps its own colours, but it does not spend them on someone who is」
@@ -201,8 +205,9 @@ type Stage = 'rest' | 'armed' | 'doing';
 
 const KEYS = new Set(['id', 'title', 'mark', 'does', 'again', 'irrevocable', 'creates', 'armedForMs', 'square']);
 
-/** Armed to create: the green it shimmers between. */
-export const CREATES: Readonly<{ green: '#4ade80'; light: '#86efac'; ink: '#0b1a0f' }> = Object.freeze({ green: '#4ade80', light: '#86efac', ink: '#0b1a0f' } as const);
+/** 「[Opus 5.6] Armed to create: what its host fills it with, and the words on it. It shimmers lighter, whatever that is.」 */
+export const CREATES: Readonly<{ fill: string; ink: string }> =
+    Object.freeze({ fill: 'var(--elements-creates,#fff)', ink: 'var(--elements-on-creates,#000)' });
 
 const SHIMMER = 'elements-press-shimmer';
 const RUNS_OUT = 'elements-press-runs-out';
@@ -376,22 +381,22 @@ export function pressFrom(press: Press): SquareHandle {
             again.remove();
             again = null;
         }
-        // The ax element's at rest whatever it does. Armed it is filled with what its outline says: its ink,
-        // red only when the second press cannot be undone, green and shimmering only when it creates.
+        // At rest one look whatever it does. Armed it is filled with what its outline says: its ink,
+        // no's colour only when the second press cannot be undone, creates' and shimmering only when it creates.
         const lit = stage === 'armed';
-        const red = lit && press.irrevocable === true;
-        const green = lit && press.creates === true;
-        const shimmers = green && !stillness();
+        const no = lit && press.irrevocable === true;
+        const creates = lit && press.creates === true;
+        const shimmers = creates && !stillness();
         if (lit && !stillness()) holdKeyframes();
         if (runsOut) {
             seen(runsOut, lit);
             pin(runsOut, { 'animation-name': lit && !stillness() ? RUNS_OUT : 'none' });
         }
         if (!square) pin(element, {
-            'border-color': red ? MEANS.no : green ? CREATES.green : lit ? AX.ink : AX.frame,
-            color: red ? MEANS.neither : green ? CREATES.ink : lit ? '#000' : held !== null ? HELD : AX.ink,
-            'background-color': red ? MEANS.no : green ? CREATES.green : lit ? AX.ink : AX.ground,
-            'background-image': shimmers ? `linear-gradient(110deg, ${CREATES.green} 0%, ${CREATES.light} 40%, ${CREATES.green} 60%, ${CREATES.light} 100%)` : 'none',
+            'border-color': no ? MEANS.no : creates ? CREATES.fill : lit ? AX.ink : AX.frame,
+            color: no ? ON_MEANS.no : creates ? CREATES.ink : lit ? '#000' : held !== null ? HELD : AX.ink,
+            'background-color': no ? MEANS.no : creates ? CREATES.fill : lit ? AX.ink : AX.ground,
+            'background-image': shimmers ? 'linear-gradient(110deg, transparent 0%, #ffffff66 40%, transparent 60%, #ffffff66 100%)' : 'none',
             'background-size': '200% 100%',
             'animation-name': shimmers ? SHIMMER : 'none',
             'animation-duration': '1.2s',
