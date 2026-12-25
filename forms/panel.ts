@@ -403,7 +403,7 @@ export function morphDotToPanel(
     const half = item.opensHalf === true && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
     const direction = half ? 'from-bottom' : detectSlideDirection();
 
-    // Panel dimensions: full viewport width, full viewport height unless it asked for half
+    // 「[Opus 5.6] Panel dimensions: full viewport width, full viewport height unless it asked for half」
     const panelWidth = window.innerWidth;
     const panelHeight = half ? Math.round(window.innerHeight / 2) : window.innerHeight;
 
