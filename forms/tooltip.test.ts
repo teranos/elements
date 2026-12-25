@@ -12,6 +12,7 @@
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
+import { openingLeft } from '../content/opening';
 import { tooltipFrom } from './tooltip';
 import { getForm, getElementId } from '../dataset';
 import type { Element } from '../element';
@@ -74,7 +75,11 @@ beforeEach(() => {
     release = tooltipFrom(anchor, make, TIMING);
 });
 
-afterEach(() => release());
+afterEach(() => {
+    release();
+    // 「[Opus 5.6] A tip taken to a window is left when its test is: its limit (content/opening.ts) went off 2.5 s later, in another file's test.」
+    document.querySelectorAll<HTMLElement>('[data-element-id]').forEach(openingLeft);
+});
 
 describe('Tim: hover, tooltip, expanded, window', () => {
     test('after the delay a new element takes tooltip form', async () => {
