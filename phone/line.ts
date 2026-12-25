@@ -13,12 +13,12 @@ export interface PhoneLine {
 export type LineMeans = 'spent' | 'cashed-in';
 
 const TOOK: Readonly<Record<LineMeans, readonly [string, string]>> = {
-    'spent': ['#ff3b30', '#ff9500'],
-    'cashed-in': ['#af52de', '#007aff'],
+    'spent': ['var(--elements-usage-took,#fff)', 'var(--elements-usage-will,#ffffff99)'],
+    'cashed-in': ['var(--elements-usage-cashed,#fff)', 'var(--elements-usage-to-cash,#ffffff99)'],
 };
-const LEFT = '#34c759';
+const LEFT = 'var(--elements-usage-left,#ffffff4d)';
 
-/** 「[Opus 5.6] One line: what is used, what will be at this rate before it begins again, and in green what is left.」 */
+/** 「[Opus 5.6] One line: what is used, what will be at this rate before it begins again, and what is left.」 */
 export function usageLine({ took, of, perDay, until }: PhoneLine, means: LineMeans, now: number = Date.now() / 1000): string {
     const [is, next] = TOOK[means];
     const days = Math.max(0, (until - now) / 86400) || 0;

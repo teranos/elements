@@ -7,7 +7,7 @@
 
 import { describe, test, expect, beforeEach, beforeAll } from 'bun:test';
 import { renderApprovals } from './approvals';
-import { HELD } from '../forms/press';
+import { HELD, MEANS } from '../forms/press';
 import type { Approval, ApprovalHost, ApprovalRoll } from './approvals';
 
 const realm = () => globalThis.window as unknown as { HTMLCanvasElement: typeof HTMLCanvasElement };
@@ -77,20 +77,20 @@ beforeEach(() => {
 });
 
 describe('Tim: every option visible, a press sends, the roll in order', () => {
-    test('every option is a button; yes is green, no is red, neither is white', () => {
+    test('every option is a button; yes and no wear what their host gives them, neither is white', () => {
         const { card } = roll.add(yesNo('Raise the interval', 1, { options: [{ label: 'Yes', means: 'yes' }, { label: 'No', means: 'no' }, { label: 'Later' }] }));
         expect(buttons(card).map((b) => b.getAttribute('aria-label'))).toEqual(['Yes', 'No', 'Later']);
-        expect(isColor(button(card, 'Yes').style.border, '#16873c')).toBe(true);
-        expect(isColor(button(card, 'No').style.border, '#d93636')).toBe(true);
-        expect(isColor(button(card, 'Later').style.border, '#fff')).toBe(true);
+        expect(isColor(button(card, 'Yes').style.borderColor, MEANS.yes)).toBe(true);
+        expect(isColor(button(card, 'No').style.borderColor, MEANS.no)).toBe(true);
+        expect(isColor(button(card, 'Later').style.borderColor, '#fff')).toBe(true);
     });
 
     test('a press sends, and fills the button with its colour', () => {
         const { card } = roll.add(yesNo('Raise the interval'));
         button(card, 'Yes').click();
         expect(pressed).toEqual(['Raise the interval: Yes → Yes']);
-        expect(isColor(button(card, 'Yes').style.background, '#16873c')).toBe(true);
-        expect(isColor(button(card, 'No').style.background, '#000')).toBe(true);
+        expect(isColor(button(card, 'Yes').style.backgroundColor, MEANS.yes)).toBe(true);
+        expect(isColor(button(card, 'No').style.backgroundColor, '#000')).toBe(true);
     });
 
     test('the other option sends again; the same one says its next step', () => {
@@ -262,8 +262,8 @@ describe('Jenny: the PR story', () => {
         button(card, 'Don’t merge').click();
         // Nothing stands on Merge any more: it only says what pressing it would do.
         expect(note(button(card, 'Merge'))).toBe('press: merge when main CI passes');
-        expect(isColor(button(card, 'Merge').style.background, '#000')).toBe(true);
-        expect(isColor(button(card, 'Don’t merge').style.background, '#d93636')).toBe(true);
+        expect(isColor(button(card, 'Merge').style.backgroundColor, '#000')).toBe(true);
+        expect(isColor(button(card, 'Don’t merge').style.backgroundColor, MEANS.no)).toBe(true);
         expect(note(button(card, 'Don’t merge'))).toContain('cancel the merge');
         button(card, 'Don’t merge').click();
         expect(pressed.at(-1)).toBe('Merge PR #29: Don’t merge → definitely no');

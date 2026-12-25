@@ -35,6 +35,9 @@ export function clearFeedbackShadow(element: HTMLElement): void {
     element.classList.remove('meld-target');
 }
 
+// 「[Opus 5.6] The host's colour, as strong as the two are near.」
+const glowing = (colour: string, strength: number): string => `color-mix(in srgb, ${colour} ${Math.round(strength * 1000) / 10}%, transparent)`;
+
 /**
  * Apply visual feedback for meld proximity
  * This modifies styles in place - no new elements created
@@ -64,15 +67,15 @@ export function applyMeldFeedback(
     // Apply glow based on distance
     if (distance < MELD_THRESHOLD) {
         // Ready to meld - strong glow
-        applyFeedbackShadow(initiatorElement, `${strongOffset} 20px rgba(255, 69, 0, ${intensity * 0.6})`);
-        applyFeedbackShadow(targetElement, `${strongOffsetReverse} 20px rgba(255, 69, 0, ${intensity * 0.6})`);
+        applyFeedbackShadow(initiatorElement, `${strongOffset} 20px ${glowing('var(--elements-meld,#fff)', intensity * 0.6)}`);
+        applyFeedbackShadow(targetElement, `${strongOffsetReverse} 20px ${glowing('var(--elements-meld,#fff)', intensity * 0.6)}`);
         initiatorElement.classList.add('meld-ready');
         targetElement.classList.add('meld-target');
     } else {
         // Approaching - mild glow
         const glowIntensity = intensity * 0.3;
-        applyFeedbackShadow(initiatorElement, `${mildOffset} 10px rgba(255, 140, 0, ${glowIntensity})`);
-        applyFeedbackShadow(targetElement, `${mildOffsetReverse} 10px rgba(255, 140, 0, ${glowIntensity})`);
+        applyFeedbackShadow(initiatorElement, `${mildOffset} 10px ${glowing('var(--elements-meld-near,#fff)', glowIntensity)}`);
+        applyFeedbackShadow(targetElement, `${mildOffsetReverse} 10px ${glowing('var(--elements-meld-near,#fff)', glowIntensity)}`);
     }
 }
 

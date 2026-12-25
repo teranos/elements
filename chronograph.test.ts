@@ -27,7 +27,7 @@ describe('Tim: a panel a series, on one scale', () => {
         const svg = of(chronographFrom(SENTRY));
         const panels = Array.from(svg.querySelectorAll('[data-chronograph-panel]'));
         expect(panels.map((p) => p.getAttribute('data-chronograph-panel'))).toEqual(['island', 'qntx-go']);
-        expect(panels.map((p) => p.querySelector('polyline')!.getAttribute('stroke'))).toEqual(['#4ade80', '#f87171']);
+        expect(panels.map((p) => p.querySelector('polyline')!.getAttribute('stroke'))).toEqual(['var(--elements-chronograph-1,#fff)', 'var(--elements-chronograph-2,#fff)']);
     });
 
     test('every panel is on one scale, the most rounded up as chronograph rounds it', () => {
@@ -84,7 +84,7 @@ describe('Jenny: bands across every panel, a mark in its own', () => {
         const band = svg.querySelector('[data-chronograph="band"]')!;
         // 「[Opus 5.5] From the first panel's top to the last panel's bottom: 52 to 52 + 2*(62+26) - 26.」
         expect([band.getAttribute('y'), band.getAttribute('height')]).toEqual(['52', '150']);
-        expect(band.getAttribute('fill')).toBe('rgba(251,191,36,0.60)');
+        expect([band.getAttribute('fill'), band.getAttribute('fill-opacity')]).toEqual(['var(--elements-chronograph-band,#fff)', '0.60']);
         expect(svg.querySelector('[data-chronograph="band-label"]')!.textContent).toBe('a minute');
     });
 

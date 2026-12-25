@@ -19,7 +19,7 @@ import { shatter } from './shatter';
 import { growInPlace } from './grow';
 import { paintSegment, segmentStrip, type SegmentState } from './segments';
 import { sizeText } from '../text';
-import { MEANS, HELD } from '../forms/press';
+import { MEANS, ON_MEANS, HELD } from '../forms/press';
 import { gapAt } from '../gap';
 
 /** What one press says. The same option pressed again says its next step. */
@@ -33,7 +33,7 @@ export interface ApprovalOption {
     label: string;
     /** Left out, a press says the label and pressing it again says nothing more. */
     steps?: ApprovalStep[];
-    /** Red is no and green is yes; an option that is neither stays white. */
+    /** 「[Opus 5.6] Yes and no wear the colours their host gives them; an option that is neither stays white.」 */
     means?: 'yes' | 'no';
     /**
      * 「[Opus 5.5] Drawn in place of its label, which a screen reader still says: "I don't like how constantly meaning is」
@@ -132,7 +132,8 @@ function optionButton(option: ApprovalOption): { btn: HTMLButtonElement; note: H
     // 「[Opus 5.5] Every option one height, a label on two lines or one, a mark or words.」
     btn.style.minHeight = '72px';
     btn.style.padding = '8px';
-    btn.style.border = `2px solid ${COLOR[option.means ?? 'neither']}`;
+    btn.style.border = '2px solid';
+    btn.style.borderColor = COLOR[option.means ?? 'neither'];
     btn.style.borderRadius = '0';
     btn.style.font = 'inherit';
     btn.style.touchAction = 'manipulation';
@@ -418,7 +419,7 @@ function renderApproval(approval: Approval, host: ApprovalHost, changed: (presse
             settle();
             show();
             // After show(): the piece that breaks off wears the decision just made.
-            shatter(btn, e, COLOR[option.means ?? 'neither']);
+            shatter(btn, e);
             host.pressed(approval, option, stepNow()!);
             changed(true);
         });
@@ -436,8 +437,8 @@ function renderApproval(approval: Approval, host: ApprovalHost, changed: (presse
             // What was sent last fills with its colour; the others wear it as an outline.
             // 「[Opus 5.5] Not to be chosen (not yet, or another stood): drawn in HELD, which reads, never faded.」
             const dim = (locked && !on) || notYet;
-            btn.style.background = on ? color : '#000';
-            btn.style.color = on ? (option.means ? '#fff' : '#000') : dim ? HELD : color;
+            btn.style.backgroundColor = on ? color : '#000';
+            btn.style.color = on ? ON_MEANS[option.means ?? 'neither'] : dim ? HELD : color;
             btn.style.borderColor = dim ? HELD : color;
             btn.disabled = !!locked || notYet;
             btn.style.opacity = '1';

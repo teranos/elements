@@ -2,7 +2,7 @@
 /**
  * Runs the package's examples. Bundles main.ts on each request so an edit
  * is a reload, and serves index.html beside it. No host stylesheets — the
- * page carries the package's own black and white.
+ * 「[Opus 5.6] page carries black and white, and the colours in colours.css.」
  */
 
 import { join } from 'path';
@@ -36,6 +36,9 @@ Bun.serve({
                 headers: { 'Content-Type': 'text/javascript' },
             });
         }
+
+        // 「[Opus 5.6] The colours, which the page gives as any host does.」
+        if (path === '/colours.css') return new Response(Bun.file(join(dir, 'colours.css')), { headers: { 'Content-Type': 'text/css' } });
 
         if (path === '/card') return new Response(Bun.file(join(dir, 'card.html')), { headers: { 'Content-Type': 'text/html' } });
 
