@@ -87,7 +87,7 @@ export type Press = OnePress | TwoPress | SquarePress;
 export interface PressHandle {
     element: HTMLButtonElement;
     /**
-     * Held back, and why: pressed, it says why beside it. null lets it be pressed again.
+     * 「[Opus 5.6] Held back, and why: pressed, it says why beside it. null lets it be pressed again.」
      * 「[Opus 5.6] With `instead`, pressed it does that and writes nothing: what it waits for shows itself. Why is a screen reader's.」
      */
     hold: (why: string | null, instead?: () => void) => void;
@@ -404,7 +404,7 @@ export function pressFrom(press: Press): SquareHandle {
     // The field a failure was said at, and what it pointed to before.
     let misfilled: { field: HTMLElement; describedBy: string | null; unred: () => void } | null = null;
 
-    // Beside the press, not in it: what failed never changes the press's size.
+    // 「[Opus 5.6] Beside the press, not in it: what failed never changes the press's size.」
     // 「[Opus 5.6] Over the page, so nothing around it moves. A field's own is its red border.」
     const say = (err: unknown) => {
         said = failure(err);
