@@ -184,7 +184,7 @@ describe('Tim: a press of two stages, from the package\'s own catalog', () => {
         document.body.innerHTML = '';
         const green = drawn([ONE_PR_LEFT({ creates: true })]).element;
         merge(green).click();
-        expect(merge(green).style.getPropertyValue('background-color')).toBe(colour(CREATES.green));
+        expect(merge(green).style.getPropertyValue('background-color')).toBe(colour(CREATES.fill));
     });
 
     test('the basic catalog\'s components are drawn under the package\'s catalog too', () => {
@@ -769,9 +769,9 @@ describe('Jenny: a Usage\'s Sparklines read as one table', () => {
         expect(sparks.map((s) => s.style.gridTemplateColumns)).toEqual(['subgrid', 'subgrid']);
     });
 
-    test('their lines are the alert\'s red, as the island draws them', () => {
+    test('their lines are the colour of what was used, as the island draws them', () => {
         const usage = two().querySelector<HTMLElement>('[data-surface-component="usage"]')!;
-        expect(usage.style.getPropertyValue('--elements-sparkline-stroke')).toBe('#ff3b30');
+        expect(usage.style.getPropertyValue('--elements-sparkline-stroke')).toBe('var(--elements-usage-took,#fff)');
     });
 });
 

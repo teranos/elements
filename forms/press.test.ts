@@ -2,7 +2,7 @@
 // Personas: Tim (one press, two stages), Spike (rest is never red, arming runs out, a failure beside it, misuse), Jenny (every face from the start).
 
 import { describe, test, expect, beforeEach } from 'bun:test';
-import { pressFrom, pressSizeFor, AtField, AX, HELD, MEANS, PRESS_SIZES, type Press } from './press';
+import { pressFrom, pressSizeFor, AtField, AX, HELD, MEANS, ON_MEANS, CREATES, PRESS_SIZES, type Press } from './press';
 
 /** JSDOM says a colour back as rgb(); happy-dom as it was set. Either is the colour. */
 const isColor = (got: string, hex: string): boolean => {
@@ -118,23 +118,23 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         }
     });
 
-    test('armed, the irrevocable one turns red; the one that can be undone takes the ax ink', async () => {
+    test('armed, the irrevocable one turns no\'s colour; the one that can be undone takes the ax ink', async () => {
         const nuke = place({ id: 'nuke', title: 'Nuke', again: 'gone, for good', irrevocable: true, does: () => {} }).element;
         const unbind = place({ id: 'unbind', title: 'Unbind', again: 'it is unbound', does: () => {} }).element;
         nuke.click();
         unbind.click();
         await settle();
-        expect(isColor(nuke.style.borderColor, '#d93636')).toBe(true);
+        expect(isColor(nuke.style.borderColor, MEANS.no)).toBe(true);
         expect(isColor(unbind.style.borderColor, AX.ink)).toBe(true);
     });
 
-    test('a press that creates is at rest as every press and, armed, green and shimmering', async () => {
+    test('a press that creates is at rest as every press and, armed, creates\' colour and shimmering', async () => {
         const plus = place({ id: 'plus', title: '+', again: 'the canvas is made', creates: true, does: () => {} }).element;
         expect(plus.style.borderColor).toBe(AX.frame);
         expect(plus.dataset.creates).toBeUndefined();
         plus.click();
         await settle();
-        expect(isColor(plus.style.borderColor, '#4ade80')).toBe(true);
+        expect(isColor(plus.style.borderColor, CREATES.fill)).toBe(true);
         expect(plus.style.backgroundImage).toContain('linear-gradient');
         expect(plus.style.animationName).toBe('elements-press-shimmer');
     });
@@ -366,7 +366,7 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
 });
 
 describe('Spike: "To be clear that you\'re arming the button and can then press to confirm"', () => {
-    test('armed, it is filled with what its outline said: the ax ink, red, or green', async () => {
+    test('armed, it is filled with what its outline said: the ink, or no\'s colour', async () => {
         const unbind = place({ id: 'unbind', title: 'Unbind', again: 'it is unbound', does: () => {} }).element;
         const nuke = place({ id: 'nuke', title: 'Nuke', again: 'gone, for good', irrevocable: true, does: () => {} }).element;
         unbind.click();
@@ -374,8 +374,8 @@ describe('Spike: "To be clear that you\'re arming the button and can then press 
         await settle();
         expect(isColor(unbind.style.backgroundColor, AX.ink)).toBe(true);
         expect(isColor(unbind.style.color, '#000')).toBe(true);
-        expect(isColor(nuke.style.backgroundColor, '#d93636')).toBe(true);
-        expect(isColor(nuke.style.color, '#fff')).toBe(true);
+        expect(isColor(nuke.style.backgroundColor, MEANS.no)).toBe(true);
+        expect(isColor(nuke.style.color, ON_MEANS.no)).toBe(true);
     });
 
     test('armed, a bar runs out across its foot for as long as it stays armed, and is gone at rest', async () => {

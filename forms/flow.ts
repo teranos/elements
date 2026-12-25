@@ -4,7 +4,7 @@
 
 import { PANEL_OVERLAY_BG } from '../element';
 import { sizeText } from '../text';
-import { MEANS, pressFrom } from './press';
+import { MEANS, ON_MEANS, pressFrom } from './press';
 import { gapAt } from '../gap';
 
 /** One step: its name, what it is, and its panel, drawn when it is reached. */
@@ -91,6 +91,7 @@ export function flowFrom(flow: Flow): FlowHandle {
             pin(mark, {
                 'grid-row': 'span 2', width: '1.6em', height: '1.6em', 'border-radius': '50%', display: 'grid', 'place-items': 'center',
                 'background-color': done ? MEANS.yes : n === at ? 'currentColor' : 'transparent', border: '1px solid currentColor',
+                ...(done ? { color: ON_MEANS.yes } : {}),
             });
             if (n === at) {
                 // The current step's number, read on its own colour.

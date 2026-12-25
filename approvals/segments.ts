@@ -13,8 +13,8 @@ import { gapAt } from '../gap';
 
 export type SegmentState = 'waiting' | 'running' | 'done' | 'failed';
 
-/** MEANS.no (forms/press.ts), as a literal: a const made of another is undefined in a Bun bundle. */
-export const FAILED = '#d93636';
+/** 「[Opus 5.6] MEANS.no (forms/press.ts), as a literal: a const made of another is undefined in a Bun bundle.」 */
+export const FAILED = 'var(--elements-no,#fff)';
 
 /** Paints one segment, or anything drawn the way a segment is, in a state. */
 export function paintSegment(el: HTMLElement, state: SegmentState): void {
@@ -65,7 +65,7 @@ function ensureStyle(): void {
     style.textContent = `
         .segment-running {
             background-color: #000;
-            background-image: linear-gradient(-45deg, #3a3a3a 25%, transparent 25%, transparent 50%, #3a3a3a 50%, #3a3a3a 75%, transparent 75%);
+            background-image: linear-gradient(-45deg, rgba(255,255,255,0.23) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.23) 50%, rgba(255,255,255,0.23) 75%, transparent 75%);
             background-size: 8px 8px;
             animation: segment-running 1.6s linear infinite;
         }

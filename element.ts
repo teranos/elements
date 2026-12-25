@@ -56,7 +56,7 @@ export interface Element {
     // Like color, border is never lost to a morph: the dot a note minimizes
     // into wears the note's border.
     color?: string;      // Background color (default: DEFAULT_COLOR)
-    textColor?: string;  // Text color (default: 'rgb(255,255,255)')
+    textColor?: string;  // Text color (default: DEFAULT_TEXT_COLOR)
     border?: string;     // CSS border shorthand (default: the form's own border)
     glow?: string;       // CSS box-shadow of the element's own light, worn beside a form's shadow
     heldGlow?: string;   // The glow while it is held (hold.ts). Absent, a held element keeps its glow.
@@ -72,8 +72,10 @@ export interface Element {
     symbolElement?: HTMLElement;
 }
 
-export const DEFAULT_COLOR = 'rgba(35, 35, 38, 0.92)';
-export const DEFAULT_TEXT_COLOR = 'rgb(255,255,255)';
+// "I don't think elements should be having opinions on color"
+// 「[Opus 5.6] The host's to give, by name (examples/colours.css); given none, elements' own greys.」
+export const DEFAULT_COLOR = 'var(--elements-body,#232323eb)';
+export const DEFAULT_TEXT_COLOR = 'var(--elements-text,#fff)';
 
 // Function to check if user prefers reduced motion
 function getPrefersReducedMotion(): boolean {

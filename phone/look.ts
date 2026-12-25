@@ -4,7 +4,7 @@
 import { PHONE_GAPS as GAP, PHONE_INSETS as INSET, PHONE_TEXT as TEXT } from './sizes';
 
 export const PHONE_LOOK: string = `
-:host{color-scheme:dark;--ink:#fff;--soft:#bdbdbd;--edge:#8a8a8a;--hour:#808080;--isl:#0c0c0c;
+:host{color-scheme:dark;--ink:#fff;--soft:rgba(255,255,255,.74);--edge:rgba(255,255,255,.54);--hour:rgba(255,255,255,.5);--isl:rgba(255,255,255,.047);
   --text-xs:${TEXT.xs}px;--text-sm:${TEXT.sm}px;--text-md:${TEXT.md}px;--text-field:${TEXT.field}px;
   --line-gap:${GAP.line}px;--near:${GAP.near}px;--column:${GAP.column}px;--side:${GAP.side}px;--between:${GAP.between}px;--group:${GAP.group}px;
   --out:${INSET.out}px;--in:${INSET.in}px;--tall:${INSET.tall}px;
@@ -25,14 +25,14 @@ h2:first-child{margin-top:0}
 button.set{border-top:0}
 .fold{overflow:hidden}
 .head,.name,.one,button.set{transition:background .35s ease-out}
-.head:active,.name:active,.one:active,button.set:active{background:#2a2a2a;transition-duration:0s}
+.head:active,.name:active,.one:active,button.set:active{background:rgba(255,255,255,.165);transition-duration:0s}
 .four button{transition:background .35s ease-out}
 .four button:active{transition-duration:0s}
 .name{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--line-gap) var(--side);width:100%;padding:14px var(--in) 12px}
 .name span:nth-child(n+3){color:var(--soft)}
 .wasted{position:relative}
-.wasted::before{content:"";position:absolute;inset:8px 8px 8px 37.5%;border-radius:3px 28px 3px 3px;background:#a5001a}
-.wasted span.num{position:relative;color:#ffe14d}
+.wasted::before{content:"";position:absolute;inset:8px 8px 8px 37.5%;border-radius:3px 28px 3px 3px;background:var(--elements-phone-expired,#fff)}
+.wasted span.num{position:relative;color:var(--elements-phone-on-expired,#000)}
 .head{display:grid;grid-template-columns:3fr 3fr 2fr;align-items:center;width:100%;height:var(--tall)}
 .head > :first-child{padding-left:var(--in)}
 .head > :last-child{padding-right:var(--in)}
@@ -49,24 +49,24 @@ button.set{border-top:0}
 .four .bc{grid-column:2 / span 2}
 .four .d{grid-column:4;border-left:.5px solid var(--edge)}
 .sk{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.four button:active{background:#2c2c2c}
+.four button:active{background:rgba(255,255,255,.17)}
 .value{display:flex;align-items:center;gap:var(--near);height:var(--tall);white-space:nowrap}
 .value input{padding:0;border:0;outline:0;background:none;text-align:right;font-size:var(--text-field);font-variant-numeric:tabular-nums}
 .source.line{border-radius:22px}
-button.more{display:block;width:100%;height:var(--tall);text-align:center;color:#8f8f8f}
+button.more{display:block;width:100%;height:var(--tall);text-align:center;color:rgba(255,255,255,.56)}
 .soft{color:var(--soft)}
 .graph{position:relative}
 .graph svg{position:relative;z-index:1}
 .graph::before,.graph::after{content:"";position:absolute;inset:-1px 0;border-radius:3px;transition:opacity .35s ease-out,background .35s ease-out}
-.graph::before{background:#262626}
+.graph::before{background:rgba(255,255,255,.15)}
 .graph::after{opacity:0}
 .hit .graph{--hour:rgba(255,255,255,.45)}
-.hit .graph::before{background:#b02f04}
-.hit .graph::after{background:repeating-linear-gradient(135deg,#b02f04 0 8px,#8a2402 8px 16px)}
+.hit .graph::before{background:var(--elements-phone-hit,#ffffff4d)}
+.hit .graph::after{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(0,0,0,.216) 8px 16px),var(--elements-phone-hit,#ffffff4d)}
 .hit:has(> .head[aria-expanded=true]) .graph::after{opacity:1}
 .held .graph{--ink:#000;--hour:rgba(0,0,0,.4)}
-.held .graph::before{background:#f5c400}
-.held .graph::after{opacity:1;background:repeating-linear-gradient(135deg,#f5c400 0 8px,#dba600 8px 16px)}
+.held .graph::before{background:var(--elements-phone-held,#fff)}
+.held .graph::after{opacity:1;background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(0,0,0,.12) 8px 16px),var(--elements-phone-held,#fff)}
 .graph.week{height:6px;border-radius:3px;overflow:hidden;background:var(--line)}
 .graph.week::before{content:none}
 .graph.week::after{inset:0}
@@ -81,10 +81,10 @@ button.set{width:100%}
 .who > div > span{display:block}
 .who > div > span + span{color:var(--soft)}
 .who > button{align-self:stretch;text-align:center}
-.who > button:active{background:#2c2c2c}
-.expired{background:#a5001a;color:#ffe14d}
-.expiring{background:#a85000;color:#fff}
-.valid{background:#0b4a2c;color:#a6f1f5}
+.who > button:active{background:rgba(255,255,255,.17)}
+.expired{background:var(--elements-phone-expired,#fff);color:var(--elements-phone-on-expired,#000)}
+.expiring{background:var(--elements-phone-expiring,#fff);color:var(--elements-phone-on-expiring,#000)}
+.valid{background:var(--elements-phone-valid,#fff);color:var(--elements-phone-on-valid,#000)}
 .set a{flex:none;color:inherit}
 .fold[inert]{height:0}
 .head:has(> .long){height:auto;min-height:var(--tall);padding:6px 0}

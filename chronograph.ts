@@ -3,8 +3,8 @@
 // "i actually liked the black dark first bright lines high contrast style"
 // 「[Opus 5.5] teranos/chronograph's chart (chronograph.py, chart), drawn by the package from what a sender says: a」
 // 「[Opus 5.5] panel a series, every panel on one scale, the time under them as the sender writes it, bands shaded」
-// 「[Opus 5.5] across every panel, brighter the shorter, and marks dashed in their own series' panel. Its lengths,」
-// 「[Opus 5.5] colours and scales are chronograph's own, so the two draw one picture. The values come binned: a」
+// 「[Opus 5.5] across every panel, brighter the shorter, and marks dashed in their own series' panel. Its lengths」
+// 「[Opus 5.5] and scales are chronograph's own, so the two draw one picture. The values come binned: a」
 // 「[Opus 5.5] number a bin, from `from`, `bin` seconds each; null is a gap, where chronograph has none.」
 
 /** One line: what it is of, and its numbers a bin, oldest first. */
@@ -45,15 +45,24 @@ export interface Chronograph {
 }
 
 // 「[Opus 5.5] chronograph.py's own: the page shows through, nothing here paints a ground.」
-const TEXT = '#e5e5e5';
-const DIM = '#a3a3a3';
-const GRID = '#404040';
-const BAND = '251,191,36';
-const BANDTEXT = '#fbbf24';
+// 「[Opus 5.6] Its words and lines are white, more of it or less; its series and its bands wear what the host gives.」
+const TEXT = '#fff';
+const DIM = 'rgba(255,255,255,0.64)';
+const GRID = 'rgba(255,255,255,0.25)';
+const BAND = 'var(--elements-chronograph-band,#fff)';
 const SHADE = 0.13;
 const BRIGHTEST = 0.6;
 const SHORT = 0.1;
-const BRIGHT = ['#4ade80', '#f87171', '#60a5fa', '#e879f9', '#facc15', '#2dd4bf', '#fb923c', '#d4d4d4'];
+const BRIGHT = [
+    'var(--elements-chronograph-1,#fff)',
+    'var(--elements-chronograph-2,#fff)',
+    'var(--elements-chronograph-3,#fff)',
+    'var(--elements-chronograph-4,#fff)',
+    'var(--elements-chronograph-5,#fff)',
+    'var(--elements-chronograph-6,#fff)',
+    'var(--elements-chronograph-7,#fff)',
+    'var(--elements-chronograph-8,#fff)',
+];
 /** How wide chronograph draws its chart: the least a Chronograph is drawn at, its place scrolling sideways on a narrower screen. */
 export const CHRONOGRAPH_WIDTH = 940;
 const W = CHRONOGRAPH_WIDTH, LEFT = 160, RIGHT = 20, TOP = 52, PANEL = 62, BETWEEN = 26, BOTTOM = 44;
@@ -87,10 +96,10 @@ export function chronographFrom(c: Chronograph): string {
         const a = Math.max(band.from, t0);
         const b = Math.min(band.to, t1);
         if (!(a < b)) continue;
-        out.push(`<rect data-chronograph="band" x="${f1(X(a))}" y="${TOP}" width="${f1(Math.max(X(b) - X(a), 2))}" height="${bottom - TOP}" fill="rgba(${BAND},${shade((b - a) / (t1 - t0)).toFixed(2)})"/>`);
+        out.push(`<rect data-chronograph="band" x="${f1(X(a))}" y="${TOP}" width="${f1(Math.max(X(b) - X(a), 2))}" height="${bottom - TOP}" fill="${BAND}" fill-opacity="${shade((b - a) / (t1 - t0)).toFixed(2)}"/>`);
         const half = 3.2 * band.label.length;
         const x = Math.min(Math.max((X(a) + X(b)) / 2, LEFT + half), W - RIGHT - half);
-        out.push(`<text data-chronograph="band-label" x="${f1(x)}" y="${bottom + 32}" font-size="11" font-family="sans-serif" fill="${BANDTEXT}" text-anchor="middle">${esc(band.label)}</text>`);
+        out.push(`<text data-chronograph="band-label" x="${f1(x)}" y="${bottom + 32}" font-size="11" font-family="sans-serif" fill="${BAND}" text-anchor="middle">${esc(band.label)}</text>`);
     }
     names.forEach((name, k) => {
         const y0 = TOP + k * (PANEL + BETWEEN);

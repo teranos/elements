@@ -593,11 +593,11 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             head.append(whose, how);
             const line = document.createElement('div');
             line.dataset.usageLine = '';
-            for (const [prop, v] of Object.entries({ display: 'flex', height: '6px', 'border-radius': '3px', overflow: 'hidden', background: '#2a2a2c' })) line.style.setProperty(prop, v);
+            for (const [prop, v] of Object.entries({ display: 'flex', height: '6px', 'border-radius': '3px', overflow: 'hidden', background: 'rgba(255,255,255,0.16)' })) line.style.setProperty(prop, v);
             // 「[Opus 5.5] Its three parts touch: one strip.」
             gapAt(line, 'none');
             const share = (v: number) => `${Math.min(100, Math.max(0, (v / most) * 100))}%`;
-            for (const [which, colour, width] of [['took', '#ff3b30', share(took)], ['will', '#ff9500', share(will)], ['left', '#34c759', share(left - will)]] as const) {
+            for (const [which, colour, width] of [['took', 'var(--elements-usage-took,#fff)', share(took)], ['will', 'var(--elements-usage-will,#ffffff99)', share(will)], ['left', 'var(--elements-usage-left,#ffffff4d)', share(left - will)]] as const) {
                 const piece = document.createElement('div');
                 piece.dataset.usagePart = which;
                 piece.style.setProperty('width', width);
@@ -609,8 +609,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             // 「[Opus 5.5] line the same width between them, so each step stands over the same step of the next.」
             node.style.setProperty('display', 'grid');
             node.style.setProperty('grid-template-columns', 'max-content 1fr max-content');
-            // 「[Opus 5.5] Their lines are the alert's red, as the island draws them.」
-            node.style.setProperty('--elements-sparkline-stroke', '#ff3b30');
+            // 「[Opus 5.6] Their lines are the colour of what was used, as the island draws them.」
+            node.style.setProperty('--elements-sparkline-stroke', 'var(--elements-usage-took,#fff)');
             for (const across of [head, line]) across.style.setProperty('grid-column', '1 / -1');
             node.append(head, line);
             // 「[Opus 5.5] Each thing that took it, by id, as a Roll holds its approvals: a Sparkline each.」
