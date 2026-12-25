@@ -44,9 +44,9 @@ function seenIn(node: HTMLElement): { left: number; top: number; right: number; 
 
 /**
  * 「[Opus 5.6] Draws a line already in the page over it: under `of`, above it where there is no room under, or across its head.」
- * 「[Opus 5.6] `gone` is what takes the line away, called when the line itself is pressed.」
+ * 「[Opus 5.6] `gone` is called when the line itself is pressed. Returns what takes the line away, and stops following the page for it.」
  */
-export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, where: 'by' | 'head' = 'by'): void {
+export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, where: 'by' | 'head' = 'by'): () => void {
     // 「[Opus 5.6] MEANS.no reads 4.5 to 1 on black and not on every ground it lies over, so it brings its own.」
     pin(line, {
         position: 'absolute',
@@ -75,11 +75,15 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
         gone();
     });
 
+    const still = () => {
+        document.removeEventListener('scroll', place, true);
+        window.removeEventListener('resize', place);
+    };
     let above: boolean | null = null;
     const place = () => {
+        // 「[Opus 5.6] Taken out with what held it, and not by whoever said it.」
         if (!line.isConnected) {
-            document.removeEventListener('scroll', place, true);
-            window.removeEventListener('resize', place);
+            still();
             return;
         }
         const seen = seenIn(line);
@@ -103,18 +107,38 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
     place();
     document.addEventListener('scroll', place, { capture: true, passive: true });
     window.addEventListener('resize', place);
+    return () => {
+        still();
+        line.remove();
+    };
 }
+
+/** 「[Opus 5.6] What a red field's border was, and how many say it is wrong.」 */
+interface Red { by: number; was: (readonly [name: string, value: string, priority: string])[] }
+const reds = new WeakMap<HTMLElement, Red>();
 
 /**
  * "If the inputfield became red border, that communicates it."
  * 「[Opus 5.6] A border it has already, so nothing under it moves. The ring of the focus stands clear of it, or it would cover it.」
- * 「[Opus 5.6] Returns what puts its border back as it was.」
+ * 「[Opus 5.6] Returns what takes this one's word back. Its host and any press may each say it is wrong: it is as it was once none does.」
  */
 export function reddened(field: HTMLElement): () => void {
-    const was = (['border-color', 'outline-offset'] as const).map((name) => [name, field.style.getPropertyValue(name), field.style.getPropertyPriority(name)] as const);
+    const red: Red = reds.get(field) ?? {
+        by: 0,
+        was: ['border-color', 'outline-offset'].map((name) => [name, field.style.getPropertyValue(name), field.style.getPropertyPriority(name)] as const),
+    };
+    reds.set(field, red);
+    red.by++;
     pin(field, { 'border-color': MEANS.no, 'outline-offset': '2px' });
+    field.setAttribute('aria-invalid', 'true');
+    let said = true;
     return () => {
-        for (const [name, value, priority] of was) {
+        if (!said) return;
+        said = false;
+        if (--red.by > 0) return;
+        reds.delete(field);
+        field.removeAttribute('aria-invalid');
+        for (const [name, value, priority] of red.was) {
             if (value) field.style.setProperty(name, value, priority);
             else field.style.removeProperty(name);
         }

@@ -261,6 +261,49 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         expect(field.getAttribute('aria-describedby')).toBe('hint');
     });
 
+    // 「[Opus 5.6] CodeRabbit on #143: each put back what it found, and the second found the first's red.」
+    for (const order of [[0, 1], [1, 0]] as const) {
+        test(`two presses that find one field wrong: it is wrong until both are done with it (${order.join(', then ')})`, async () => {
+            const field = document.createElement('input');
+            field.setAttribute('aria-describedby', 'hint');
+            document.body.appendChild(field);
+            let fail = true;
+            const two = ['save', 'send'].map((id) => place({ id, title: id, does: () => { if (fail) throw new AtField(field, `${id} needs a name`); } }).element);
+            for (const element of two) { element.click(); await settle(); }
+            expect(field.getAttribute('aria-describedby')!.split(' ')).toHaveLength(3);
+            fail = false;
+            two[order[0]]!.click();
+            await settle();
+            expect(isColor(field.style.getPropertyValue('border-color'), MEANS.no)).toBe(true);
+            expect(field.getAttribute('aria-invalid')).toBe('true');
+            two[order[1]]!.click();
+            await settle();
+            expect(field.style.getPropertyValue('border-color')).toBe('');
+            expect(field.hasAttribute('aria-invalid')).toBe(false);
+            expect(field.getAttribute('aria-describedby')).toBe('hint');
+        });
+    }
+
+    test('what is said listens to the page only while it is there', async () => {
+        const on = new Set<unknown>();
+        const undo = [document, window].map((target) => {
+            const { addEventListener: add, removeEventListener: remove } = target;
+            target.addEventListener = ((type: string, heard: unknown, how: never) => { if (type === 'scroll' || type === 'resize') on.add(`${type}`); add.call(target, type, heard as never, how); }) as never;
+            target.removeEventListener = ((type: string, heard: unknown, how: never) => { on.delete(`${type}`); remove.call(target, type, heard as never, how); }) as never;
+            return () => { target.addEventListener = add; target.removeEventListener = remove; };
+        });
+        try {
+            const { element } = place({ id: 'save', title: 'Save', does: () => { throw new Error('502 from the node'); } });
+            element.click();
+            await settle();
+            expect(on.size).toBe(2);
+            (element.nextElementSibling as HTMLElement).click();
+            expect(on.size).toBe(0);
+        } finally {
+            for (const back of undo) back();
+        }
+    });
+
     // What does not compile is press.misuse.ts's, under bun run typecheck.
     test('a caller with no types is stopped where the compiler stops a typed one', () => {
         const untyped = (said: Record<string, unknown>) => () => pressFrom(said as unknown as Press);

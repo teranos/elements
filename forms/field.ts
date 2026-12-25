@@ -111,9 +111,8 @@ export function fieldFrom(field: Field): FieldHandle {
         if (why === null) {
             unred?.();
             unred = null;
-            for (const name of ['aria-invalid', 'aria-description']) input.removeAttribute(name);
+            input.removeAttribute('aria-description');
         } else {
-            input.setAttribute('aria-invalid', 'true');
             input.setAttribute('aria-description', why);
             unred ??= reddened(input);
         }

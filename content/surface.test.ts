@@ -1071,6 +1071,19 @@ describe('Spike: when a check is said, and which are answered', () => {
         });
     }
 
+    test('a name every object has is no data: it is empty, and nothing is written on every object', () => {
+        const message = NAMED([NEEDED('/toString')]);
+        const { element, say } = drawn([message]);
+        expect(sendIn(element).getAttribute('aria-disabled')).toBe('true');
+        for (const path of ['/__proto__/spilled', '/constructor/spilled']) {
+            say([{ version: '1.0', updateDataModel: { surfaceId: 'named', path, value: 'yes' } }]);
+        }
+        const spilled = [({} as Record<string, unknown>).spilled, (Object as unknown as Record<string, unknown>).spilled];
+        delete (Object.prototype as unknown as Record<string, unknown>).spilled;
+        delete (Object as unknown as Record<string, unknown>).spilled;
+        expect(spilled).toEqual([undefined, undefined]);
+    });
+
     test('a check with no message says a value is needed', () => {
         const { element } = drawn([NAMED([NEEDED('/name')])]);
         left(inputIn(element));
@@ -1129,6 +1142,70 @@ describe('Jenny: two fields that are required, and an agent that says more', () 
         inputIn(element, 'mail').focus();
         say([{ version: '1.0', updateComponents: { surfaceId: 'named', components: [{ id: 'send_says', component: 'Text', text: 'send it' }] } }]);
         expect([wrongIn(element, 'name'), wrongIn(element, 'mail')]).toEqual(['A name is needed', null]);
+    });
+
+    // 「[Opus 5.6] CodeRabbit on #143: what a press waited for outlived the press.」
+    test('a press that no longer checks, or is gone and back, leaves no field wrong', async () => {
+        const message = NAMED();
+        const [, field, button] = message.createSurface.components as Record<string, unknown>[];
+        delete field!['@checks'];
+        const says = (...components: unknown[]) => ({ version: '1.0', updateComponents: { surfaceId: 'named', components } });
+        const { element, say } = drawn([message]);
+        const root = message.createSurface.components[0]!;
+        sendIn(element).click();
+        await settled();
+        expect(wrongIn(element)).toBe('A name is needed');
+        say([says({ ...root })]);
+        expect(wrongIn(element)).toBe('A name is needed');
+        const { '@checks': _, ...unchecked } = button!;
+        say([says(unchecked)]);
+        expect(wrongIn(element)).toBeNull();
+        say([says(button)]);
+        expect(wrongIn(element)).toBeNull();
+        sendIn(element).click();
+        await settled();
+        expect(wrongIn(element)).toBe('A name is needed');
+        say([says({ ...root, children: ['name'] })]);
+        expect(wrongIn(element)).toBeNull();
+        say([says({ ...root })]);
+        expect(wrongIn(element)).toBeNull();
+    });
+
+    describe('in a list', () => {
+        const PEOPLE = {
+            version: '1.0',
+            createSurface: {
+                surfaceId: 'named',
+                catalogId: CATALOG,
+                components: [
+                    { id: 'root', component: 'Column', children: { componentId: 'one', path: '/people' } },
+                    { id: 'one', component: 'Row', children: ['name', 'send'] },
+                    { id: 'name', component: 'TextField', label: 'Name', value: { '@path': 'name' }, '@checks': [NEEDED('name', 'A name is needed')] },
+                    { id: 'send', component: 'Button', child: 'send_says', '@checks': [NEEDED('name', 'A name is needed')], action: { event: { name: 'named' } } },
+                    { id: 'send_says', component: 'Text', text: 'send' },
+                ],
+                dataModel: { people: [{ name: '' }, { name: '' }, { name: '' }] },
+            },
+        };
+        const people = (...names: string[]) => ({ version: '1.0', updateDataModel: { surfaceId: 'named', path: '/people', value: names.map((name) => ({ name })) } });
+        const inputs = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLInputElement>('input'));
+        const wrong = (root: HTMLElement) => inputs(root).map((input) => input.getAttribute('aria-invalid') === 'true');
+
+        for (const [what, act] of [
+            ['its press pressed', (root: HTMLElement) => root.querySelectorAll<HTMLElement>('[data-press]')[1]!.click()],
+            ['left empty', (root: HTMLElement) => left(inputs(root)[1]!)],
+        ] as const) {
+            test(`${what}, the second is wrong, still when one is added, and what moves into its place is not`, async () => {
+                const { element, say } = drawn([PEOPLE]);
+                act(element);
+                await settled();
+                expect(wrong(element)).toEqual([false, true, false]);
+                say([people('', '', '', '')]);
+                expect(wrong(element)).toEqual([false, true, false, false]);
+                say([people('', '', '')]);
+                expect(wrong(element)).toEqual([false, false, false]);
+            });
+        }
     });
 
     test('a press the host refused says so, and a check that then fails holds it', async () => {

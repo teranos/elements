@@ -55,6 +55,27 @@ describe('Spike: what is wrong is said at the field', () => {
         expect(email.input.hasAttribute('aria-invalid')).toBe(false);
     });
 
+    test('found wrong by its host and by a press, it is wrong until neither says so', async () => {
+        const email = fieldFrom({ id: 'email', label: 'Email' });
+        let fail = true;
+        const send = pressFrom({ id: 'send', title: 'Send', does: () => { if (fail) throw new AtField(email.input, 'an email is needed'); } });
+        document.body.append(email.element, send.element);
+        const rest = email.input.style.getPropertyValue('border-color');
+        send.element.click();
+        await settle();
+        const red = email.input.style.getPropertyValue('border-color');
+        expect(red).not.toBe(rest);
+        email.wrong('it is empty');
+        fail = false;
+        send.element.click();
+        await settle();
+        expect(email.input.style.getPropertyValue('border-color')).toBe(red);
+        expect(email.input.getAttribute('aria-invalid')).toBe('true');
+        email.wrong(null);
+        expect(email.input.style.getPropertyValue('border-color')).toBe(rest);
+        expect(email.input.hasAttribute('aria-invalid')).toBe(false);
+    });
+
     test('a field with no label, a keyboard it has not, or a key it does not say is stopped', () => {
         const untyped = (field: unknown) => () => fieldFrom(field as Field);
         expect(untyped({ id: 'x', label: '' })).toThrow(TypeError);

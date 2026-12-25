@@ -401,8 +401,8 @@ export function pressFrom(press: Press): SquareHandle {
         element.setAttribute('aria-busy', String(stage === 'doing'));
     };
 
-    // The field a failure was said at, and what it pointed to before.
-    let misfilled: { field: HTMLElement; describedBy: string | null; unred: () => void } | null = null;
+    // 「[Opus 5.6] What takes back all that was said of the last failure.」
+    let away: (() => void) | null = null;
 
     // 「[Opus 5.6] Beside the press, not in it: what failed never changes the press's size.」
     // 「[Opus 5.6] Over the page, so nothing around it moves. A field's own is its red border.」
@@ -411,26 +411,31 @@ export function pressFrom(press: Press): SquareHandle {
         said.dataset.pressSaid = press.id;
         said.id = `elements-press-said-${++sayings}`;
         if (err instanceof AtField) {
-            misfilled = { field: err.field, describedBy: err.field.getAttribute('aria-describedby'), unred: reddened(err.field) };
-            err.field.setAttribute('aria-invalid', 'true');
-            err.field.setAttribute('aria-describedby', misfilled.describedBy === null ? said.id : `${misfilled.describedBy} ${said.id}`);
-            unseen(said);
-            err.field.after(said);
+            const { field } = err;
+            const line = said;
+            const unred = reddened(field);
+            const described = () => (field.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== line.id);
+            field.setAttribute('aria-describedby', [...described(), line.id].join(' '));
+            unseen(line);
+            field.after(line);
+            away = () => {
+                unred();
+                // 「[Opus 5.6] Only its own: what else the field points to is another's.」
+                const rest = described();
+                if (rest.length) field.setAttribute('aria-describedby', rest.join(' '));
+                else field.removeAttribute('aria-describedby');
+                line.remove();
+            };
         } else {
             element.after(said);
-            sayOver(said, element, unsay);
+            away = sayOver(said, element, unsay);
         }
     };
 
     const unsay = () => {
-        said?.remove();
+        away?.();
+        away = null;
         said = null;
-        if (misfilled === null) return;
-        misfilled.unred();
-        misfilled.field.removeAttribute('aria-invalid');
-        if (misfilled.describedBy === null) misfilled.field.removeAttribute('aria-describedby');
-        else misfilled.field.setAttribute('aria-describedby', misfilled.describedBy);
-        misfilled = null;
     };
 
     const pressed = async () => {

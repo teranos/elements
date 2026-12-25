@@ -121,7 +121,7 @@ export function switchFrom(sw: Switch): SwitchHandle {
 
     let value = sw.value;
     let busy = false;
-    let said: HTMLElement | null = null;
+    let away: (() => void) | null = null;
     // 「[Sonnet 5.5] Said by the host while a press was in flight: what the host knows outranks what the press was told.」
     let toldDuring = false;
 
@@ -142,17 +142,17 @@ export function switchFrom(sw: Switch): SwitchHandle {
     };
 
     const unsay = () => {
-        said?.remove();
-        said = null;
+        away?.();
+        away = null;
     };
 
     // 「[Sonnet 5.5] Beside the switch, never in it: what failed never changes the switch's size.」
     // 「[Opus 5.6] Over the page (forms/said.ts), so nothing around it moves either.」
     const say = (err: unknown) => {
-        said = failure(err);
+        const said = failure(err);
         said.dataset.switchSaid = sw.id;
         element.after(said);
-        sayOver(said, element, unsay);
+        away = sayOver(said, element, unsay);
     };
 
     const pressed = async () => {
