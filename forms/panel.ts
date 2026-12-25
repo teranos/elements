@@ -75,6 +75,8 @@ const SWIPE_FLICK_SPEED = 0.5;
 /** px: a flick shorter than this is a finger settling, not a flick */
 const SWIPE_FLICK_MIN = 24;
 
+const grabberTop = (panel: HTMLElement): string => `${(parseFloat(panel.style.paddingTop) || 0) + GRABBER_INSET}px`;
+
 /**
  * A grabber at the top of a panel on a touch screen (Apple Human Interface
  * Guidelines, Sheets: a grabber shows a sheet can be swiped). It is the bar's
@@ -92,7 +94,7 @@ function showGrabber(panel: HTMLElement): void {
     grabber.style.left = '50%';
     grabber.style.transform = 'translateX(-50%)';
     // Below the device's own edge, which the panel's top padding keeps clear (keepInsideSafeArea).
-    grabber.style.top = `${(parseFloat(panel.style.paddingTop) || 0) + GRABBER_INSET}px`;
+    grabber.style.top = grabberTop(panel);
     grabber.style.width = `${GRABBER_WIDTH}px`;
     grabber.style.height = `${GRABBER_HEIGHT}px`;
     grabber.style.borderRadius = `${GRABBER_HEIGHT / 2}px`;
@@ -141,12 +143,23 @@ function unfoldStrip(panel: HTMLElement): void {
 }
 
 /**
+ * "currently it only allows me to drag down. But what if we could drag it up? So it covers the top half of the screen."
+ * 「[Opus 5.6] A panel over half the screen has another half to go to: up from the lower one, down from the upper one.」
+ */
+interface Halves {
+    /** 「[Opus 5.6] px from where it stands to the other half: less than 0 is up.」 */
+    away(): number;
+    /** 「[Opus 5.6] It stands in the other half.」 */
+    cross(): void;
+}
+
+/**
  * A finger on the title bar drags the panel down after it. Let go far enough,
  * or with a flick, and it goes to the tray as its minimize button sends it;
  * short of that, it comes back. A press on a button in the bar is the button's.
  * The mouse is left to the bar as it was. Returns the listeners' removal.
  */
-function attachSwipeToTray(panel: HTMLElement, titleBar: HTMLElement, toTray: () => void): () => void {
+function attachSwipeToTray(panel: HTMLElement, titleBar: HTMLElement, toTray: () => void, halves?: Halves): () => void {
     const controller = new AbortController();
     const { signal } = controller;
     let startY = 0;
@@ -158,10 +171,14 @@ function attachSwipeToTray(panel: HTMLElement, titleBar: HTMLElement, toTray: ()
         const from = dy;
         swiping = false;
         dy = 0;
+        glide(from);
+    };
+    // 「[Opus 5.6] From `from` px off where it stands, to there.」
+    const glide = (from: number) => {
         panel.style.transform = '';
         // With Reduce Motion on, it is simply back (getSwipeReturnDuration).
         const duration = getSwipeReturnDuration();
-        if (from > 0 && duration > 0 && typeof panel.animate === 'function') {
+        if (from !== 0 && duration > 0 && typeof panel.animate === 'function') {
             panel.animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], { duration, easing: 'ease-out' });
         }
     };
@@ -193,13 +210,16 @@ function attachSwipeToTray(panel: HTMLElement, titleBar: HTMLElement, toTray: ()
         const down = touch.clientY - startY;
         if (!swiping) {
             if (Math.abs(down) < SWIPE_SLOP && Math.abs(touch.clientX - startX) < SWIPE_SLOP) return;
-            // Up, or more sideways than down: the finger is doing something else.
-            if (down <= 0 || Math.abs(touch.clientX - startX) > down) { landed = false; return; }
+            // Up with no half up there, or more sideways than down: the finger is doing something else.
+            const upToo = halves !== undefined && halves.away() < 0;
+            if ((down <= 0 && !upToo) || Math.abs(touch.clientX - startX) > Math.abs(down)) { landed = false; return; }
             swiping = true;
         }
         // The finger is moving the panel, not the page behind it.
         e.preventDefault();
-        dy = Math.max(0, down);
+        // 「[Opus 5.6] No further than the other half, which from the upper one is down.」
+        const away = halves?.away() ?? 0;
+        dy = away > 0 ? Math.min(away, Math.max(0, down)) : Math.max(away, down);
         panel.style.transform = `translateY(${dy}px)`;
     }, { signal, passive: false });
 
@@ -207,9 +227,21 @@ function attachSwipeToTray(panel: HTMLElement, titleBar: HTMLElement, toTray: ()
         landed = false;
         if (!swiping) return;
         const elapsed = Math.max(1, performance.now() - startAt);
-        const far = dy >= window.innerHeight * SWIPE_DISMISS_FRACTION;
-        const flick = dy >= SWIPE_FLICK_MIN && dy / elapsed >= SWIPE_FLICK_SPEED;
+        const moved = Math.abs(dy);
+        const far = moved >= window.innerHeight * SWIPE_DISMISS_FRACTION;
+        const flick = moved >= SWIPE_FLICK_MIN && moved / elapsed >= SWIPE_FLICK_SPEED;
         if (!far && !flick) { back(); return; }
+        const away = halves?.away() ?? 0;
+        if (halves && away !== 0 && Math.sign(dy) === Math.sign(away)) {
+            const from = dy - away;
+            swiping = false;
+            dy = 0;
+            // 「[Opus 5.6] It is measured where it stands, not where the finger has it.」
+            panel.style.transform = '';
+            halves.cross();
+            glide(from);
+            return;
+        }
         // Where the finger left it is where it leaves from.
         swiping = false;
         panel.style.transform = '';
@@ -480,7 +512,21 @@ export function morphDotToPanel(
         });
 
         // Swiped down by its title bar, it goes where the minimize button sends it.
-        swipeCleanups.set(element, attachSwipeToTray(element, titleBar, toRest));
+        swipeCleanups.set(element, attachSwipeToTray(element, titleBar, toRest, half ? {
+            away: () => (element.classList.contains('panel--from-top') ? 1 : -1) * (window.innerHeight - (parseFloat(element.style.height) || panelHeight)),
+            cross: () => {
+                const up = !element.classList.contains('panel--from-top');
+                element.classList.toggle('panel--from-top', up);
+                element.classList.toggle('panel--from-bottom', !up);
+                element.style.top = `${up ? 0 : window.innerHeight - (parseFloat(element.style.height) || panelHeight)}px`;
+                // 「[Opus 5.6] The edge that is pulled is the one that faces the page.」
+                cleanupResize(element);
+                resizeCleanups.set(element, attachResizeHandle(element, up ? 'from-top' : 'from-bottom'));
+                keepInsideSafeArea(element);
+                const grabber = element.querySelector<HTMLElement>(':scope > .panel-grabber');
+                if (grabber) grabber.style.top = grabberTop(element);
+            },
+        } : undefined));
 
         // Attach resize handle
         const cleanupFn = attachResizeHandle(element, direction);
