@@ -1,4 +1,4 @@
-// Said over the page: what a press could not do, where it is seen and moves nothing.
+// 「[Opus 5.6] Said over the page: what a press could not do, where it is seen and moves nothing.」
 
 // "The fact that things can jump from under your finger and allow you to mishit"
 // 「[Opus 5.6] A line put between things pushes what is after it. This one is out of the flow, so every box stays where it is.」
