@@ -381,8 +381,8 @@ export function pressFrom(press: Press): SquareHandle {
             again.remove();
             again = null;
         }
-        // At rest one look whatever it does. Armed it is filled with what its outline says: its ink,
-        // no's colour only when the second press cannot be undone, creates' and shimmering only when it creates.
+        // 「[Opus 5.6] At rest one look whatever it does. Armed it is filled with what its outline says: its ink,」
+        // 「[Opus 5.6] no's colour only when the second press cannot be undone, creates' and shimmering only when it creates.」
         const lit = stage === 'armed';
         const no = lit && press.irrevocable === true;
         const creates = lit && press.creates === true;
