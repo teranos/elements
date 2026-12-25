@@ -210,7 +210,7 @@ function attachSwipeToTray(panel: HTMLElement, titleBar: HTMLElement, toTray: ()
         const down = touch.clientY - startY;
         if (!swiping) {
             if (Math.abs(down) < SWIPE_SLOP && Math.abs(touch.clientX - startX) < SWIPE_SLOP) return;
-            // Up with no half up there, or more sideways than down: the finger is doing something else.
+            // 「[Opus 5.6] Up with no half up there, or more sideways than down: the finger is doing something else.」
             const upToo = halves !== undefined && halves.away() < 0;
             if ((down <= 0 && !upToo) || Math.abs(touch.clientX - startX) > Math.abs(down)) { landed = false; return; }
             swiping = true;
