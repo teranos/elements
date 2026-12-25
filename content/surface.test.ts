@@ -1217,3 +1217,36 @@ describe('Jenny: two fields that are required, and an agent that says more', () 
         expect(sendIn(element).getAttribute('aria-disabled')).toBe('true');
     });
 });
+
+// "Why can't the divider be a divider?"
+describe('Tim: a Divider is a line between two things', () => {
+    const between = (root: string, divider: Record<string, unknown> = {}) => ({
+        version: '1.0',
+        createSurface: {
+            surfaceId: 'beds', catalogId: CATALOG,
+            components: [
+                { id: 'root', component: root, children: ['garden', 'line', 'shed'] },
+                { id: 'garden', component: 'Text', text: 'Garden' },
+                { id: 'line', component: 'Divider', ...divider },
+                { id: 'shed', component: 'Text', text: 'Shed' },
+            ],
+        },
+    });
+    const line = (element: HTMLElement) => element.querySelector<HTMLElement>('[data-surface-component="line"]')!;
+
+    test('lying, where the agent says no axis', () => {
+        const drew = line(drawn([between('Column')]).element);
+        expect([drew.tagName, drew.dataset.divider]).toEqual(['HR', 'horizontal']);
+        expect(drew.previousElementSibling!.textContent).toBe('Garden');
+        expect(drew.nextElementSibling!.textContent).toBe('Shed');
+    });
+
+    test('standing, where the agent says vertical', () => {
+        expect(line(drawn([between('Row', { axis: 'vertical' })]).element).dataset.divider).toBe('vertical');
+    });
+
+    test('an axis there is none of is said, never guessed', () => {
+        const { element } = drawn([between('Column', { axis: 'diagonal' })]);
+        expect(element.querySelector('[data-surface-undrawn="Divider"]')!.textContent).toBe('Divider with axis diagonal is not drawn');
+    });
+});

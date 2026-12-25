@@ -13,6 +13,7 @@
  */
 
 import { checkboxFrom } from '../forms/checkbox';
+import { dividerFrom } from '../divider';
 import { pressFrom } from '../forms/press';
 import { failure, sayOver } from '../forms/said';
 import { pillFrom } from '../forms/pill';
@@ -372,6 +373,15 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             laid(c, kind === 'Row' || (kind === 'List' && c.direction === 'horizontal') ? 'row' : 'column', node);
             holds(c, node, scope, held, nth);
             return node;
+        }
+
+        // 「[Opus 5.6] The line itself is the component: nothing around it, so it reaches as far as what holds it.」
+        if (kind === 'Divider') {
+            const axis = c.axis ?? 'horizontal';
+            if (axis !== 'horizontal' && axis !== 'vertical') return undrawn(kind, `Divider with axis ${String(axis)} is not drawn`);
+            const line = dividerFrom({ axis });
+            line.dataset.surfaceComponent = componentId;
+            return line;
         }
 
         if (kind === 'Button') {

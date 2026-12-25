@@ -150,6 +150,9 @@ const SIZE_IN: Readonly<Record<Form, PressSize>> = Object.freeze({
     pill: 'sm',
     pillOpen: 'sm',
     inputfield: 'sm',
+    card: 'sm',
+    cardOpen: 'md',
+    menu: 'sm',
 });
 
 /** The box a press is in a form, or on the bare page. A square is square in every one. */
