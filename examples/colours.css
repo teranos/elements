@@ -1,5 +1,5 @@
 /* "it should be like provided by the host. What those colors are"
-   「[Opus 5.6] Every colour the package asks its host for, given. Copy it, and say your own. What is not given is black or white.」 */
+   「[Opus 5.6] Every colour the package asks its host for, given. Copy it, and say your own. What is not given is black, white or a grey.」 */
 :root {
   /* 「[Opus 5.6] An element, and its words.」 */
   --elements-body: rgba(35, 35, 38, 0.92);

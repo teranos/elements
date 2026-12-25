@@ -35,7 +35,7 @@ const onBlack = (c: string): string => {
 };
 
 // "it should be like provided by the host. What those colors are"
-for (const [whose, given] of [['as the examples give them', true], ['given none, black and white', false]] as const) {
+for (const [whose, given] of [['as the examples give them', true], ['given none, the greys of the package', false]] as const) {
     const of = (asked: string) => onBlack(coloured(asked, given));
 
     describe(`Tim: as words on black, ${whose}`, () => {

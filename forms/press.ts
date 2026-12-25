@@ -19,7 +19,7 @@ export { AX };
 
 // 「[Opus 5.5] CodeRabbit on #115: faded to 0.4, a held press read 3.32 to 1. "A colour that fails it is fixed, never excused."」
 /** What a press held back, or an option not yet to be chosen, is drawn in. */
-export const HELD = 'var(--elements-held,#ffffff99)';
+export const HELD = 'var(--elements-held,#999999)';
 
 /** How long an armed press waits for its second press before it is at rest again. */
 export const ARMED_FOR_MS = 5000;

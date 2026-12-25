@@ -73,8 +73,8 @@ export interface Element {
 }
 
 // "I don't think elements should be having opinions on color"
-// 「[Opus 5.6] The host's to give, by name (examples/colours.css); given none, black and white.」
-export const DEFAULT_COLOR = 'var(--elements-body,#000)';
+// 「[Opus 5.6] The host's to give, by name (examples/colours.css); given none, elements' own greys.」
+export const DEFAULT_COLOR = 'var(--elements-body,#232323eb)';
 export const DEFAULT_TEXT_COLOR = 'var(--elements-text,#fff)';
 
 // Function to check if user prefers reduced motion

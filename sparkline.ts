@@ -7,9 +7,9 @@ import { tooltipFrom, type TooltipTiming } from './forms/tooltip';
 import { gapAt } from './gap';
 
 // No space after the comma: happy-dom drops a var() whose fallback has one.
-const STROKE = 'var(--elements-sparkline-stroke,#fff)';
-const WHOLE_STROKE = 'var(--elements-sparkline-whole-stroke,#fff)';
-const MUTE = 'var(--elements-sparkline-mute,#ffffff99)';
+const STROKE = 'var(--elements-sparkline-stroke,#737373)';
+const WHOLE_STROKE = 'var(--elements-sparkline-whole-stroke,#a3a3a3)';
+const MUTE = 'var(--elements-sparkline-mute,#737373)';
 
 /** A value for a double-quoted HTML attribute, whatever it holds: only an ampersand and a double quote change one. */
 function attr(value: string): string {
@@ -44,7 +44,7 @@ export function renderSparkline(data: (number | null)[], at?: string[], name?: s
 }
 
 // 「[Opus 5.5] No space after the comma: happy-dom drops a var() whose fallback has one.」
-const STEP = 'var(--elements-sparkline-step,#ffffff40)';
+const STEP = 'var(--elements-sparkline-step,#87878773)';
 
 /** A number in a drawing, to the hundredth. */
 const at2 = (n: number) => String(Math.round(n * 100) / 100);

@@ -469,7 +469,7 @@ function putStylesheetInPage(): void {
 .elements-spawn-menu:has(.elements-spawn-item:hover) .elements-spawn-item:not(:hover){opacity:.35}
 .elements-spawn-item:active{transform:scale(.95)!important}
 .elements-spawn-item:focus-visible{outline:2px solid var(--elements-focus,#fff);outline-offset:2px}
-.elements-spawn-reveal{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateZ(0);background:var(--elements-ground,#000);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:12px 16px;color:rgba(255,255,255,.85);max-width:240px;pointer-events:none;opacity:0;transition:opacity .2s ease;text-align:left}
+.elements-spawn-reveal{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateZ(0);background:var(--elements-ground,#1a1a1af2);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:12px 16px;color:rgba(255,255,255,.85);max-width:240px;pointer-events:none;opacity:0;transition:opacity .2s ease;text-align:left}
 .elements-spawn-item:hover .elements-spawn-reveal{opacity:1;pointer-events:auto}
 .elements-spawn-reveal strong{display:block;margin-bottom:${GAPS.sm}px}
 .elements-spawn-desc{color:rgba(255,255,255,.65);line-height:1.4}
