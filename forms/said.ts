@@ -75,10 +75,22 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
         gone();
     });
 
-    // 「[Opus 5.6] Taken out with what held it, and not by whoever said it: it has no size then, and this is told at once.」
-    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (!line.isConnected) still(); }) : null;
+    // 「[Opus 5.6] Told at once as it is put in the page, or taken out with what held it and not by whoever said it: its size is none then.」
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => follow()) : null;
+    let following = false;
+    const follow = () => {
+        if (!line.isConnected) {
+            still();
+            return;
+        }
+        if (following) return;
+        following = true;
+        place();
+        document.addEventListener('scroll', place, { capture: true, passive: true });
+        window.addEventListener('resize', place);
+    };
     const still = () => {
-        watch?.disconnect();
+        following = false;
         document.removeEventListener('scroll', place, true);
         window.removeEventListener('resize', place);
     };
@@ -106,11 +118,10 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
             top: `${parseFloat(line.style.top) + (top - is.top) / scale}px`,
         });
     };
-    place();
-    document.addEventListener('scroll', place, { capture: true, passive: true });
-    window.addEventListener('resize', place);
+    follow();
     watch?.observe(line);
     return () => {
+        watch?.disconnect();
         still();
         line.remove();
     };

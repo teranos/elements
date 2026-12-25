@@ -300,6 +300,39 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         expect(field.getAttribute('aria-invalid')).toBe('grammar');
     });
 
+    // 「[Opus 5.6] CodeRabbit on #143: it failed once its window was gone, and listened to the page all the same.」
+    test('a press that fails out of the page listens to nothing, and is said over it once it is in', async () => {
+        let heard = 0;
+        const add = document.addEventListener;
+        document.addEventListener = ((type: string, ...rest: [never, never]) => { if (type === 'scroll') heard++; add.call(document, type, ...rest); }) as never;
+        const Real = globalThis.ResizeObserver;
+        const told: (() => void)[] = [];
+        globalThis.ResizeObserver = class { constructor(tell: () => void) { told.push(tell); } observe() {} unobserve() {} disconnect() {} } as never;
+        try {
+            const { element } = pressFrom({ id: 'save', title: 'Save', does: () => { throw new Error('502 from the node'); } });
+            const window_ = document.createElement('div');
+            window_.appendChild(element);
+            element.click();
+            await settle();
+            expect(element.nextElementSibling!.textContent).toBe('502 from the node');
+            expect(heard).toBe(0);
+            document.body.appendChild(window_);
+            for (const tell of told) tell();
+            for (const tell of told) tell();
+            expect(heard).toBe(1);
+            // 「[Opus 5.6] Put away with its window, and back.」
+            window_.remove();
+            for (const tell of told) tell();
+            document.body.appendChild(window_);
+            for (const tell of told) tell();
+            expect(heard).toBe(2);
+            window_.remove();
+        } finally {
+            document.addEventListener = add;
+            globalThis.ResizeObserver = Real;
+        }
+    });
+
     test('what is said listens to the page only while it is there', async () => {
         const on = new Set<unknown>();
         const undo = [document, window].map((target) => {
