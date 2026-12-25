@@ -121,6 +121,23 @@ export interface FormTable {
      * 「[Opus 5.5] pills, one element. content/say.ts. Never in the tray.」
      */
     readonly inputfield: { readonly opensFromTray: false };
+
+    /**
+     * "the card should be its own element". forms/card.ts: resting as a card in a place of its own, showing its face.
+     * 「[Opus 5.6] Never in the tray.」
+     */
+    readonly card: { readonly opensFromTray: false };
+
+    /**
+     * 「[Opus 5.6] The card pressed: the same element grown to the screen, what it holds in it. forms/card.ts; swiped left to right it」
+     * 「[Opus 5.6] shrinks back into the card.」
+     */
+    readonly cardOpen: { readonly opensFromTray: false };
+
+    /**
+     * "the left side swipe menu bar": 「[Opus 5.6] at the left edge, out of sight until the way out leads to it. menu.ts.」
+     */
+    readonly menu: { readonly opensFromTray: false };
 }
 
 // Annotated here rather than only on FORMS: a literal assigned straight
@@ -140,6 +157,9 @@ const TABLE: FormTable = {
     pill: { opensFromTray: false },
     pillOpen: { opensFromTray: false },
     inputfield: { opensFromTray: false },
+    card: { opensFromTray: false },
+    cardOpen: { opensFromTray: false },
+    menu: { opensFromTray: false },
 };
 
 export const FORMS: FormTable = Object.freeze(TABLE);

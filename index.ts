@@ -170,6 +170,14 @@ export { pressFrom, pressSizeFor, AtField, MEANS, ON_MEANS, HELD, CREATES, SQUAR
 export { fieldFrom, KEYBOARDS } from './forms/field';
 export { checkboxFrom } from './forms/checkbox';
 export { dividerFrom } from './divider';
+export { cardFrom } from './forms/card';
+export type { Card, CardHandle } from './forms/card';
+export { menuFrom } from './menu';
+export type { Menu, MenuHandle, MenuRow } from './menu';
+export { deeper } from './levels';
+export type { Level } from './levels';
+export { wayOut } from './way-out';
+export type { Step } from './way-out';
 export { flowFrom } from './forms/flow';
 export { AX } from './forms/ax';
 export type { Flow, FlowStep, FlowHandle } from './forms/flow';
