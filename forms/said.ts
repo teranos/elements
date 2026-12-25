@@ -75,13 +75,15 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
         gone();
     });
 
+    // 「[Opus 5.6] Taken out with what held it, and not by whoever said it: it has no size then, and this is told at once.」
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (!line.isConnected) still(); }) : null;
     const still = () => {
+        watch?.disconnect();
         document.removeEventListener('scroll', place, true);
         window.removeEventListener('resize', place);
     };
     let above: boolean | null = null;
     const place = () => {
-        // 「[Opus 5.6] Taken out with what held it, and not by whoever said it.」
         if (!line.isConnected) {
             still();
             return;
@@ -107,14 +109,15 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
     place();
     document.addEventListener('scroll', place, { capture: true, passive: true });
     window.addEventListener('resize', place);
+    watch?.observe(line);
     return () => {
         still();
         line.remove();
     };
 }
 
-/** 「[Opus 5.6] What a red field's border was, and how many say it is wrong.」 */
-interface Red { by: number; was: (readonly [name: string, value: string, priority: string])[] }
+/** 「[Opus 5.6] What a red field's border was, what it said of itself, and how many say it is wrong.」 */
+interface Red { by: number; said: string | null; was: (readonly [name: string, value: string, priority: string])[] }
 const reds = new WeakMap<HTMLElement, Red>();
 
 /**
@@ -125,6 +128,7 @@ const reds = new WeakMap<HTMLElement, Red>();
 export function reddened(field: HTMLElement): () => void {
     const red: Red = reds.get(field) ?? {
         by: 0,
+        said: field.getAttribute('aria-invalid'),
         was: ['border-color', 'outline-offset'].map((name) => [name, field.style.getPropertyValue(name), field.style.getPropertyPriority(name)] as const),
     };
     reds.set(field, red);
@@ -137,7 +141,8 @@ export function reddened(field: HTMLElement): () => void {
         said = false;
         if (--red.by > 0) return;
         reds.delete(field);
-        field.removeAttribute('aria-invalid');
+        if (red.said === null) field.removeAttribute('aria-invalid');
+        else field.setAttribute('aria-invalid', red.said);
         for (const [name, value, priority] of red.was) {
             if (value) field.style.setProperty(name, value, priority);
             else field.style.removeProperty(name);

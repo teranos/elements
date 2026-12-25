@@ -103,6 +103,11 @@ function read(data: unknown, pointer: string): unknown {
     return at;
 }
 
+/** 「[Opus 5.6] As its own, whatever it is called: `__proto__` assigned would be what it is made of, not what it holds.」 */
+const put = (at: object, key: PropertyKey, value: unknown): void => {
+    Object.defineProperty(at, key, { value, writable: true, enumerable: true, configurable: true });
+};
+
 /** Writes a value where a pointer says, making what holds it on the way; undefined takes it away. Returns the data. */
 function written(data: unknown, pointer: string, value: unknown): unknown {
     const path = steps(pointer);
@@ -113,12 +118,12 @@ function written(data: unknown, pointer: string, value: unknown): unknown {
         const key = (Array.isArray(at) ? Number(step) : step) as never;
         if (i === path.length - 1) {
             if (value === undefined && !Array.isArray(at)) delete at[key];
-            else at[key] = value as never;
+            else put(at, key, value);
             return;
         }
         // 「[Opus 5.6] Only what is its own is written into, never what every object shares.」
         const next = owns(at, key) ? at[key] as unknown : undefined;
-        if (!isObject(next) && !Array.isArray(next)) (at[key] as unknown) = {};
+        if (!isObject(next) && !Array.isArray(next)) put(at, key, {});
         at = at[key] as Json | unknown[];
     });
     return root;
@@ -177,8 +182,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     let pressChecks = new Map<string, Check[]>();
     /** 「[Opus 5.6] The fields that are drawn, each showing whether it is wrong: asked once every press is drawn too.」 */
     let shows: (() => void)[] = [];
-    /** 「[Opus 5.6] Each list that is drawn, by where it is in the data, as its items last were.」 */
-    const lists = new Map<string, string[]>();
+    /** 「[Opus 5.6] Where in the data each list is that was drawn.」 */
+    const lists = new Set<string>();
     /** 「[Opus 5.6] All is being drawn anew: an input that loses the focus by being taken out was not left by anybody.」 */
     let drawing = false;
 
@@ -287,11 +292,28 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         return null;
     };
 
-    /** 「[Opus 5.6] The items of a list are others now: what was so of the ones that stood in their places is not so of them.」 */
+    /** 「[Opus 5.6] What stands here is another now: what was so of the one that stood in its place is not so of it.」 */
     const forget = (path: string) => {
         const under = (at: string) => at.startsWith(`${path}/`);
         for (const [name, scope] of beenIn) if (under(`${scope}/`)) beenIn.delete(name);
         for (const paths of waitedFor.values()) for (const at of paths) if (under(at)) paths.delete(at);
+    };
+    /**
+     * 「[Opus 5.6] The agent writes the data. An item it says anew, whole, may be another; one it writes in is the same one still.」
+     * 「[Opus 5.6] Added to at its end, a list's items stand where they stood. Fewer, which one went is not known, and none is told」
+     * 「[Opus 5.6] off for another.」
+     */
+    const told = (path: string, v: unknown) => {
+        const at = `/${steps(path).map((step) => step.split('~').join('~0').split('/').join('~1')).join('/')}`;
+        const items = (list: string) => { const is = read(data, list); return Array.isArray(is) ? is.map((item) => JSON.stringify(item) ?? '') : []; };
+        const were = Array.from(lists, (list) => [list, items(list)] as const);
+        data = written(data, path, v);
+        for (const [list, was] of were) {
+            const now = items(list);
+            const others = was.flatMap((item, i) => (item === now[i] ? [] : [`${list}/${i}`]));
+            if (now.length < was.length || (now.length > was.length && others.length)) forget(list);
+            else for (const item of others) if (at === '/' || `${item}/`.startsWith(`${at}/`)) forget(item);
+        }
     };
 
     const holds = (c: Json, node: HTMLElement, scope: string, held: ReadonlySet<string>, nth: string) => {
@@ -304,19 +326,10 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             const path = from(scope, children.path);
             const many = () => { const list = read(data, path); return Array.isArray(list) ? list.length : -1; };
             const was = many();
-            const items = () => { const list = read(data, path); return Array.isArray(list) ? list.map((item) => JSON.stringify(item) ?? '') : []; };
-            // 「[Opus 5.6] Added to at its end, each stands where it stood. Else which one went is not known, and none is told off for another.」
-            const stood = lists.get(path);
-            const now = items();
-            if (stood && stood.length !== now.length && !(now.length > stood.length && stood.every((item, i) => item === now[i]))) forget(path);
-            lists.set(path, now);
+            lists.add(path);
             for (let i = 0; i < was; i++) node.appendChild(drawn(children.componentId, `${path}/${i}`, held, `${nth}-${i}`));
             // 「[Fable 5.2] As many as it drew: each still reads its own item. More or fewer, the surface is drawn anew.」
-            readers.push(() => {
-                if (many() !== was) return true;
-                lists.set(path, items());
-                return false;
-            });
+            readers.push(() => many() !== was);
         }
     };
 
@@ -852,7 +865,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             }
             if (kind === 'updateDataModel') {
                 // 「[Fable 5.2] A value said null is taken away (agent_to_renderer.json, updateDataModel).」
-                data = written(data, typeof says.path === 'string' ? says.path : '/', says.value === null ? undefined : copy(says.value));
+                told(typeof says.path === 'string' ? says.path : '/', says.value === null ? undefined : copy(says.value));
             }
             if (kind === 'deleteSurface') {
                 deleted = true;

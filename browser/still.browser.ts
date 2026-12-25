@@ -95,3 +95,25 @@ test.describe('Jenny: what is said goes where its press goes', () => {
         expect(Math.abs(await apart() - before)).toBeLessThan(1);
     });
 });
+
+test.describe('Spike: what is said goes with what held it', () => {
+    test('its window taken out from under it, it follows the page no longer, before anything scrolls', async ({ page, hasTouch }) => {
+        await page.addInitScript(() => {
+            const on = new Set<unknown>();
+            (window as unknown as { on: Set<unknown> }).on = on;
+            for (const target of [document, window] as EventTarget[]) {
+                const { addEventListener: add, removeEventListener: remove } = target;
+                target.addEventListener = (type: string, heard: never, how: never) => { if (type === 'scroll' || type === 'resize') on.add(heard); add.call(target, type, heard, how); };
+                target.removeEventListener = (type: string, heard: never, how: never) => { on.delete(heard); remove.call(target, type, heard, how); };
+            }
+        });
+        const listening = () => page.evaluate(() => (window as unknown as { on: Set<unknown> }).on.size);
+        await selenium(page, hasTouch);
+        const before = await listening();
+        await press(page.locator('[data-press="selenium-invite"]'), hasTouch);
+        await expect(page.locator('[data-press-said="selenium-invite"]')).toBeVisible();
+        expect(await listening()).toBe(before + 1);
+        await page.locator('[data-press="selenium-invite"]').evaluate((el) => el.parentElement!.remove());
+        await expect.poll(listening).toBe(before);
+    });
+});

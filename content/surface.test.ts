@@ -1084,6 +1084,19 @@ describe('Spike: when a check is said, and which are answered', () => {
         expect(spilled).toEqual([undefined, undefined]);
     });
 
+    // 「[Opus 5.6] CodeRabbit on #143: a name JSON may hold as any other.」
+    test('a field bound to a name every object has is filled as any other', () => {
+        for (const path of ['/__proto__/name', '/__proto__']) {
+            const message = NAMED([NEEDED(path)]);
+            (message.createSurface.components[1] as Record<string, unknown>).value = { '@path': path };
+            const { element } = drawn([message]);
+            typed(inputIn(element), 'Tim');
+            expect(inputIn(element).value).toBe('Tim');
+            expect(sendIn(element).getAttribute('aria-disabled')).toBe('false');
+        }
+        expect(({} as Record<string, unknown>).name).toBeUndefined();
+    });
+
     test('a check with no message says a value is needed', () => {
         const { element } = drawn([NAMED([NEEDED('/name')])]);
         left(inputIn(element));
@@ -1190,6 +1203,35 @@ describe('Jenny: two fields that are required, and an agent that says more', () 
         const people = (...names: string[]) => ({ version: '1.0', updateDataModel: { surfaceId: 'named', path: '/people', value: names.map((name) => ({ name })) } });
         const inputs = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLInputElement>('input'));
         const wrong = (root: HTMLElement) => inputs(root).map((input) => input.getAttribute('aria-invalid') === 'true');
+
+        // 「[Opus 5.6] CodeRabbit on #143: as many as there were, and yet others.」
+        const who = (...ids: string[]) => ids.map((id) => ({ id, name: '' }));
+        const told = (path: string, value: unknown) => ({ version: '1.0', updateDataModel: { surfaceId: 'named', path, value } });
+        for (const [what, message, still] of [
+            ['two that change places', told('/people', who('b', 'a', 'c')), false],
+            ['another in its place', told('/people/1', { id: 'd', name: '' }), false],
+            ['all of the data, with another in its place', told('/', { people: who('a', 'd', 'c') }), false],
+            ['another in the place of the first', told('/people', who('d', 'b', 'c')), true],
+            ['the same again', told('/people', who('a', 'b', 'c')), true],
+            ['its own name, empty', told('/people/1/name', ''), true],
+        ] as const) {
+            test(`the second left empty, then told ${what}: ${still ? 'it is still wrong' : 'none is'}`, () => {
+                const { element, say } = drawn([PEOPLE, told('/people', who('a', 'b', 'c'))]);
+                left(inputs(element)[1]!);
+                expect(wrong(element)).toEqual([false, true, false]);
+                say([message]);
+                expect(wrong(element)).toEqual([false, still, false]);
+            });
+        }
+
+        test('typed into and emptied again, an item is still its own', () => {
+            const { element } = drawn([PEOPLE]);
+            left(inputs(element)[1]!);
+            typed(inputs(element)[1]!, 'Tim');
+            expect(wrong(element)).toEqual([false, false, false]);
+            typed(inputs(element)[1]!, '');
+            expect(wrong(element)).toEqual([false, true, false]);
+        });
 
         for (const [what, act] of [
             ['its press pressed', (root: HTMLElement) => root.querySelectorAll<HTMLElement>('[data-press]')[1]!.click()],

@@ -284,6 +284,22 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         });
     }
 
+    // 「[Opus 5.6] CodeRabbit on #143.」
+    test('a field its host said is wrong already is still wrong after a press that found it so too', async () => {
+        const field = document.createElement('input');
+        field.setAttribute('aria-invalid', 'grammar');
+        document.body.appendChild(field);
+        let fail = true;
+        const { element } = place({ id: 'save', title: 'Save', does: () => { if (fail) throw new AtField(field, 'a name is needed'); } });
+        element.click();
+        await settle();
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        fail = false;
+        element.click();
+        await settle();
+        expect(field.getAttribute('aria-invalid')).toBe('grammar');
+    });
+
     test('what is said listens to the page only while it is there', async () => {
         const on = new Set<unknown>();
         const undo = [document, window].map((target) => {
