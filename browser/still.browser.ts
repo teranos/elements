@@ -1,7 +1,7 @@
 // "The fact that things can jump from under your finger and allow you to mishit"
 // 「[Opus 5.6] A press that is refused, held or fails moves nothing: every box is where it was, to the pixel.」
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const RED = 'rgb(217, 54, 54)';
 
@@ -13,20 +13,29 @@ const boxes = (page: Page, of: string) => page.locator(of).evaluate((el) => [el,
         return [n.tagName, r.x, r.y, r.width, r.height].join(' ');
     }));
 
-const selenium = async (page: Page) => {
+/** 「[Opus 5.6] A finger on a phone, a mouse on a desktop.」 */
+const press = (at: Locator, finger: boolean) => finger ? at.tap({ force: true }) : at.click({ force: true });
+
+const selenium = async (page: Page, finger: boolean) => {
     await page.goto('/');
     const el = page.locator('[data-element-id="field-specimen"]');
-    await el.click();
+    await press(el, finger);
     await expect(el).not.toHaveClass(/morphing/);
     await expect(el).toHaveAttribute('data-form', 'window');
+    // 「[Opus 5.6] The mouse comes off the tray, as in tray-yields-mouse: the dots grown for the press that opened it go back to rest.」
+    if (!finger) {
+        const w = (await el.boundingBox())!;
+        await page.mouse.move(w.x + w.width / 2, w.y + 8, { steps: 6 });
+        await expect.poll(() => page.locator('.dot').first().evaluate((d) => d.getBoundingClientRect().width)).toBeLessThan(11);
+    }
     await page.waitForTimeout(300);
 };
 
 test.describe('Tim: a field that is wrong', () => {
-    test('Send turns the field red, writes nothing, and moves nothing', async ({ page }) => {
-        await selenium(page);
+    test('Send turns the field red, writes nothing, and moves nothing', async ({ page, hasTouch }) => {
+        await selenium(page, hasTouch);
         const before = await boxes(page, '[data-element-id="field-specimen"]');
-        await page.locator('[data-press="selenium-send"]').click();
+        await press(page.locator('[data-press="selenium-send"]'), hasTouch);
         await expect(page.locator('[data-field="selenium-email"] input')).toHaveCSS('border-top-color', RED);
         const said = (await page.locator('[data-press-said="selenium-send"]').boundingBox())!;
         expect(said.width).toBeLessThanOrEqual(1);
@@ -35,17 +44,17 @@ test.describe('Tim: a field that is wrong', () => {
 });
 
 test.describe('Spike: what is said over the page takes no room', () => {
-    test('held Invite says why, on the screen, and moves nothing', async ({ page }) => {
-        await selenium(page);
+    test('held Invite says why, on the screen, and moves nothing', async ({ page, hasTouch }) => {
+        await selenium(page, hasTouch);
         const before = await boxes(page, '[data-element-id="field-specimen"]');
-        await page.locator('[data-press="selenium-invite"]').click({ force: true });
+        await press(page.locator('[data-press="selenium-invite"]'), hasTouch);
         const said = page.locator('[data-press-said="selenium-invite"]');
         await expect(said).toBeInViewport({ ratio: 1 });
         expect(await boxes(page, '[data-element-id="field-specimen"]')).toEqual(before);
         // 「[Opus 5.6] It never lies on the press that said it, and pressed it goes, and presses nothing under it.」
-        const [line, press] = [(await said.boundingBox())!, (await page.locator('[data-press="selenium-invite"]').boundingBox())!];
-        expect(line.y >= press.y + press.height || line.y + line.height <= press.y).toBe(true);
-        await said.click();
+        const [line, invite] = [(await said.boundingBox())!, (await page.locator('[data-press="selenium-invite"]').boundingBox())!];
+        expect(line.y >= invite.y + invite.height || line.y + line.height <= invite.y).toBe(true);
+        await press(said, hasTouch);
         await expect(said).toHaveCount(0);
         await expect(page.locator('[data-press-said]')).toHaveCount(0);
     });
