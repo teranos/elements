@@ -1,13 +1,13 @@
 /**
- * An element that asks opens as a panel over half the screen.
+ * 「[Opus 5.6] An element that asks opens as a panel over half the screen.」
  *
  * "we don't really have a way for an element to open up half size"
  * "I can open Tweak, but I can't see what I'm adjusting."
  *
- * Personas:
- * - Tim: Happy path — on a touch screen it is the lower half, and what is above it is the page's
- * - Spike: Edge cases — one that does not ask is the whole screen as before, and so is one that asks where there is a mouse
- * - Jenny: Complex scenarios — to the tray and back, it is half again
+ * 「[Opus 5.6] Personas:」
+ * 「[Opus 5.6] - Tim: Happy path — on a touch screen it is the lower half, and what is above it is the page's」
+ * 「[Opus 5.6] - Spike: Edge cases — one that does not ask is the whole screen as before, and so is one that asks where there is a mouse」
+ * 「[Opus 5.6] - Jenny: Complex scenarios — to the tray and back, it is half again」
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -17,7 +17,7 @@ import type { Element } from '../element';
 import { playAnimations, type Played } from '../test-animations';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-// A morph finishes on the next turn (test-animations.ts); this is well past it.
+// 「[Opus 5.6] A morph finishes on the next turn (test-animations.ts); this is well past it.」
 const SETTLED = 15;
 
 const krypton = (more: Partial<Element> = {}): Element => ({
@@ -46,7 +46,7 @@ let element: HTMLElement;
 let restorePointer: () => void = () => {};
 
 async function open(more: Partial<Element> = {}): Promise<void> {
-    // What the tray does when a panel comes back to it (tray.ts, reattachElementToIndicator).
+    // 「[Opus 5.6] What the tray does when a panel comes back to it (tray.ts, reattachElementToIndicator).」
     morphDotToPanel(element, krypton(more), () => {}, () => {}, (el) => { tray.appendChild(el); });
     await wait(SETTLED);
 }
