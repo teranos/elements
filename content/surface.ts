@@ -143,34 +143,12 @@ const CALLED = Symbol('called');
 interface Check {
     holds: () => boolean;
     says: string;
+    /** 「[Opus 5.6] Where in the data what it checks is: a field bound there is what shows it.」 */
+    path: string | null;
 }
 
 /** 「[Opus 5.6] A2UI's `required`: not null, not undefined, not empty. A space is something, and so are 0 and false.」 */
 const isThere = (v: unknown): boolean => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0);
-
-/**
- * 「[Opus 5.6] Tells when a person leaves an input. Left by a mouse going down elsewhere, it is told once the mouse is up and has」
- * 「[Opus 5.6] clicked: what is then said takes room, and would move what the mouse went down on from under it.」
- */
-function whenLeft(input: HTMLElement, left: () => void): void {
-    let within: AbortController | null = null;
-    let down = false;
-    input.addEventListener('focus', () => {
-        within?.abort();
-        within = new AbortController();
-        down = false;
-        document.addEventListener('mousedown', () => { down = true; }, { capture: true, signal: within.signal });
-        document.addEventListener('mouseup', () => { down = false; }, { capture: true, signal: within.signal });
-    });
-    input.addEventListener('blur', () => {
-        // 「[Opus 5.6] The window lost the focus, and the input still has it in the page: nobody left it.」
-        if (document.activeElement === input) return;
-        within?.abort();
-        within = null;
-        if (down) document.addEventListener('mouseup', () => { setTimeout(left, 0); }, { capture: true, once: true });
-        else left();
-    });
-}
 
 /** A surface, to put where what an element holds goes. */
 export function surfaceFrom(surface: Surface): SurfaceHandle {
@@ -185,8 +163,10 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     /** The roll being drawn, while one is: its approvals put themselves in it. */
     let rolling: { roll: ApprovalRoll; pressed: Map<Approval, (option: ApprovalOption, step: ApprovalStep) => void> } | null = null;
 
-    /** 「[Opus 5.6] The fields a person has been in and left, by name: what is wrong is said at these, drawn anew or not.」 */
+    /** 「[Opus 5.6] The fields a person has been in and left, by name: these show that they are wrong, drawn anew or not.」 */
     const beenIn = new Set<string>();
+    /** 「[Opus 5.6] What a held press that was pressed waits for, by where it is in the data: a field bound there shows it.」 */
+    const waitedFor = new Map<string, Check>();
     /** 「[Opus 5.6] All is being drawn anew: an input that loses the focus by being taken out was not left by anybody.」 */
     let drawing = false;
 
@@ -259,6 +239,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             if (value(args.value, scope) === CALLED) return 'with a check of a function call is not drawn yet';
             checks.push({
                 holds: () => isThere(value(args.value, scope)),
+                path: bound(args.value, scope),
                 says: typeof rule.message === 'string' && rule.message ? rule.message : 'a value is needed',
             });
         }
@@ -372,13 +353,17 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 const face = press.element.querySelector('[data-face="title"]');
                 if (face && title() && face.textContent !== title()) face.textContent = title();
             });
-            // 「[Opus 5.6] A2UI: "If any check fails, the button is automatically disabled." Here a press is held: it sends nothing, and says why.」
+            // 「[Opus 5.6] A2UI: "If any check fails, the button is automatically disabled." Here a press is held: pressed, it sends」
+            // 「[Opus 5.6] nothing, and the fields it waits for show it. Nothing is written, so nothing moves.」
             let held: string | null = null;
             const hold = () => {
                 const why = failing(checks);
                 if (why === held) return;
                 held = why;
-                press.hold(why);
+                press.hold(why, () => {
+                    for (const check of checks) if (check.path !== null && !check.holds()) waitedFor.set(check.path, check);
+                    changed();
+                });
             };
             hold();
             readers.push(hold);
@@ -683,17 +668,20 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                     if (field.input.value !== says) field.input.value = says;
                 });
             }
-            // 「[Opus 5.6] Nobody is told a field is empty before they have been in it and left. From then on it says what is so.」
-            if (checks.length) {
-                const say = () => { if (beenIn.has(name)) field.wrong(failing(checks)); };
-                whenLeft(field.input, () => {
-                    if (drawing) return;
-                    beenIn.add(name);
-                    say();
-                });
-                say();
-                readers.push(say);
-            }
+            // 「[Opus 5.6] A field is never wrong before a person has been in it and left, or pressed what waits for it. From then on it」
+            // 「[Opus 5.6] shows what is so.」
+            const show = () => {
+                const asked = path === null ? undefined : waitedFor.get(path);
+                field.wrong((beenIn.has(name) ? failing(checks) : null) ?? (asked ? failing([asked]) : null));
+            };
+            field.input.addEventListener('blur', () => {
+                // 「[Opus 5.6] Taken out by a redraw, or the window itself lost the focus: nobody left it.」
+                if (drawing || document.activeElement === field.input) return;
+                beenIn.add(name);
+                show();
+            });
+            show();
+            readers.push(show);
             return field.element;
         }
 

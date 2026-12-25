@@ -1,16 +1,13 @@
 // 「[Opus 5.6] Required specimen — Technetium, the element after Molybdenum.」
-// "a field can't say by itself that it's empty or wrong"
-// 「[Opus 5.6] A2UI's @checks with its `required`, as an agent says it, each surface drawn above the components that drew it:」
-// 「[Opus 5.6] - a name that is needed. Left empty, the field says so, and the press is held and says why. Filled, the press」
-// 「[Opus 5.6]   tells the host, and what it was told is written under it;」
-// 「[Opus 5.6] - a check of `email`, not answered yet: the field is said in place, never drawn as if nothing checked it.」
-// 「[Opus 5.6] Examples only: no agent says these.」
+// "If the inputfield became red border, that communicates it."
+// 「[Opus 5.6] A2UI's @checks with its `required`, as an agent says it, above the components that drew it: a name that is needed.」
+// 「[Opus 5.6] Left empty, or its press pressed while it is, the field's border is red, and nothing else changes or moves. Filled,」
+// 「[Opus 5.6] the press tells the host, and what it was told is written under it. Examples only: no agent says this.」
 
 import { canvasPlaced } from '../canvas/placed';
 import { declareScroller } from '../content/scroll';
-import { SURFACE_CATALOG, type SurfaceAction } from '../content/surface';
+import { SURFACE_CATALOG } from '../content/surface';
 import type { Element } from '../element';
-import { gapAt } from '../gap';
 import { sizeText } from '../text';
 import { shown } from './usage';
 
@@ -31,33 +28,13 @@ const NAME = {
     },
 };
 
-const MAIL = {
-    version: '1.0',
-    createSurface: {
-        surfaceId: 'technetium-mail',
-        catalogId: SURFACE_CATALOG,
-        components: [{
-            id: 'root', component: 'TextField', label: 'Your mail', value: { '@path': '/mail' },
-            '@checks': [{ condition: { '@call': 'email', args: { value: { '@path': '/mail' } } } }],
-        }],
-        dataModel: { mail: '' },
-    },
-};
-
-/** 「[Opus 5.6] A surface above its components as the agent wrote them, one after another: both surfaces are seen at once.」 */
-function said(what: string, message: typeof NAME | typeof MAIL, onAction?: (action: SurfaceAction) => void): HTMLElement {
-    const part = shown(what, message, onAction);
-    part.lastElementChild!.textContent = message.createSurface.components.map((c) => JSON.stringify(c)).join('\n\n');
-    return part;
-}
-
 export function renderRequiredSpecimen(): void {
     const root = document.getElementById('root');
     if (!root) return;
 
     const area = document.createElement('div');
     area.style.position = 'relative';
-    area.style.height = '760px';
+    area.style.height = '480px';
     area.dataset.canvasId = 'required-canvas';
     root.appendChild(area);
 
@@ -65,15 +42,13 @@ export function renderRequiredSpecimen(): void {
         id: 'required-specimen',
         title: 'Technetium',
         symbol: 'Tc',
-        // 「[Opus 5.6] Black: what a held press says beside it is the package's no, which reads at 4.5 to 1 on black.」
-        color: '#000000',
         renderContent: () => document.createElement('div'),
     };
 
     const { element } = canvasPlaced({
         item,
         className: 'canvas-required-specimen',
-        defaults: { x: 16, y: 16, width: Math.min(460, window.innerWidth - 32), height: 720 },
+        defaults: { x: 16, y: 16, width: Math.min(460, window.innerWidth - 32), height: 440 },
         titleBar: { label: 'Technetium' },
         logLabel: 'RequiredSpecimen',
     });
@@ -83,14 +58,15 @@ export function renderRequiredSpecimen(): void {
     told.textContent = 'told: nothing yet';
     sizeText(told, 'sm');
 
-    const name = said('A field that says it is empty', NAME, (action) => { told.textContent = `told: ${JSON.stringify(action.context)}`; });
+    const name = shown('A name that is needed', NAME, (action) => { told.textContent = `told: ${JSON.stringify(action.context)}`; });
+    // 「[Opus 5.6] One component after another, so the whole of it is seen at once.」
+    name.lastElementChild!.textContent = NAME.createSurface.components.map((c) => JSON.stringify(c)).join('\n\n');
     name.insertBefore(told, name.lastElementChild);
 
     const body = document.createElement('div');
     body.className = 'content-area';
     declareScroller(body);
-    gapAt(body, 'lg');
-    body.append(name, said('A check that is not answered yet', MAIL));
+    body.append(name);
 
     element.appendChild(body);
     area.appendChild(element);

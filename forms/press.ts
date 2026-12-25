@@ -85,8 +85,11 @@ export type Press = OnePress | TwoPress | SquarePress;
 
 export interface PressHandle {
     element: HTMLButtonElement;
-    /** Held back, and why: pressed, it says why beside it. null lets it be pressed again. */
-    hold: (why: string | null) => void;
+    /**
+     * Held back, and why: pressed, it says why beside it. null lets it be pressed again.
+     * 「[Opus 5.6] With `instead`, pressed it does that and writes nothing: what it waits for shows itself. Why is a screen reader's.」
+     */
+    hold: (why: string | null, instead?: () => void) => void;
 }
 
 export interface SquareHandle extends PressHandle {
@@ -346,6 +349,7 @@ export function pressFrom(press: Press): SquareHandle {
 
     let stage: Stage = 'rest';
     let held: string | null = null;
+    let heldDoes: (() => void) | null = null;
     let disarm: ReturnType<typeof setTimeout> | undefined;
     let said: HTMLElement | null = null;
     let again: HTMLElement | null = null;
@@ -435,6 +439,10 @@ export function pressFrom(press: Press): SquareHandle {
         if (stage === 'doing') return;
         unsay();
         if (held !== null) {
+            if (heldDoes !== null) {
+                heldDoes();
+                return;
+            }
             say(held);
             // Said for the hold, so it goes when the hold does.
             said!.dataset.pressHeld = '';
@@ -471,11 +479,14 @@ export function pressFrom(press: Press): SquareHandle {
     show();
     return {
         element,
-        hold: (why) => {
+        hold: (why, instead) => {
             held = why;
+            heldDoes = why === null ? null : instead ?? null;
+            if (heldDoes !== null) element.setAttribute('aria-description', why!);
+            else element.removeAttribute('aria-description');
             // Why it was held is no longer so: said, it goes now, not at the next press.
             if (said?.dataset.pressHeld !== undefined) unsay();
-            if (why !== null) element.title = why;
+            if (why !== null && heldDoes === null) element.title = why;
             else if (square) element.title = press.title;
             else element.removeAttribute('title');
             show();

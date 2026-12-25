@@ -206,6 +206,20 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         expect(handle.element.nextElementSibling).toBeNull();
     });
 
+    test('held with something else to do, pressed it does that, and adds nothing beside it', async () => {
+        let asked = 0;
+        const handle = place({ id: 'done', title: 'Done', does: () => {} });
+        handle.hold('a name is needed', () => { asked++; });
+        handle.element.click();
+        await settle();
+        expect(asked).toBe(1);
+        expect(handle.element.nextElementSibling).toBeNull();
+        expect(handle.element.title).toBe('');
+        expect(handle.element.getAttribute('aria-description')).toBe('a name is needed');
+        handle.hold(null);
+        expect(handle.element.hasAttribute('aria-description')).toBe(false);
+    });
+
     test('a failure that is a field\'s is said at that field, which points to it, and the next press takes it away', async () => {
         const field = document.createElement('div');
         field.setAttribute('aria-describedby', 'hint');

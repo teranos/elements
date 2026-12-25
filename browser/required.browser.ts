@@ -1,29 +1,25 @@
 /**
  * 「[Opus 5.6] A field that is required, in a real browser: Technetium, a surface with A2UI's @checks on its field and its press.」
  *
- * "a field can't say by itself that it's empty or wrong"
+ * "If the inputfield became red border, that communicates it."
+ * "The fact that things can jump from under your finger and allow you to mishit"
  *
  * 「[Opus 5.6] Personas:」
- * 「[Opus 5.6] - Tim: Happy path — left empty it says so, filled it does not, and the press tells the host」
- * 「[Opus 5.6] - Spike: Edge cases — a held press sends nothing; a check not answered is said in place」
- * 「[Opus 5.6] - Jenny: Complex scenarios — left by pressing something under it, that press still lands」
+ * 「[Opus 5.6] - Tim: Happy path — left empty its border is red, filled it is not, and the press tells the host」
+ * 「[Opus 5.6] - Spike: Edge cases — a held press sends nothing and makes the field red; red is seen while it has the focus」
+ * 「[Opus 5.6] - Jenny: Complex scenarios — through all of it nothing moves, to the pixel」
  */
 
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
+const RED = 'rgb(217, 54, 54)';
 const touching = (): boolean => !!test.info().project.use.hasTouch;
 // 「[Opus 5.6] Forced: Playwright waits for what is aria-disabled to be enabled, and a held press is there to be pressed.」
 const hit = (target: Locator): Promise<void> => (touching() ? target.tap({ force: true }) : target.click({ force: true }));
 
 function technetium(page: Page) {
     const surface = page.locator('[data-surface="technetium-name"]');
-    return {
-        input: surface.locator('input'),
-        wrong: surface.locator('[data-field-wrong]'),
-        send: surface.locator('[data-press]'),
-        why: surface.locator('[data-press-said]'),
-        told: page.locator('[data-required-told]'),
-    };
+    return { input: surface.locator('input'), send: surface.locator('[data-press]'), told: page.locator('[data-required-told]') };
 }
 
 test.beforeEach(async ({ page }) => {
@@ -32,49 +28,58 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('Tim: a name that is needed', () => {
-    test('quiet at first, said once left empty, gone once typed, and told to the host', async ({ page }) => {
-        const { input, wrong, send, told } = technetium(page);
-        await expect(wrong).toHaveCount(0);
-        await expect(send).toHaveAttribute('aria-disabled', 'true');
+    test('red once left empty, not once typed into, and told to the host', async ({ page }) => {
+        const { input, send, told } = technetium(page);
+        await expect(input).not.toHaveCSS('border-color', RED);
         await hit(input);
         await input.blur();
-        await expect(wrong).toHaveText('A name is needed');
-        await input.pressSequentially('T');
-        await expect(wrong).toHaveCount(0);
-        await expect(send).toHaveAttribute('aria-disabled', 'false');
-        await input.pressSequentially('im');
+        await expect(input).toHaveCSS('border-color', RED);
+        await input.pressSequentially('Tim');
+        await expect(input).not.toHaveCSS('border-color', RED);
         await hit(send);
         await expect(told).toHaveText('told: {"name":"Tim"}');
-        await input.fill('');
-        await expect(wrong).toHaveText('A name is needed');
-        await expect(send).toHaveAttribute('aria-disabled', 'true');
     });
 });
 
-test.describe('Spike: held, readable, and not answered', () => {
-    test('a held press tells the host nothing and says why', async ({ page }) => {
-        const { send, why, told, wrong } = technetium(page);
+test.describe('Spike: held, and focused', () => {
+    test('a held press tells the host nothing, and the field it waits for is red', async ({ page }) => {
+        const { input, send, told } = technetium(page);
         await hit(send);
-        await expect(why).toHaveText('A name is needed');
-        await expect(wrong).toHaveCount(0);
+        await expect(input).toHaveCSS('border-color', RED);
         await expect(told).toHaveText('told: nothing yet');
     });
 
-    test('a check that is not answered yet is said in place, with no field', async ({ page }) => {
-        const mail = page.locator('[data-surface="technetium-mail"]');
-        await expect(mail).toHaveText('TextField with a check of email is not drawn yet');
-        await expect(mail.locator('input')).toHaveCount(0);
+    test('the ring of the focus stands clear of the red', async ({ page }) => {
+        const { input, send } = technetium(page);
+        await hit(send);
+        await input.focus();
+        await expect(input).toHaveCSS('border-color', RED);
+        await expect(input).toHaveCSS('outline-offset', '2px');
     });
 });
 
-test.describe('Jenny: left by pressing what stands under it', () => {
-    test('the press lands though the field has something to say, and the field says it', async ({ page }) => {
-        const { input, wrong, send, why } = technetium(page);
-        await hit(input);
-        // 「[Opus 5.6] By its top edge: what the field says pushes the press down by more than this.」
-        const at = { position: { x: 20, y: 4 }, force: true };
-        await (touching() ? send.tap(at) : send.click({ ...at, delay: 100 }));
-        await expect(why).toHaveText('A name is needed');
-        await expect(wrong).toHaveText('A name is needed');
+test.describe('Jenny: nothing moves', () => {
+    test('every box of the element is where it was, whatever is pressed, left or typed', async ({ page }) => {
+        const { input, send } = technetium(page);
+        const boxes = () => page.locator('[data-element-id="required-specimen"]').evaluate((el) => {
+            const at = el.getBoundingClientRect();
+            return Array.from(el.querySelectorAll<HTMLElement>('[data-surface] *, [data-required-told], pre')).map((node) => {
+                const r = node.getBoundingClientRect();
+                return [node.tagName, r.left - at.left, r.top - at.top, r.width, r.height].join(' ');
+            });
+        });
+        const stood = await boxes();
+        const steps: [string, () => Promise<unknown>][] = [
+            ['pressed while empty', () => hit(send)],
+            ['in the field', () => hit(input)],
+            ['left empty', () => input.blur()],
+            ['typed into', () => input.pressSequentially('Tim')],
+            ['emptied', () => input.fill('')],
+            ['pressed from within the field', () => hit(send)],
+        ];
+        for (const [what, step] of steps) {
+            await step();
+            expect(await boxes(), what).toEqual(stood);
+        }
     });
 });

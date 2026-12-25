@@ -95,48 +95,26 @@ describe('Spike: a field of several lines', () => {
     });
 });
 
-// 「[Opus 5.6] Said by whoever knows it is wrong, with no press thrown: a surface's check (content/surface.ts).」
+// "If the inputfield became red border, that communicates it."
+// 「[Opus 5.6] Told by whoever knows it is wrong, with no press thrown: a surface's check (content/surface.ts).」
 describe('Tim: a field is told it is wrong, and right again', () => {
-    test('why is said under its input, which is marked wrong and points to it', () => {
+    test('its border is red, and nothing is added to it', () => {
         const name = fieldFrom({ id: 'name', label: 'Name' });
-        document.body.appendChild(name.element);
-        const edge = name.input.style.getPropertyValue('border-color');
+        const [edge, held, says] = [name.input.style.getPropertyValue('border-color'), name.element.childElementCount, name.element.textContent];
         name.wrong('A name is needed');
-        const said = name.input.nextElementSibling as HTMLElement;
-        expect(said.textContent).toBe('A name is needed');
-        expect(said.getAttribute('role')).toBe('alert');
-        expect(name.input.getAttribute('aria-invalid')).toBe('true');
-        expect(name.input.getAttribute('aria-describedby')).toBe(said.id);
         expect(name.input.style.getPropertyValue('border-color')).not.toBe(edge);
+        expect([name.element.childElementCount, name.element.textContent]).toEqual([held, says]);
         name.wrong(null);
-        expect(name.input.nextElementSibling).toBeNull();
-        expect(name.input.hasAttribute('aria-invalid')).toBe(false);
-        expect(name.input.hasAttribute('aria-describedby')).toBe(false);
         expect(name.input.style.getPropertyValue('border-color')).toBe(edge);
     });
 
-    // 「[Opus 5.6] MEANS.no reads at 4.5 to 1 as words on black (forms/means-contrast.test.ts), and at less on an element's own ground.」
-    test('why it is wrong stands on black, whatever the element is drawn on', () => {
+    test('a screen reader, which sees no border, is told it is wrong and why', () => {
         const name = fieldFrom({ id: 'name', label: 'Name' });
         name.wrong('A name is needed');
-        const said = name.input.nextElementSibling as HTMLElement;
-        expect(['#000', '#000000', 'rgb(0, 0, 0)']).toContain(said.style.getPropertyValue('background-color'));
-    });
-});
-
-describe('Spike: a field told it is wrong more than once', () => {
-    test('says the last why, once, and keeps what it pointed to before', () => {
-        const name = fieldFrom({ id: 'name', label: 'Name' });
-        name.input.setAttribute('aria-describedby', 'hint');
-        name.wrong('A name is needed');
-        const said = name.input.nextElementSibling as HTMLElement;
-        name.wrong('A longer name is needed');
-        expect(name.input.nextElementSibling).toBe(said);
-        expect(name.element.querySelectorAll('[role="alert"]').length).toBe(1);
-        expect(said.textContent).toBe('A longer name is needed');
-        expect(name.input.getAttribute('aria-describedby')).toBe(`hint ${said.id}`);
+        expect(name.input.getAttribute('aria-invalid')).toBe('true');
+        expect(name.input.getAttribute('aria-description')).toBe('A name is needed');
         name.wrong(null);
-        name.wrong(null);
-        expect(name.input.getAttribute('aria-describedby')).toBe('hint');
+        expect(name.input.hasAttribute('aria-invalid')).toBe(false);
+        expect(name.input.hasAttribute('aria-description')).toBe(false);
     });
 });

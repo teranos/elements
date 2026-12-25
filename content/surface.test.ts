@@ -981,7 +981,7 @@ const NAMED = (checks: unknown = [NEEDED('/name', 'A name is needed')], dataMode
     },
 });
 const inputIn = (root: HTMLElement, id = 'name') => root.querySelector<HTMLInputElement>(`[data-surface-component="${id}"] input`)!;
-const wrongIn = (root: HTMLElement, id = 'name') => root.querySelector(`[data-surface-component="${id}"] [role="alert"]`)?.textContent ?? null;
+const wrongIn = (root: HTMLElement, id = 'name') => (inputIn(root, id).getAttribute('aria-invalid') === 'true' ? inputIn(root, id).getAttribute('aria-description') : null);
 const sendIn = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('[data-press="named-send"]')!;
 const typed = (input: HTMLInputElement, says: string) => {
     input.value = says;
@@ -995,20 +995,21 @@ describe('Tim: a field that is required says it is empty', () => {
         const { element } = drawn([NAMED()]);
         left(inputIn(element));
         expect(wrongIn(element)).toBe('A name is needed');
-        expect(inputIn(element).getAttribute('aria-invalid')).toBe('true');
         typed(inputIn(element), 'T');
         expect(wrongIn(element)).toBeNull();
-        expect(inputIn(element).hasAttribute('aria-invalid')).toBe(false);
     });
 
-    test('a press with a check that fails tells the host nothing, and says why', async () => {
+    // "Stop cheating with adding more ui surface and text"
+    test('a press with a check that fails tells the host nothing: the field it waits for is wrong, and nothing is added', async () => {
         const told: SurfaceAction[] = [];
         const { element } = drawn([NAMED()], (action) => { told.push(action); });
         expect(sendIn(element).getAttribute('aria-disabled')).toBe('true');
+        const [nodes, says] = [element.querySelectorAll('*').length, element.textContent];
         sendIn(element).click();
         await settled();
         expect(told).toEqual([]);
-        expect(sendIn(element).nextElementSibling!.textContent).toBe('A name is needed');
+        expect(wrongIn(element)).toBe('A name is needed');
+        expect([element.querySelectorAll('*').length, element.textContent]).toEqual([nodes, says]);
     });
 
     test('filled, the press tells the host, once', async () => {
@@ -1040,16 +1041,17 @@ describe('Spike: when a check is said, and which are answered', () => {
         expect(wrongIn(element)).toBe('A name is needed');
     });
 
-    // 「[Opus 5.6] Said between a mouse going down and coming up, it would move what is under the mouse, and the click would miss it.」
-    test('left by a mouse going down, it says so once the mouse is up', async () => {
-        const { element } = drawn([NAMED()]);
-        inputIn(element).focus();
-        sendIn(element).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-        inputIn(element).blur();
+    test('a check only the press has makes the field bound to what it names wrong, once pressed', async () => {
+        const message = NAMED();
+        delete (message.createSurface.components[1] as Record<string, unknown>)['@checks'];
+        const { element } = drawn([message]);
+        left(inputIn(element));
         expect(wrongIn(element)).toBeNull();
-        sendIn(element).dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+        sendIn(element).click();
         await settled();
         expect(wrongIn(element)).toBe('A name is needed');
+        typed(inputIn(element), 'Tim');
+        expect(wrongIn(element)).toBeNull();
     });
 
     test('its data filled by the agent takes back what it said, and holds the press no longer', () => {
@@ -1108,16 +1110,16 @@ describe('Jenny: two fields that are required, and an agent that says more', () 
         },
     };
 
-    test('each says its own, and the press says the first that fails', async () => {
+    test('each is wrong for its own, and the press makes every one it waits for wrong', async () => {
         const { element } = drawn([TWO]);
         left(inputIn(element, 'mail'));
         expect([wrongIn(element, 'name'), wrongIn(element, 'mail')]).toEqual([null, 'A mail is needed']);
-        typed(inputIn(element, 'name'), 'Tim');
         sendIn(element).click();
         await settled();
-        expect(sendIn(element).nextElementSibling!.textContent).toBe('A mail is needed');
+        expect([wrongIn(element, 'name'), wrongIn(element, 'mail')]).toEqual(['A name is needed', 'A mail is needed']);
+        typed(inputIn(element, 'name'), 'Tim');
         typed(inputIn(element, 'mail'), 'tim@example.com');
-        expect(sendIn(element).nextElementSibling).toBeNull();
+        expect([wrongIn(element, 'name'), wrongIn(element, 'mail')]).toEqual([null, null]);
         expect(sendIn(element).getAttribute('aria-disabled')).toBe('false');
     });
 
