@@ -28,6 +28,9 @@ export interface Element {
     // "I can open Tweak, but I can't see what I'm adjusting":
     // 「[Opus 5.6] on a touch screen its panel is the lower half of the screen, and what is above it stays the page's.」
     opensHalf?: true;
+    // "it's supposed to stay at highest z-level, but it's not":
+    // 「[Opus 5.6] open, it is over everything else, whatever opens or is touched after it.」
+    staysOnTop?: true;
     // TODO: Add 'programmature' form type for full code editor that can minimize to tray
     // No size: an element never declares how big it is. A window measures its content.
     defaultX?: number;                   // Default position

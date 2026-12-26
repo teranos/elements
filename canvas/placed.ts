@@ -11,6 +11,7 @@
  *   titleBar?.appendChild(extraButton);    // optional: extend the title bar
  */
 
+import { keepOnTop } from '../window/z-order';
 import type { Element } from '../element';
 import { DEFAULT_COLOR, DEFAULT_TEXT_COLOR } from '../element';
 import { setForm, setSymbol } from '../dataset';
@@ -66,6 +67,7 @@ export function canvasPlaced(config: CanvasPlacedConfig): CanvasPlacedResult {
     const element = config.element ?? item.cursorElement ?? document.createElement('div');
     element.className = `${className} canvas-element`;
     element.dataset.elementId = item.id;
+    keepOnTop(element, item.staysOnTop === true);
     // Placed on the canvas, and it says so from birth, as a morph back from a window does (canvas/window.ts).
     // setForm holds its text at the package's sizes, as in every other form (text.ts).
     setForm(element, 'canvasPlaced');

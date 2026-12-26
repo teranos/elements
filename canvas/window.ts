@@ -8,6 +8,7 @@
  * Canvas coordinate transforms are injected via configureElements({ canvas }).
  */
 
+import { standAt } from '../window/z-order';
 import { getLogger, getLogSegment, getCanvasBridge } from '../config';
 import { findPlacement, occupiedRects, clampToViewport } from '../window/placement';
 import { safeArea } from '../safe-area';
@@ -187,7 +188,7 @@ export function morphCanvasPlacedToWindow(
     (element as any)[CANVAS_PARENT_KEY] = originalParent;
     element.remove();
     element.style.position = 'fixed';
-    element.style.zIndex = '1000';
+    standAt(element, '1000');
     document.body.appendChild(element);
 
     // 9. Mark window state

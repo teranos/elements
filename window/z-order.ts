@@ -13,6 +13,31 @@ const BASE = 10002;
 
 let top = BASE;
 
+// "it's supposed to stay at highest z-level"
+// 「[Opus 5.6] Over the windows, an open card, the tray and the menu; and among those that stay, the last one touched is in front.」
+const ON_TOP = 2000000000;
+let topmost = ON_TOP;
+const staying = new WeakSet<HTMLElement>();
+
+/** 「[Opus 5.6] Whether an element stays over everything, as its Element asks (staysOnTop). Said before it is raised.」 */
+export function keepOnTop(element: HTMLElement, asks: boolean): void {
+    if (asks) staying.add(element);
+    else staying.delete(element);
+}
+
+/** 「[Opus 5.6] What is said from in an element that stays, stays with it: a tooltip is on the body, not in what it is of.」 */
+export function staysWith(element: HTMLElement, from: globalThis.Element): void {
+    for (let at: globalThis.Element | null = from; at; at = at.parentElement) {
+        if (staying.has(at as HTMLElement)) { staying.add(element); return; }
+    }
+}
+
+/** 「[Opus 5.6] The level a form opens at, unless the element stays over everything.」 */
+export function standAt(element: HTMLElement, zIndex: string): void {
+    if (staying.has(element)) raise(element);
+    else element.style.zIndex = zIndex;
+}
+
 /**
  * Bring an element to the front.
  *
@@ -20,6 +45,7 @@ let top = BASE;
  * commit, so no host rule outranks this.
  */
 export function raise(element: HTMLElement): void {
+    if (staying.has(element)) { element.style.zIndex = String(++topmost); return; }
     // A window never reaches the tray, however often it is touched.
     top = Math.min(top + 1, getTrayZIndex() - 1);
     element.style.zIndex = String(top);
@@ -46,4 +72,5 @@ export function currentTop(): number {
 /** Back to the base. Tests only — nothing in the runtime resets the stack. */
 export function resetZOrder(): void {
     top = BASE;
+    topmost = ON_TOP;
 }

@@ -5,6 +5,7 @@
  * in the morph lifecycle (axiom verification, tray targeting, element reset).
  */
 
+import { keepOnTop, standAt } from '../window/z-order';
 import { type Element } from '../element';
 import { readPaint, wearPaint } from '../paint';
 import type { Form } from '../form';
@@ -100,7 +101,8 @@ export function prepareMorphTo(
     takeOffDotLook(element);
     element.classList.add(MORPHING_CLASS);
     element.style.position = 'fixed';
-    element.style.zIndex = zIndex;
+    keepOnTop(element, item.staysOnTop === true);
+    standAt(element, zIndex);
 
     document.body.appendChild(element);
     setForm(element, form);
