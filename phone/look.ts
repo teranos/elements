@@ -47,6 +47,7 @@ button.set{border-top:0}
 .four > *{display:flex;align-items:center;justify-content:center}
 .four .a{grid-column:1;border-right:.5px solid var(--edge)}
 .four .bc{grid-column:2 / span 2}
+.four .to-the-end{grid-column:2 / span 3}
 .four .d{grid-column:4;border-left:.5px solid var(--edge)}
 .sk{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .four button:active{background:#2c2c2c}
