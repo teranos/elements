@@ -176,8 +176,10 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
 
     /** 「[Opus 5.6] The fields a person has been in and left, each by its component and where in the data it stands, and that place: these show that they are wrong, drawn anew or not.」 */
     const beenIn = new Map<string, string>();
-    /** 「[Opus 5.6] Where in the data each held press that was pressed waits, by its component and where in the data it stands: a field bound there shows it.」 */
-    const waitedFor = new Map<string, Set<string>>();
+    /** 「[Opus 5.6] Where in the data each held press that was pressed waits, by its component and where in the data it stands, and that place: a field bound there shows it.」 */
+    const waitedFor = new Map<string, { scope: string; paths: Set<string> }>();
+    /** 「[Opus 5.6] Where in the data the fields that are drawn are bound.」 */
+    const fieldsAt = new Set<string>();
     /** 「[Opus 5.6] The checks of each press that is drawn, by the same.」 */
     let pressChecks = new Map<string, Check[]>();
     /** 「[Opus 5.6] The fields that are drawn, each showing whether it is wrong: asked once every press is drawn too.」 */
@@ -285,7 +287,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
 
     /** 「[Opus 5.6] What is asked of a field by the presses that were pressed, or null.」 */
     const askedOf = (path: string): string | null => {
-        for (const [key, paths] of waitedFor) {
+        for (const [key, { paths }] of waitedFor) {
             const says = paths.has(path) ? failing((pressChecks.get(key) ?? []).filter((check) => check.path === path)) : null;
             if (says !== null) return says;
         }
@@ -296,7 +298,10 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     const forget = (path: string) => {
         const under = (at: string) => `${at}/`.startsWith(`${path}/`);
         for (const [key, scope] of beenIn) if (under(scope)) beenIn.delete(key);
-        for (const paths of waitedFor.values()) for (const at of paths) if (under(at)) paths.delete(at);
+        for (const [key, { scope, paths }] of waitedFor) {
+            if (under(scope)) waitedFor.delete(key);
+            for (const at of paths) if (under(at)) paths.delete(at);
+        }
     };
     /**
      * 「[Opus 5.6] The agent writes the data. An item it says anew, whole, may be another; one it writes in is the same one still.」
@@ -418,7 +423,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 if (face && title() && face.textContent !== title()) face.textContent = title();
             });
             // 「[Opus 5.6] A2UI: "If any check fails, the button is automatically disabled." Here a press is held: pressed, it sends」
-            // 「[Opus 5.6] nothing, and the fields it waits for show it. Nothing is written, so nothing moves.」
+            // 「[Opus 5.6] nothing, and the fields it waits for show it. Where none is drawn, why is said over the page.」
             pressChecks.set(key, checks);
             let held: string | null = null;
             const hold = () => {
@@ -426,8 +431,10 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 if (why === held) return;
                 held = why;
                 press.hold(why, () => {
-                    waitedFor.set(key, new Set(checks.flatMap((check) => (check.path !== null && !check.holds() ? [check.path] : []))));
+                    const paths = new Set(checks.flatMap((check) => (check.path !== null && !check.holds() ? [check.path] : [])));
+                    waitedFor.set(key, { scope, paths });
                     changed();
+                    return Array.from(paths).some((path) => fieldsAt.has(path));
                 });
             };
             hold();
@@ -729,6 +736,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             field.element.dataset.surfaceComponent = componentId;
             const path = bound(c.value, scope);
             if (path !== null) {
+                fieldsAt.add(path);
                 field.input.addEventListener('input', () => write(path, field.input.value));
                 readers.push(() => {
                     const says = words(c.value, scope);
@@ -841,6 +849,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         readers = [];
         shows = [];
         pressChecks = new Map();
+        fieldsAt.clear();
         const were = new Set(lists);
         lists.clear();
         drawing = true;
@@ -850,7 +859,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         // 「[Opus 5.6] A list drawn no longer is not followed: what was so of its items is not kept.」
         for (const list of were) if (!lists.has(list)) forget(list);
         // 「[Opus 5.6] A press that is gone, or no longer checks that, waits for nothing there.」
-        for (const [key, paths] of waitedFor) {
+        for (const [key, { paths }] of waitedFor) {
             const checked = new Set((pressChecks.get(key) ?? []).map((check) => check.path));
             for (const path of paths) if (!checked.has(path)) paths.delete(path);
             if (!paths.size) waitedFor.delete(key);

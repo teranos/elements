@@ -93,8 +93,9 @@ export interface PressHandle {
     /**
      * 「[Opus 5.6] Held back, and why: pressed, it says why beside it. null lets it be pressed again.」
      * 「[Opus 5.6] With `instead`, pressed it does that and writes nothing: what it waits for shows itself. Why is a screen reader's.」
+     * 「[Opus 5.6] False from it is that nothing shows it: then why is said, as without it.」
      */
-    hold: (why: string | null, instead?: () => void) => void;
+    hold: (why: string | null, instead?: () => boolean | void) => void;
 }
 
 export interface SquareHandle extends PressHandle {
@@ -358,7 +359,7 @@ export function pressFrom(press: Press): SquareHandle {
 
     let stage: Stage = 'rest';
     let held: string | null = null;
-    let heldDoes: (() => void) | null = null;
+    let heldDoes: (() => boolean | void) | null = null;
     let disarm: ReturnType<typeof setTimeout> | undefined;
     let said: HTMLElement | null = null;
     let again: HTMLElement | null = null;
@@ -450,10 +451,7 @@ export function pressFrom(press: Press): SquareHandle {
         if (stage === 'doing') return;
         unsay();
         if (held !== null) {
-            if (heldDoes !== null) {
-                heldDoes();
-                return;
-            }
+            if (heldDoes !== null && heldDoes() !== false) return;
             say(held);
             // Said for the hold, so it goes when the hold does.
             said!.dataset.pressHeld = '';

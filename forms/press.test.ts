@@ -2,6 +2,7 @@
 // Personas: Tim (one press, two stages), Spike (rest is never red, arming runs out, a failure beside it, misuse), Jenny (every face from the start).
 
 import { describe, test, expect, beforeEach } from 'bun:test';
+import { sayOver } from './said';
 import { pressFrom, pressSizeFor, AtField, AX, HELD, MEANS, ON_MEANS, CREATES, PRESS_SIZES, type Press } from './press';
 
 /** JSDOM says a colour back as rgb(); happy-dom as it was set. Either is the colour. */
@@ -235,6 +236,17 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         expect(handle.element.hasAttribute('aria-description')).toBe(false);
     });
 
+    // 「[Opus 5.6] CodeRabbit on #143: a press that waits for what no field shows was pressed, and nothing was seen.」
+    test('held with something else to do that shows nothing, pressed it says why, until it is held no longer', async () => {
+        const handle = place({ id: 'done', title: 'Done', does: () => {} });
+        handle.hold('a name is needed', () => false);
+        handle.element.click();
+        await settle();
+        expect(handle.element.nextElementSibling!.textContent).toBe('a name is needed');
+        handle.hold(null);
+        expect(handle.element.nextElementSibling).toBeNull();
+    });
+
     test('a failure that is a field\'s is said at that field, which points to it, and the next press takes it away', async () => {
         const field = document.createElement('div');
         field.setAttribute('aria-describedby', 'hint');
@@ -300,6 +312,27 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         expect(field.getAttribute('aria-invalid')).toBe('grammar');
     });
 
+    // 「[Opus 5.6] CodeRabbit on #143: what a host wrote for one side was lost. And what is written while it is red is kept.」
+    test('a field\'s own style is as it was once it is no longer wrong, with what was written on it since', async () => {
+        const field = document.createElement('input');
+        field.style.setProperty('border-top-color', 'blue', 'important');
+        field.style.setProperty('height', '40px');
+        document.body.appendChild(field);
+        let fail = true;
+        const { element } = place({ id: 'save', title: 'Save', does: () => { if (fail) throw new AtField(field, 'a name is needed'); } });
+        element.click();
+        await settle();
+        expect(isColor(field.style.getPropertyValue('border-color'), MEANS.no)).toBe(true);
+        field.style.setProperty('width', '80px');
+        field.style.removeProperty('height');
+        fail = false;
+        element.click();
+        await settle();
+        expect(['border-top-color', 'border-left-color', 'outline-offset', 'width', 'height'].map((name) => field.style.getPropertyValue(name)))
+            .toEqual(['blue', '', '', '80px', '']);
+        expect(field.style.getPropertyPriority('border-top-color')).toBe('important');
+    });
+
     // 「[Opus 5.6] CodeRabbit on #143: it failed once its window was gone, and listened to the page all the same.」
     test('a press that fails out of the page listens to nothing, and is said over it once it is in', async () => {
         let heard = 0;
@@ -355,6 +388,26 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
             document.removeEventListener('keydown', hear, true);
         }
     });
+
+    // 「[Opus 5.6] CodeRabbit on #143: a press that failed in an approval that failed. One Escape took both.」
+    for (const order of [['outer', 'inner'], ['inner', 'outer']] as const) {
+        test(`one said inside what another is said of: Escape takes the inner one, the next the outer (${order[0]} said first)`, () => {
+            const outer = document.body.appendChild(document.createElement('div'));
+            const inner = outer.appendChild(document.createElement('button'));
+            const went: string[] = [];
+            const away: Record<string, () => void> = {};
+            for (const which of order) {
+                const line = document.body.appendChild(document.createElement('div'));
+                away[which] = sayOver(line, which === 'outer' ? outer : inner, () => { went.push(which); away[which]!(); });
+            }
+            const escape = () => inner.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Escape' }));
+            inner.focus();
+            escape();
+            expect(went).toEqual(['inner']);
+            escape();
+            expect(went).toEqual(['inner', 'outer']);
+        });
+    }
 
     test('what is said listens to the page only while it is there', async () => {
         const on = new Set<unknown>();

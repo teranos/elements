@@ -1054,6 +1054,26 @@ describe('Spike: when a check is said, and which are answered', () => {
         expect(wrongIn(element)).toBeNull();
     });
 
+    // 「[Opus 5.6] CodeRabbit on #143: held, pressed, and nothing was seen.」
+    test('a press that waits for what no field shows says why over the page, until it is there', async () => {
+        const message = NAMED();
+        (message.createSurface.components[0] as Record<string, unknown>).children = ['send'];
+        const { element, say } = drawn([message]);
+        sendIn(element).click();
+        await settled();
+        expect(sendIn(element).nextElementSibling!.textContent).toBe('A name is needed');
+        say([nameIs('Tim')]);
+        expect(sendIn(element).nextElementSibling).toBeNull();
+        expect(sendIn(element).getAttribute('aria-disabled')).toBe('false');
+    });
+
+    test('a press that waits for a field that is there writes nothing', async () => {
+        const { element } = drawn([NAMED()]);
+        sendIn(element).click();
+        await settled();
+        expect(sendIn(element).nextElementSibling).toBeNull();
+    });
+
     test('its data filled by the agent takes back what it said, and holds the press no longer', () => {
         const { element, say } = drawn([NAMED()]);
         left(inputIn(element));
@@ -1274,6 +1294,32 @@ describe('Jenny: two fields that are required, and an agent that says more', () 
             await settled();
             expect(wrong(element)).toEqual([true]);
             say([told('/names', [null, 'b'])]);
+            expect(wrong(element)).toEqual([false]);
+        });
+
+        // 「[Opus 5.6] CodeRabbit on #143: what it waited for is not in the item, and the press that waited was.」
+        test('a press in an item waits for a field that is no item\'s: another item\'s press has not been pressed', async () => {
+            const { element, say } = drawn([{
+                version: '1.0',
+                createSurface: {
+                    surfaceId: 'named',
+                    catalogId: CATALOG,
+                    components: [
+                        { id: 'root', component: 'Column', children: ['name', 'all'] },
+                        { id: 'name', component: 'TextField', label: 'Name', value: { '@path': '/name' } },
+                        { id: 'all', component: 'Column', children: { componentId: 'send', path: '/people' } },
+                        { id: 'send', component: 'Button', child: 'send_says', '@checks': [NEEDED('/name')], action: { event: { name: 'named' } } },
+                        { id: 'send_says', component: 'Text', text: 'send' },
+                    ],
+                    dataModel: { name: '', people: who('a', 'b') },
+                },
+            }]);
+            element.querySelector<HTMLElement>('[data-press]')!.click();
+            await settled();
+            expect(wrong(element)).toEqual([true]);
+            say([told('/people/1', { id: 'c' })]);
+            expect(wrong(element)).toEqual([true]);
+            say([told('/people/0', { id: 'd' })]);
             expect(wrong(element)).toEqual([false]);
         });
 

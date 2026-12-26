@@ -42,6 +42,9 @@ function seenIn(node: HTMLElement): { left: number; top: number; right: number; 
     return seen;
 }
 
+/** 「[Opus 5.6] What each line that is said over the page is said of.」 */
+const saidOf = new Set<{ of: HTMLElement }>();
+
 /**
  * 「[Opus 5.6] Draws a line already in the page over it: under `of`, above it where there is no room under, or across its head.」
  * 「[Opus 5.6] `gone` is called when the line itself is pressed, or Escape is while the focus is in `of`. Returns what takes the line away, and stops following the page for it.」
@@ -76,9 +79,13 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
     });
 
     // 「[Opus 5.6] As a pill's (forms/pill.ts): it is the innermost thing open, and what is around it does not hear the Escape.」
+    // 「[Opus 5.6] Of two said one inside the other, it is the inner one's: the other hears it at the window too, and leaves it.」
+    const own = { of };
     const escape = (e: KeyboardEvent) => {
-        if (e.key !== 'Escape' || !of.contains(document.activeElement)) return;
-        e.stopPropagation();
+        const at = document.activeElement;
+        if (e.key !== 'Escape' || !of.contains(at)) return;
+        if (Array.from(saidOf).some((other) => other.of !== of && of.contains(other.of) && other.of.contains(at))) return;
+        e.stopImmediatePropagation();
         e.preventDefault();
         gone();
     };
@@ -93,6 +100,7 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
         }
         if (following) return;
         following = true;
+        saidOf.add(own);
         place();
         document.addEventListener('scroll', place, { capture: true, passive: true });
         window.addEventListener('resize', place);
@@ -100,6 +108,7 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
     };
     const still = () => {
         following = false;
+        saidOf.delete(own);
         document.removeEventListener('scroll', place, true);
         window.removeEventListener('resize', place);
         window.removeEventListener('keydown', escape, true);
@@ -137,9 +146,13 @@ export function sayOver(line: HTMLElement, of: HTMLElement, gone: () => void, wh
     };
 }
 
-/** 「[Opus 5.6] What a red field's border was, what it said of itself, and how many say it is wrong.」 */
-interface Red { by: number; said: string | null; was: (readonly [name: string, value: string, priority: string])[] }
+/** 「[Opus 5.6] How a red field was written, how it was once red, what it said of itself, and how many say it is wrong.」 */
+interface Red { by: number; said: string | null; was: string; red: Map<string, string> }
 const reds = new WeakMap<HTMLElement, Red>();
+
+/** 「[Opus 5.6] What is written on a node itself, by its name.」 */
+const written = (node: HTMLElement): Map<string, string> => new Map(Array.from(node.style, (name) =>
+    [name, `${node.style.getPropertyValue(name)}!${node.style.getPropertyPriority(name)}`]));
 
 /**
  * "If the inputfield became red border, that communicates it."
@@ -150,12 +163,14 @@ export function reddened(field: HTMLElement): () => void {
     const red: Red = reds.get(field) ?? {
         by: 0,
         said: field.getAttribute('aria-invalid'),
-        was: ['border-color', 'outline-offset'].map((name) => [name, field.style.getPropertyValue(name), field.style.getPropertyPriority(name)] as const),
+        was: field.style.cssText,
+        red: new Map(),
     };
     reds.set(field, red);
     red.by++;
     pin(field, { 'border-color': MEANS.no, 'outline-offset': '2px' });
     field.setAttribute('aria-invalid', 'true');
+    if (red.by === 1) red.red = written(field);
     let said = true;
     return () => {
         if (!said) return;
@@ -164,7 +179,13 @@ export function reddened(field: HTMLElement): () => void {
         reds.delete(field);
         if (red.said === null) field.removeAttribute('aria-invalid');
         else field.setAttribute('aria-invalid', red.said);
-        for (const [name, value, priority] of red.was) {
+        // 「[Opus 5.6] As it was written, whole: a border whose colour is a variable's says no colour when it is asked for one.」
+        // 「[Opus 5.6] What was written on it since stays.」
+        const now = written(field);
+        const since = Array.from(new Set([...red.red.keys(), ...now.keys()])).filter((name) => now.get(name) !== red.red.get(name))
+            .map((name) => [name, field.style.getPropertyValue(name), field.style.getPropertyPriority(name)] as const);
+        field.style.cssText = red.was;
+        for (const [name, value, priority] of since) {
             if (value) field.style.setProperty(name, value, priority);
             else field.style.removeProperty(name);
         }

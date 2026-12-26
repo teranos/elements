@@ -43,6 +43,23 @@ test.describe('Tim: a field that is wrong', () => {
     });
 });
 
+test.describe('Spike: a field a host drew', () => {
+    // 「[Opus 5.6] A border whose colour is a variable's says no colour when it is asked: put back by its colour, it had none.」
+    test('its border, a variable\'s, is its own again once it is right', async ({ page, hasTouch }) => {
+        await selenium(page, hasTouch);
+        const input = page.locator('[data-field="selenium-email"] input');
+        await input.evaluate((el) => { el.style.cssText = '--line: rgb(0, 0, 255); border: 2px solid var(--line) !important; min-height: 44px'; });
+        await press(page.locator('[data-press="selenium-send"]'), hasTouch);
+        await expect(input).toHaveCSS('border-top-color', RED);
+        await input.evaluate((el) => { el.style.width = '120px'; });
+        await input.fill('tim@example.com');
+        await press(page.locator('[data-press="selenium-send"]'), hasTouch);
+        await expect(input).toHaveCSS('border-top-color', 'rgb(0, 0, 255)');
+        await expect(input).toHaveCSS('border-left-width', '2px');
+        await expect(input).toHaveCSS('width', '120px');
+    });
+});
+
 test.describe('Spike: what is said over the page takes no room', () => {
     test('held Invite says why, on the screen, and moves nothing', async ({ page, hasTouch }) => {
         await selenium(page, hasTouch);
