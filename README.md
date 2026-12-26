@@ -96,6 +96,9 @@ Where this package ends and a host begins. The test that settles each line is in
 - 「[Opus 5.6] **The way out is the package's; what there is to go into is the host's.**」
   "Going deeper is going right. Coming out of it is swiping left to right." "from there you can get to the menu by doing the same left to right swipe action."
   「[Opus 5.6] One swipe (`way-out.ts`), and it takes a person out of the deepest thing they are in: a level gone into (`deeper`), a card grown to the screen (`cardFrom`), and out of the page itself into the menu (`menuFrom`). It is told to the thing while the finger is down, so the thing moves with it. What is on a card goes with it as it grows (`carry.ts`): the same nodes, from where the card has them to where the host's CSS has them on the screen, and what more it holds comes from under its edge. How a card and the menu look, and what is in them, is the host's; the menu is QNTX Web's, moved. `/card` in the examples is all three.」
+- 「[Opus 5.6] **An element may stay over everything while it is open; the host asks (`staysOnTop`), and how is the package's.**」
+  "it's supposed to stay at highest z-level, but it's not"
+  「[Opus 5.6] Over the windows, a card grown to the screen, the tray and the menu, whatever opens or is touched after it (`window/z-order.ts`). One that does not ask is raised as it was.」
 - 「[Opus 5.6] **An element may open over half a phone's screen; the host asks (`opensHalf`), and how is the package's.**」
   "Like I can open Tweak, but I can't see what I'm adjusting."
   「[Opus 5.6] On a touch screen its panel is the lower half, and what is above it stays the page's. One that does not ask opens as it did.」

@@ -13,6 +13,17 @@ const BASE = 10002;
 
 let top = BASE;
 
+// "it's supposed to stay at highest z-level"
+// 「[Opus 5.6] The highest a browser takes: over the windows, an open card, the tray and the menu.」
+const ON_TOP = '2147483647';
+const staying = new WeakSet<HTMLElement>();
+
+/** 「[Opus 5.6] Whether an element stays over everything, as its Element asks (staysOnTop). Said before it is raised.」 */
+export function keepOnTop(element: HTMLElement, asks: boolean): void {
+    if (asks) staying.add(element);
+    else staying.delete(element);
+}
+
 /**
  * Bring an element to the front.
  *
@@ -20,6 +31,7 @@ let top = BASE;
  * commit, so no host rule outranks this.
  */
 export function raise(element: HTMLElement): void {
+    if (staying.has(element)) { element.style.zIndex = ON_TOP; return; }
     // A window never reaches the tray, however often it is touched.
     top = Math.min(top + 1, getTrayZIndex() - 1);
     element.style.zIndex = String(top);

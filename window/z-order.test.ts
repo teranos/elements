@@ -6,8 +6,9 @@
  */
 
 import { describe, test, expect, beforeEach } from 'bun:test';
-import { raise, raiseOnInteract, currentTop, resetZOrder } from './z-order';
-import { configureElements } from '../config';
+import { raise, raiseOnInteract, keepOnTop, currentTop, resetZOrder } from './z-order';
+import { configureElements, getTrayZIndex } from '../config';
+import { menuFrom } from '../menu';
 
 beforeEach(() => {
     resetZOrder();
@@ -86,5 +87,42 @@ describe('Spike: a window never reaches the tray', () => {
 
         expect(z(el)).toBeLessThan(10010);
         configureElements({ trayZIndex: 100002 });
+    });
+});
+
+// "There's one problem with tweak though, it's supposed to stay at highest z-level, but it's not"
+describe('「[Opus 5.6] an element that stays on top」', () => {
+    test('Tim: what is raised after it stays under it', () => {
+        const top = windowEl();
+        const after = windowEl();
+        keepOnTop(top, true);
+
+        raise(top);
+        raise(after);
+
+        expect(z(top)).toBeGreaterThan(z(after));
+    });
+
+    test('Spike: it is over the tray, and a menu that is over the tray', () => {
+        const menu = menuFrom({ id: 'menu', label: 'menu', rows: [] });
+        const top = windowEl();
+        keepOnTop(top, true);
+
+        raise(top);
+
+        expect(z(top)).toBeGreaterThan(getTrayZIndex());
+        expect(z(top)).toBeGreaterThan(z(menu.element));
+        menu.gone();
+    });
+
+    test('Spike: one that no longer asks is a window among windows again', () => {
+        const el = windowEl();
+        keepOnTop(el, true);
+        raise(el);
+
+        keepOnTop(el, false);
+        raise(el);
+
+        expect(z(el)).toBeLessThan(getTrayZIndex());
     });
 });
