@@ -2,6 +2,7 @@
 // Personas: Tim (one press, two stages), Spike (rest is never red, arming runs out, a failure beside it, misuse), Jenny (every face from the start).
 
 import { describe, test, expect, beforeEach } from 'bun:test';
+import { sayOver } from './said';
 import { pressFrom, pressSizeFor, AtField, AX, HELD, MEANS, ON_MEANS, CREATES, PRESS_SIZES, type Press } from './press';
 
 /** JSDOM says a colour back as rgb(); happy-dom as it was set. Either is the colour. */
@@ -163,6 +164,21 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         expect(element.nextElementSibling).toBeNull();
     });
 
+    // "The fact that things can jump from under your finger and allow you to mishit"
+    test('a failure is out of the flow, and pressed it goes and presses nothing under it', async () => {
+        let under = 0;
+        document.body.addEventListener('click', () => { under++; });
+        const { element } = place({ id: 'save', title: 'Save', does: () => { throw new Error('502 from the node'); } });
+        element.click();
+        await settle();
+        const said = element.nextElementSibling as HTMLElement;
+        expect(said.style.getPropertyValue('position')).toBe('absolute');
+        const before = under;
+        said.click();
+        expect(element.nextElementSibling).toBeNull();
+        expect(under).toBe(before);
+    });
+
     test('a press can be held back: never disabled, and pressed it says why beside it', async () => {
         const handle = place({ id: 'save', title: 'Save', does: () => { done.push('save'); } });
         handle.hold('nothing changed yet');
@@ -206,6 +222,31 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         expect(handle.element.nextElementSibling).toBeNull();
     });
 
+    test('held with something else to do, pressed it does that, and adds nothing beside it', async () => {
+        let asked = 0;
+        const handle = place({ id: 'done', title: 'Done', does: () => {} });
+        handle.hold('a name is needed', () => { asked++; });
+        handle.element.click();
+        await settle();
+        expect(asked).toBe(1);
+        expect(handle.element.nextElementSibling).toBeNull();
+        expect(handle.element.title).toBe('');
+        expect(handle.element.getAttribute('aria-description')).toBe('a name is needed');
+        handle.hold(null);
+        expect(handle.element.hasAttribute('aria-description')).toBe(false);
+    });
+
+    // 「[Opus 5.6] CodeRabbit on #143: a press that waits for what no field shows was pressed, and nothing was seen.」
+    test('held with something else to do that shows nothing, pressed it says why, until it is held no longer', async () => {
+        const handle = place({ id: 'done', title: 'Done', does: () => {} });
+        handle.hold('a name is needed', () => false);
+        handle.element.click();
+        await settle();
+        expect(handle.element.nextElementSibling!.textContent).toBe('a name is needed');
+        handle.hold(null);
+        expect(handle.element.nextElementSibling).toBeNull();
+    });
+
     test('a failure that is a field\'s is said at that field, which points to it, and the next press takes it away', async () => {
         const field = document.createElement('div');
         field.setAttribute('aria-describedby', 'hint');
@@ -215,6 +256,9 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         element.click();
         await settle();
         const said = field.nextElementSibling as HTMLElement;
+        // "If the inputfield became red border, that communicates it."
+        expect(isColor(field.style.getPropertyValue('border-color'), MEANS.no)).toBe(true);
+        expect(said.style.getPropertyValue('clip-path')).toBe('inset(50%)');
         expect(said.textContent).toBe('a name is needed');
         expect(said.getAttribute('role')).toBe('alert');
         expect(field.getAttribute('aria-invalid')).toBe('true');
@@ -224,8 +268,165 @@ describe('Spike: "the immediate red communicates, irrevocable click, which is wr
         element.click();
         await settle();
         expect(field.nextElementSibling).toBe(element);
+        expect(field.style.getPropertyValue('border-color')).toBe('');
         expect(field.hasAttribute('aria-invalid')).toBe(false);
         expect(field.getAttribute('aria-describedby')).toBe('hint');
+    });
+
+    // 「[Opus 5.6] CodeRabbit on #143: each put back what it found, and the second found the first's red.」
+    for (const order of [[0, 1], [1, 0]] as const) {
+        test(`two presses that find one field wrong: it is wrong until both are done with it (${order.join(', then ')})`, async () => {
+            const field = document.createElement('input');
+            field.setAttribute('aria-describedby', 'hint');
+            document.body.appendChild(field);
+            let fail = true;
+            const two = ['save', 'send'].map((id) => place({ id, title: id, does: () => { if (fail) throw new AtField(field, `${id} needs a name`); } }).element);
+            for (const element of two) { element.click(); await settle(); }
+            expect(field.getAttribute('aria-describedby')!.split(' ')).toHaveLength(3);
+            fail = false;
+            two[order[0]]!.click();
+            await settle();
+            expect(isColor(field.style.getPropertyValue('border-color'), MEANS.no)).toBe(true);
+            expect(field.getAttribute('aria-invalid')).toBe('true');
+            two[order[1]]!.click();
+            await settle();
+            expect(field.style.getPropertyValue('border-color')).toBe('');
+            expect(field.hasAttribute('aria-invalid')).toBe(false);
+            expect(field.getAttribute('aria-describedby')).toBe('hint');
+        });
+    }
+
+    // 「[Opus 5.6] CodeRabbit on #143.」
+    test('a field its host said is wrong already is still wrong after a press that found it so too', async () => {
+        const field = document.createElement('input');
+        field.setAttribute('aria-invalid', 'grammar');
+        document.body.appendChild(field);
+        let fail = true;
+        const { element } = place({ id: 'save', title: 'Save', does: () => { if (fail) throw new AtField(field, 'a name is needed'); } });
+        element.click();
+        await settle();
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        fail = false;
+        element.click();
+        await settle();
+        expect(field.getAttribute('aria-invalid')).toBe('grammar');
+    });
+
+    // 「[Opus 5.6] CodeRabbit on #143: what a host wrote for one side was lost. And what is written while it is red is kept.」
+    test('a field\'s own style is as it was once it is no longer wrong, with what was written on it since', async () => {
+        const field = document.createElement('input');
+        field.style.setProperty('border-top-color', 'blue', 'important');
+        field.style.setProperty('height', '40px');
+        document.body.appendChild(field);
+        let fail = true;
+        const { element } = place({ id: 'save', title: 'Save', does: () => { if (fail) throw new AtField(field, 'a name is needed'); } });
+        element.click();
+        await settle();
+        expect(isColor(field.style.getPropertyValue('border-color'), MEANS.no)).toBe(true);
+        field.style.setProperty('width', '80px');
+        field.style.removeProperty('height');
+        fail = false;
+        element.click();
+        await settle();
+        expect(['border-top-color', 'border-left-color', 'outline-offset', 'width', 'height'].map((name) => field.style.getPropertyValue(name)))
+            .toEqual(['blue', '', '', '80px', '']);
+        expect(field.style.getPropertyPriority('border-top-color')).toBe('important');
+    });
+
+    // 「[Opus 5.6] CodeRabbit on #143: it failed once its window was gone, and listened to the page all the same.」
+    test('a press that fails out of the page listens to nothing, and is said over it once it is in', async () => {
+        let heard = 0;
+        const add = document.addEventListener;
+        document.addEventListener = ((type: string, ...rest: [never, never]) => { if (type === 'scroll') heard++; add.call(document, type, ...rest); }) as never;
+        const Real = globalThis.ResizeObserver;
+        const told: (() => void)[] = [];
+        globalThis.ResizeObserver = class { constructor(tell: () => void) { told.push(tell); } observe() {} unobserve() {} disconnect() {} } as never;
+        try {
+            const { element } = pressFrom({ id: 'save', title: 'Save', does: () => { throw new Error('502 from the node'); } });
+            const window_ = document.createElement('div');
+            window_.appendChild(element);
+            element.click();
+            await settle();
+            expect(element.nextElementSibling!.textContent).toBe('502 from the node');
+            expect(heard).toBe(0);
+            document.body.appendChild(window_);
+            for (const tell of told) tell();
+            for (const tell of told) tell();
+            expect(heard).toBe(1);
+            // 「[Opus 5.6] Put away with its window, and back.」
+            window_.remove();
+            for (const tell of told) tell();
+            document.body.appendChild(window_);
+            for (const tell of told) tell();
+            expect(heard).toBe(2);
+            window_.remove();
+        } finally {
+            document.addEventListener = add;
+            globalThis.ResizeObserver = Real;
+        }
+    });
+
+    test('Escape on a press that said why takes it back, and is heard by nothing else; elsewhere it is not the press\'s', async () => {
+        const { element } = place({ id: 'save', title: 'Save', does: () => { throw new Error('502 from the node'); } });
+        const other = document.body.appendChild(document.createElement('button'));
+        const heard: string[] = [];
+        const hear = (e: Event) => { heard.push((e as KeyboardEvent).key); };
+        document.addEventListener('keydown', hear, true);
+        const key = (at: HTMLElement, name: string) => { at.focus(); at.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: name })); };
+        try {
+            element.click();
+            await settle();
+            key(other, 'Escape');
+            key(element, 'a');
+            expect(element.nextElementSibling!.textContent).toBe('502 from the node');
+            key(element, 'Escape');
+            expect(element.nextElementSibling).toBe(other);
+            expect(heard).toEqual(['Escape', 'a']);
+            key(element, 'Escape');
+            expect(heard).toEqual(['Escape', 'a', 'Escape']);
+        } finally {
+            document.removeEventListener('keydown', hear, true);
+        }
+    });
+
+    // 「[Opus 5.6] CodeRabbit on #143: a press that failed in an approval that failed. One Escape took both.」
+    for (const order of [['outer', 'inner'], ['inner', 'outer']] as const) {
+        test(`one said inside what another is said of: Escape takes the inner one, the next the outer (${order[0]} said first)`, () => {
+            const outer = document.body.appendChild(document.createElement('div'));
+            const inner = outer.appendChild(document.createElement('button'));
+            const went: string[] = [];
+            const away: Record<string, () => void> = {};
+            for (const which of order) {
+                const line = document.body.appendChild(document.createElement('div'));
+                away[which] = sayOver(line, which === 'outer' ? outer : inner, () => { went.push(which); away[which]!(); });
+            }
+            const escape = () => inner.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Escape' }));
+            inner.focus();
+            escape();
+            expect(went).toEqual(['inner']);
+            escape();
+            expect(went).toEqual(['inner', 'outer']);
+        });
+    }
+
+    test('what is said listens to the page only while it is there', async () => {
+        const on = new Set<unknown>();
+        const undo = [document, window].map((target) => {
+            const { addEventListener: add, removeEventListener: remove } = target;
+            target.addEventListener = ((type: string, heard: unknown, how: never) => { if (type === 'scroll' || type === 'resize') on.add(`${type}`); add.call(target, type, heard as never, how); }) as never;
+            target.removeEventListener = ((type: string, heard: unknown, how: never) => { on.delete(`${type}`); remove.call(target, type, heard as never, how); }) as never;
+            return () => { target.addEventListener = add; target.removeEventListener = remove; };
+        });
+        try {
+            const { element } = place({ id: 'save', title: 'Save', does: () => { throw new Error('502 from the node'); } });
+            element.click();
+            await settle();
+            expect(on.size).toBe(2);
+            (element.nextElementSibling as HTMLElement).click();
+            expect(on.size).toBe(0);
+        } finally {
+            for (const back of undo) back();
+        }
     });
 
     // What does not compile is press.misuse.ts's, under bun run typecheck.

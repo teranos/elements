@@ -6,6 +6,7 @@
 import { preventDrag } from '../canvas/drag';
 import { sizeText } from '../text';
 import { AX } from './ax';
+import { reddened } from './said';
 import { gapAt } from '../gap';
 
 /** The keyboard a phone brings up for it: the one thing a field varies by. */
@@ -31,6 +32,8 @@ export interface FieldHandle {
     element: HTMLElement;
     /** What a failure is said at: throw AtField(input, ...) from a press's does. A textarea when lines were asked for. */
     input: HTMLInputElement | HTMLTextAreaElement;
+    /** 「[Opus 5.6] What it holds is wrong: its border is red, and nothing is added. Why is a screen reader's. null: nothing is wrong.」 */
+    wrong: (why: string | null) => void;
 }
 
 const KEYS = new Set(['id', 'label', 'placeholder', 'value', 'keyboard', 'lines']);
@@ -102,5 +105,17 @@ export function fieldFrom(field: Field): FieldHandle {
     sizeText(label, 'sm');
 
     element.append(label, input);
-    return { element, input };
+
+    let unred: (() => void) | null = null;
+    const wrong = (why: string | null) => {
+        if (why === null) {
+            unred?.();
+            unred = null;
+            input.removeAttribute('aria-description');
+        } else {
+            input.setAttribute('aria-description', why);
+            unred ??= reddened(input);
+        }
+    };
+    return { element, input, wrong };
 }

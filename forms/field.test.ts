@@ -55,6 +55,27 @@ describe('Spike: what is wrong is said at the field', () => {
         expect(email.input.hasAttribute('aria-invalid')).toBe(false);
     });
 
+    test('found wrong by its host and by a press, it is wrong until neither says so', async () => {
+        const email = fieldFrom({ id: 'email', label: 'Email' });
+        let fail = true;
+        const send = pressFrom({ id: 'send', title: 'Send', does: () => { if (fail) throw new AtField(email.input, 'an email is needed'); } });
+        document.body.append(email.element, send.element);
+        const rest = email.input.style.getPropertyValue('border-color');
+        send.element.click();
+        await settle();
+        const red = email.input.style.getPropertyValue('border-color');
+        expect(red).not.toBe(rest);
+        email.wrong('it is empty');
+        fail = false;
+        send.element.click();
+        await settle();
+        expect(email.input.style.getPropertyValue('border-color')).toBe(red);
+        expect(email.input.getAttribute('aria-invalid')).toBe('true');
+        email.wrong(null);
+        expect(email.input.style.getPropertyValue('border-color')).toBe(rest);
+        expect(email.input.hasAttribute('aria-invalid')).toBe(false);
+    });
+
     test('a field with no label, a keyboard it has not, or a key it does not say is stopped', () => {
         const untyped = (field: unknown) => () => fieldFrom(field as Field);
         expect(untyped({ id: 'x', label: '' })).toThrow(TypeError);
@@ -92,5 +113,29 @@ describe('Spike: a field of several lines', () => {
     test('a number of lines that is no whole number above one is refused', () => {
         expect(() => fieldFrom({ id: 'x', label: 'X', lines: 1 })).toThrow(TypeError);
         expect(() => fieldFrom({ id: 'x', label: 'X', lines: 2.5 })).toThrow(TypeError);
+    });
+});
+
+// "If the inputfield became red border, that communicates it."
+// 「[Opus 5.6] Told by whoever knows it is wrong, with no press thrown: a surface's check (content/surface.ts).」
+describe('Tim: a field is told it is wrong, and right again', () => {
+    test('its border is red, and nothing is added to it', () => {
+        const name = fieldFrom({ id: 'name', label: 'Name' });
+        const [edge, held, says] = [name.input.style.getPropertyValue('border-color'), name.element.childElementCount, name.element.textContent];
+        name.wrong('A name is needed');
+        expect(name.input.style.getPropertyValue('border-color')).not.toBe(edge);
+        expect([name.element.childElementCount, name.element.textContent]).toEqual([held, says]);
+        name.wrong(null);
+        expect(name.input.style.getPropertyValue('border-color')).toBe(edge);
+    });
+
+    test('a screen reader, which sees no border, is told it is wrong and why', () => {
+        const name = fieldFrom({ id: 'name', label: 'Name' });
+        name.wrong('A name is needed');
+        expect(name.input.getAttribute('aria-invalid')).toBe('true');
+        expect(name.input.getAttribute('aria-description')).toBe('A name is needed');
+        name.wrong(null);
+        expect(name.input.hasAttribute('aria-invalid')).toBe(false);
+        expect(name.input.hasAttribute('aria-description')).toBe(false);
     });
 });

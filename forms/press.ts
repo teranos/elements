@@ -14,6 +14,7 @@ export const ON_MEANS: Readonly<{ yes: string; no: string; neither: string }> =
     Object.freeze({ yes: 'var(--elements-on-yes,#000)', no: 'var(--elements-on-no,#000)', neither: '#000' });
 
 import { AX } from './ax';
+import { failure, reddened, sayOver, unseen } from './said';
 import { getWindowBorderRadius } from '../config';
 export { AX };
 
@@ -89,8 +90,12 @@ export type Press = OnePress | TwoPress | SquarePress;
 
 export interface PressHandle {
     element: HTMLButtonElement;
-    /** Held back, and why: pressed, it says why beside it. null lets it be pressed again. */
-    hold: (why: string | null) => void;
+    /**
+     * 「[Opus 5.6] Held back, and why: pressed, it says why beside it. null lets it be pressed again.」
+     * 「[Opus 5.6] With `instead`, pressed it does that and writes nothing: what it waits for shows itself. Why is a screen reader's.」
+     * 「[Opus 5.6] False from it is that nothing shows it: then why is said, as without it.」
+     */
+    hold: (why: string | null, instead?: () => boolean | void) => void;
 }
 
 export interface SquareHandle extends PressHandle {
@@ -100,7 +105,7 @@ export interface SquareHandle extends PressHandle {
 
 // "foutmeding at the inputfield makes sense for example"
 
-/** What a press could not do because of a field: thrown from does, it is said at that field. */
+/** What a press could not do because of a field: thrown from does, that field's border is red. 「[Opus 5.6] Its words are read out, and drawn nowhere.」 */
 export class AtField extends Error {
     constructor(readonly field: HTMLElement, message: string) {
         super(message);
@@ -354,32 +359,25 @@ export function pressFrom(press: Press): SquareHandle {
 
     let stage: Stage = 'rest';
     let held: string | null = null;
+    let heldDoes: (() => boolean | void) | null = null;
     let disarm: ReturnType<typeof setTimeout> | undefined;
     let said: HTMLElement | null = null;
     let again: HTMLElement | null = null;
 
     const seen = (node: HTMLElement, shown: boolean) => pin(node, { visibility: shown ? 'visible' : 'hidden' });
 
-    // Beside the press, never in it.
-    const beside = (text: string, color: string): HTMLElement => {
-        const line = document.createElement('div');
-        line.textContent = text;
-        sizeText(line, 'sm');
-        pin(line, { 'font-family': 'var(--font-mono)', color, 'user-select': 'text' });
-        element.after(line);
-        return line;
-    };
-
     const show = () => {
         element.dataset.stage = stage;
         seen(title, stage !== 'doing');
         seen(doing, stage === 'doing');
         if (stage === 'armed' && again === null) {
-            again = beside(`again: ${(press as TwoPress).again}`, MEANS.neither);
+            again = document.createElement('div');
+            again.textContent = `again: ${(press as TwoPress).again}`;
             again.dataset.pressAgain = press.id;
             // 「[Fable 5.2] Armed, a press is filled and its bar runs out: that a second press confirms is seen. What it does is」
             // 「[Fable 5.2] said to a screen reader and written nowhere.」
-            pin(again, { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', 'clip-path': 'inset(50%)', 'white-space': 'nowrap' });
+            unseen(again);
+            element.after(again);
         } else if (stage !== 'armed' && again !== null) {
             again.remove();
             again = null;
@@ -412,37 +410,48 @@ export function pressFrom(press: Press): SquareHandle {
         element.setAttribute('aria-busy', String(stage === 'doing'));
     };
 
-    // The field a failure was said at, and what it pointed to before.
-    let misfilled: { field: HTMLElement; describedBy: string | null } | null = null;
+    // 「[Opus 5.6] What takes back all that was said of the last failure.」
+    let away: (() => void) | null = null;
 
-    // Beside the press, not in it: what failed never changes the press's size. At the field, when it is a field's.
+    // 「[Opus 5.6] Beside the press, not in it: what failed never changes the press's size.」
+    // 「[Opus 5.6] Over the page, so nothing around it moves. A field's own is its red border.」
     const say = (err: unknown) => {
-        said = beside(err instanceof Error ? err.message : String(err), MEANS.no);
+        said = failure(err);
         said.dataset.pressSaid = press.id;
         said.id = `elements-press-said-${++sayings}`;
-        said.setAttribute('role', 'alert');
         if (err instanceof AtField) {
-            misfilled = { field: err.field, describedBy: err.field.getAttribute('aria-describedby') };
-            err.field.setAttribute('aria-invalid', 'true');
-            err.field.setAttribute('aria-describedby', misfilled.describedBy === null ? said.id : `${misfilled.describedBy} ${said.id}`);
-            err.field.after(said);
+            const { field } = err;
+            const line = said;
+            const unred = reddened(field);
+            const described = () => (field.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== line.id);
+            field.setAttribute('aria-describedby', [...described(), line.id].join(' '));
+            unseen(line);
+            field.after(line);
+            away = () => {
+                unred();
+                // 「[Opus 5.6] Only its own: what else the field points to is another's.」
+                const rest = described();
+                if (rest.length) field.setAttribute('aria-describedby', rest.join(' '));
+                else field.removeAttribute('aria-describedby');
+                line.remove();
+            };
+        } else {
+            element.after(said);
+            away = sayOver(said, element, unsay);
         }
     };
 
     const unsay = () => {
-        said?.remove();
+        away?.();
+        away = null;
         said = null;
-        if (misfilled === null) return;
-        misfilled.field.removeAttribute('aria-invalid');
-        if (misfilled.describedBy === null) misfilled.field.removeAttribute('aria-describedby');
-        else misfilled.field.setAttribute('aria-describedby', misfilled.describedBy);
-        misfilled = null;
     };
 
     const pressed = async () => {
         if (stage === 'doing') return;
         unsay();
         if (held !== null) {
+            if (heldDoes !== null && heldDoes() !== false) return;
             say(held);
             // Said for the hold, so it goes when the hold does.
             said!.dataset.pressHeld = '';
@@ -479,11 +488,14 @@ export function pressFrom(press: Press): SquareHandle {
     show();
     return {
         element,
-        hold: (why) => {
+        hold: (why, instead) => {
             held = why;
+            heldDoes = why === null ? null : instead ?? null;
+            if (heldDoes !== null) element.setAttribute('aria-description', why!);
+            else element.removeAttribute('aria-description');
             // Why it was held is no longer so: said, it goes now, not at the next press.
             if (said?.dataset.pressHeld !== undefined) unsay();
-            if (why !== null) element.title = why;
+            if (why !== null && heldDoes === null) element.title = why;
             else if (square) element.title = press.title;
             else element.removeAttribute('title');
             show();

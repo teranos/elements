@@ -8,7 +8,7 @@
 
 import { canvasPlaced } from '../canvas/placed';
 import { declareScroller } from '../content/scroll';
-import { surfaceFrom } from '../content/surface';
+import { surfaceFrom, type SurfaceAction } from '../content/surface';
 import { wireLineTooltips } from '../sparkline';
 import type { Element } from '../element';
 import { gapAt } from '../gap';
@@ -22,7 +22,7 @@ const written = (message: unknown) =>
     JSON.stringify(message, null, 2).replace(/\[\s*([^[\]{}]*?)\s*\]/g, (_, items: string) => `[${items.split(/,\s*/).join(', ')}]`);
 
 /** One surface: what it is, what is drawn, and the message that drew it. */
-export function shown(what: string, message: unknown): HTMLElement {
+export function shown(what: string, message: unknown, onAction?: (action: SurfaceAction) => void): HTMLElement {
     const part = document.createElement('section');
     part.style.display = 'flex';
     part.style.flexDirection = 'column';
@@ -42,7 +42,7 @@ export function shown(what: string, message: unknown): HTMLElement {
     sizeText(said, 'xs');
     said.textContent = written(message);
 
-    part.append(caption, surfaceFrom({ messages: [message] }).element, said);
+    part.append(caption, surfaceFrom({ messages: [message], onAction }).element, said);
     return part;
 }
 

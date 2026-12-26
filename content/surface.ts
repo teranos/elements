@@ -14,7 +14,8 @@
 
 import { checkboxFrom } from '../forms/checkbox';
 import { dividerFrom } from '../divider';
-import { pressFrom, MEANS } from '../forms/press';
+import { pressFrom } from '../forms/press';
+import { failure, sayOver } from '../forms/said';
 import { pillFrom } from '../forms/pill';
 import { fieldFrom } from '../forms/field';
 import { sizeText } from '../text';
@@ -81,6 +82,8 @@ type Json = Record<string, unknown>;
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+const owns = (of: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(of, key);
+
 const copy = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 /** A JSON Pointer's steps (RFC 6901). */
@@ -93,11 +96,17 @@ function read(data: unknown, pointer: string): unknown {
     let at = data;
     for (const step of steps(pointer)) {
         if (Array.isArray(at)) at = at[Number(step)];
-        else if (isObject(at)) at = at[step];
+        // 「[Opus 5.6] What every object has, `toString` say, is no data.」
+        else if (isObject(at)) at = owns(at, step) ? at[step] : undefined;
         else return undefined;
     }
     return at;
 }
+
+/** 「[Opus 5.6] As its own, whatever it is called: `__proto__` assigned would be what it is made of, not what it holds.」 */
+const put = (at: object, key: PropertyKey, value: unknown): void => {
+    Object.defineProperty(at, key, { value, writable: true, enumerable: true, configurable: true });
+};
 
 /** Writes a value where a pointer says, making what holds it on the way; undefined takes it away. Returns the data. */
 function written(data: unknown, pointer: string, value: unknown): unknown {
@@ -109,11 +118,12 @@ function written(data: unknown, pointer: string, value: unknown): unknown {
         const key = (Array.isArray(at) ? Number(step) : step) as never;
         if (i === path.length - 1) {
             if (value === undefined && !Array.isArray(at)) delete at[key];
-            else at[key] = value as never;
+            else put(at, key, value);
             return;
         }
-        const next = at[key] as unknown;
-        if (!isObject(next) && !Array.isArray(next)) (at[key] as unknown) = {};
+        // 「[Opus 5.6] Only what is its own is written into, never what every object shares.」
+        const next = owns(at, key) ? at[key] as unknown : undefined;
+        if (!isObject(next) && !Array.isArray(next)) put(at, key, {});
         at = at[key] as Json | unknown[];
     });
     return root;
@@ -140,6 +150,17 @@ const IN_LIST: Record<string, string> = { display: 'block', width: '100%', 'text
 /** A function call where a value goes: not answered yet. */
 const CALLED = Symbol('called');
 
+/** 「[Opus 5.6] One of a component's checks: what must hold, and what is said when it does not.」 */
+interface Check {
+    holds: () => boolean;
+    says: string;
+    /** 「[Opus 5.6] Where in the data what it checks is: a field bound there is what shows it.」 */
+    path: string | null;
+}
+
+/** 「[Opus 5.6] A2UI's `required`: not null, not undefined, not empty. A space is something, and so are 0 and false.」 */
+const isThere = (v: unknown): boolean => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0);
+
 /** A surface, to put where what an element holds goes. */
 export function surfaceFrom(surface: Surface): SurfaceHandle {
     const element = document.createElement('div');
@@ -152,6 +173,21 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     let readers: (() => boolean | void)[] = [];
     /** The roll being drawn, while one is: its approvals put themselves in it. */
     let rolling: { roll: ApprovalRoll; pressed: Map<Approval, (option: ApprovalOption, step: ApprovalStep) => void> } | null = null;
+
+    /** 「[Opus 5.6] The fields a person has been in and left, each by its component and where in the data it stands, and that place: these show that they are wrong, drawn anew or not.」 */
+    const beenIn = new Map<string, string>();
+    /** 「[Opus 5.6] Where in the data each held press that was pressed waits, by its component and where in the data it stands, and that place: a field bound there shows it.」 */
+    const waitedFor = new Map<string, { scope: string; paths: Set<string> }>();
+    /** 「[Opus 5.6] Where in the data the fields that are drawn are bound.」 */
+    const fieldsAt = new Set<string>();
+    /** 「[Opus 5.6] The checks of each press that is drawn, by the same.」 */
+    let pressChecks = new Map<string, Check[]>();
+    /** 「[Opus 5.6] The fields that are drawn, each showing whether it is wrong: asked once every press is drawn too.」 */
+    let shows: (() => void)[] = [];
+    /** 「[Opus 5.6] Where in the data each list is that was drawn.」 */
+    const lists = new Set<string>();
+    /** 「[Opus 5.6] All is being drawn anew: an input that loses the focus by being taken out was not left by anybody.」 */
+    let drawing = false;
 
     /** Each message's kind and what it says, or a throw: nothing of a list is taken unless all of it can be. */
     const understood = (messages: readonly unknown[]): { kind: Kind; says: Json }[] => {
@@ -201,6 +237,36 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     const bound = (said: unknown, scope: string): string | null =>
         (isObject(said) && typeof said['@path'] === 'string' ? from(scope, said['@path']) : null);
 
+    /**
+     * 「[Opus 5.6] A component's `@checks`, in order, or why it cannot be drawn with them: a check that is not answered is said in」
+     * 「[Opus 5.6] place, never passed over, or what is wrong would be taken for right.」
+     */
+    const checksOf = (c: Json, scope: string): Check[] | string => {
+        const said = c['@checks'];
+        if (said === undefined) return [];
+        if (!Array.isArray(said)) return 'with checks that are no list is not drawn';
+        const checks: Check[] = [];
+        for (const rule of said) {
+            const condition = isObject(rule) ? rule.condition : undefined;
+            if (isObject(condition) && '@path' in condition) return 'with a check of a path is not drawn yet';
+            if (!isObject(condition) || typeof condition['@call'] !== 'string') return 'with a check that calls nothing is not drawn';
+            const of = condition.catalogId ?? catalog;
+            if (of !== undefined && of !== SURFACE_CATALOG && of !== ELEMENTS_CATALOG) return 'with a check of another catalog is not drawn yet';
+            if (condition['@call'] !== 'required') return `with a check of ${condition['@call']} is not drawn yet`;
+            const args = condition.args;
+            if (!isObject(args) || !('value' in args)) return 'with a check that names no value is not drawn';
+            if (value(args.value, scope) === CALLED) return 'with a check of a function call is not drawn yet';
+            checks.push({
+                holds: () => isThere(value(args.value, scope)),
+                path: bound(args.value, scope),
+                says: typeof rule.message === 'string' && rule.message ? rule.message : 'a value is needed',
+            });
+        }
+        return checks;
+    };
+    /** 「[Opus 5.6] What the first check that fails says, or null: they all hold.」 */
+    const failing = (checks: Check[]): string | null => checks.find((check) => !check.holds())?.says ?? null;
+
     /** Said where something would stand, of what is not drawn. */
     const undrawn = (what: string, says: string): HTMLElement => {
         const node = document.createElement('div');
@@ -219,6 +285,44 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         changed();
     };
 
+    /** 「[Opus 5.6] What is asked of a field by the presses that were pressed, or null.」 */
+    const askedOf = (path: string): string | null => {
+        for (const [key, { paths }] of waitedFor) {
+            const says = paths.has(path) ? failing((pressChecks.get(key) ?? []).filter((check) => check.path === path)) : null;
+            if (says !== null) return says;
+        }
+        return null;
+    };
+
+    /** 「[Opus 5.6] What stands here is another now: what was so of the one that stood in its place is not so of it.」 */
+    const forget = (path: string) => {
+        const under = (at: string) => `${at}/`.startsWith(`${path}/`);
+        for (const [key, scope] of beenIn) if (under(scope)) beenIn.delete(key);
+        for (const [key, { scope, paths }] of waitedFor) {
+            if (under(scope)) waitedFor.delete(key);
+            for (const at of paths) if (under(at)) paths.delete(at);
+        }
+    };
+    /**
+     * 「[Opus 5.6] The agent writes the data. An item it says anew, whole, may be another; one it writes in is the same one still.」
+     * 「[Opus 5.6] Added to at its end, a list's items stand where they stood. Fewer, which one went is not known, and none is told」
+     * 「[Opus 5.6] off for another.」
+     */
+    const told = (path: string, v: unknown) => {
+        // 「[Opus 5.6] Only a list that is written whole, or has one item written whole, can have others in it.」
+        const at = `/${steps(path).map((step) => step.split('~').join('~0').split('/').join('~1')).join('/')}`;
+        const items = (list: string) => { const is = read(data, list); return Array.isArray(is) ? is.map((item) => JSON.stringify(item) ?? '') : []; };
+        const whole = (list: string) => at === '/' || `${list}/`.startsWith(`${at}/`) || at.slice(0, at.lastIndexOf('/')) === list;
+        const were = Array.from(lists).filter(whole).map((list) => [list, items(list)] as const);
+        data = written(data, path, v);
+        for (const [list, was] of were) {
+            const now = items(list);
+            const others = was.flatMap((item, i) => (item === now[i] ? [] : [`${list}/${i}`]));
+            if (now.length < was.length || (now.length > was.length && others.length)) forget(list);
+            else others.forEach(forget);
+        }
+    };
+
     const holds = (c: Json, node: HTMLElement, scope: string, held: ReadonlySet<string>, nth: string) => {
         const children = c.children;
         if (Array.isArray(children)) {
@@ -229,6 +333,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             const path = from(scope, children.path);
             const many = () => { const list = read(data, path); return Array.isArray(list) ? list.length : -1; };
             const was = many();
+            lists.add(path);
             for (let i = 0; i < was; i++) node.appendChild(drawn(children.componentId, `${path}/${i}`, held, `${nth}-${i}`));
             // 「[Fable 5.2] As many as it drew: each still reads its own item. More or fewer, the surface is drawn anew.」
             readers.push(() => many() !== was);
@@ -272,6 +377,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         const of = typeof c['@catalogId'] === 'string' ? c['@catalogId'] : catalog;
         if (of !== undefined && of !== SURFACE_CATALOG && of !== ELEMENTS_CATALOG) return undrawn(kind, `${kind} is not drawn yet`);
         const name = `${id}-${componentId}${nth}`;
+        // 「[Opus 5.6] What is kept of it is by where it stands in the data: two lists may draw the same row.」
+        const key = `${componentId} ${scope}`;
         const node = document.createElement('div');
         node.dataset.surfaceComponent = componentId;
 
@@ -307,12 +414,31 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             if (!event) return undrawn(kind, 'Button with a function call is not drawn yet');
             const title = () => words(child.text, scope);
             if (!title()) return undrawn(kind, 'Button that says nothing is not drawn yet');
+            const checks = checksOf(c, scope);
+            if (typeof checks === 'string') return undrawn(kind, `${kind} ${checks}`);
             const press = pressFrom({ id: name, title: title(), does: tells(event, componentId, scope) });
             node.appendChild(press.element);
             readers.push(() => {
                 const face = press.element.querySelector('[data-face="title"]');
                 if (face && title() && face.textContent !== title()) face.textContent = title();
             });
+            // 「[Opus 5.6] A2UI: "If any check fails, the button is automatically disabled." Here a press is held: pressed, it sends」
+            // 「[Opus 5.6] nothing, and the fields it waits for show it. Where none is drawn, why is said over the page.」
+            pressChecks.set(key, checks);
+            let held: string | null = null;
+            const hold = () => {
+                const why = failing(checks);
+                if (why === held) return;
+                held = why;
+                press.hold(why, () => {
+                    const paths = new Set(checks.flatMap((check) => (check.path !== null && !check.holds() ? [check.path] : [])));
+                    waitedFor.set(key, { scope, paths });
+                    changed();
+                    return Array.from(paths).some((path) => fieldsAt.has(path));
+                });
+            };
+            hold();
+            readers.push(hold);
             return node;
         }
 
@@ -369,20 +495,22 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 } : {}),
             };
             const path = bound(c.value, scope);
-            let failed: HTMLElement | null = null;
+            let away: (() => void) | null = null;
             // 「[Fable 5.2] Every press is sent, as every approval's is: what stands is written where the agent bound it, then told.」
+            const unsay = () => {
+                away?.();
+                away = null;
+            };
             const pressed = (option: ApprovalOption, step: ApprovalStep) => {
-                failed?.remove();
-                failed = null;
+                unsay();
                 if (path !== null) write(path, { option: option.label, says: step.says, ...(step.settles ? { settles: step.settles } : {}) });
                 tells(event, componentId, scope)().catch((err: unknown) => {
-                    failed = document.createElement('div');
-                    failed.setAttribute('role', 'alert');
+                    unsay();
+                    const failed = failure(err);
                     failed.dataset.surfaceSaid = componentId;
-                    failed.textContent = err instanceof Error ? err.message : String(err);
-                    failed.style.setProperty('color', MEANS.no);
-                    sizeText(failed, 'sm');
                     handle.card.appendChild(failed);
+                    // 「[Opus 5.6] Across its head, where none of its presses are.」
+                    away = sayOver(failed, handle.card, unsay, 'head');
                 });
             };
             // 「[Fable 5.2] In a roll it is one of the roll's, in the roll's order; on its own, it stands where it was said.」
@@ -595,6 +723,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             if (variant !== 'shortText' && variant !== 'longText') return undrawn(kind, `TextField ${variant} is not drawn yet`);
             const label = words(c.label, scope);
             if (!label) return undrawn(kind, 'TextField with no label is not drawn yet');
+            const checks = checksOf(c, scope);
+            if (typeof checks === 'string') return undrawn(kind, `${kind} ${checks}`);
             const placeholder = words(c.placeholder, scope);
             const field = fieldFrom({
                 id: name,
@@ -606,12 +736,26 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             field.element.dataset.surfaceComponent = componentId;
             const path = bound(c.value, scope);
             if (path !== null) {
+                fieldsAt.add(path);
                 field.input.addEventListener('input', () => write(path, field.input.value));
                 readers.push(() => {
                     const says = words(c.value, scope);
                     if (field.input.value !== says) field.input.value = says;
                 });
             }
+            // 「[Opus 5.6] A field is never wrong before a person has been in it and left, or pressed what waits for it. From then on it」
+            // 「[Opus 5.6] shows what is so.」
+            const show = () => {
+                field.wrong((beenIn.has(key) ? failing(checks) : null) ?? (path === null ? null : askedOf(path)));
+            };
+            field.input.addEventListener('blur', () => {
+                // 「[Opus 5.6] Taken out by a redraw, or the window itself lost the focus: nobody left it.」
+                if (drawing || document.activeElement === field.input) return;
+                beenIn.set(key, scope);
+                show();
+            });
+            shows.push(show);
+            readers.push(show);
             return field.element;
         }
 
@@ -703,8 +847,24 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
 
     function draw(): void {
         readers = [];
+        shows = [];
+        pressChecks = new Map();
+        fieldsAt.clear();
+        const were = new Set(lists);
+        lists.clear();
+        drawing = true;
         element.replaceChildren();
+        drawing = false;
         if (components.has('root')) element.appendChild(drawn('root', '', new Set(), ''));
+        // 「[Opus 5.6] A list drawn no longer is not followed: what was so of its items is not kept.」
+        for (const list of were) if (!lists.has(list)) forget(list);
+        // 「[Opus 5.6] A press that is gone, or no longer checks that, waits for nothing there.」
+        for (const [key, { paths }] of waitedFor) {
+            const checked = new Set((pressChecks.get(key) ?? []).map((check) => check.path));
+            for (const path of paths) if (!checked.has(path)) paths.delete(path);
+            if (!paths.size) waitedFor.delete(key);
+        }
+        for (const show of shows) show();
     }
 
     const say = (messages: readonly unknown[]): void => {
@@ -722,7 +882,7 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             }
             if (kind === 'updateDataModel') {
                 // 「[Fable 5.2] A value said null is taken away (agent_to_renderer.json, updateDataModel).」
-                data = written(data, typeof says.path === 'string' ? says.path : '/', says.value === null ? undefined : copy(says.value));
+                told(typeof says.path === 'string' ? says.path : '/', says.value === null ? undefined : copy(says.value));
             }
             if (kind === 'deleteSurface') {
                 deleted = true;
