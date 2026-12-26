@@ -71,6 +71,18 @@ describe('Tim: a phone is drawn from what the host says', () => {
         expect(reads(rowIn(body, 'stamp').querySelector('.stamp.expired'))).toBe('Expired since:');
     });
 
+    // "Yes, Elements does own a grayscale."
+    // 「[Opus 5.6] The approved screen's greys, as they are: QNTX's story 38 holds every box to them.」
+    test('its greys are the approved ones, not white seen through', () => {
+        for (const grey of ['--soft:#bdbdbd', '--edge:#8a8a8a', '--hour:#808080', '--isl:#0c0c0c', 'color:#8f8f8f', 'background:#262626', 'background:#2a2a2a', 'background:#2c2c2c']) {
+            expect(PHONE_LOOK).toContain(grey);
+        }
+    });
+
+    test('a stripe is a colour of the host too', () => {
+        for (const tone of ['hit', 'held']) expect(PHONE_LOOK).toMatch(new RegExp(`135deg,var\\(--elements-phone-${tone},[^)]*\\) 0 8px,var\\(--elements-phone-${tone}-stripe,`));
+    });
+
     test('a line is used, will be used before it begins again, and left', () => {
         const day = 86400;
         expect(usageLine({ took: 20, of: 100, perDay: 15, until: 2 * day }, 'spent', 0))
