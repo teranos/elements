@@ -229,6 +229,31 @@ describe('Spike: what goes otherwise', () => {
 });
 
 describe('Jenny: one at a time', () => {
+    test('a row in a row behind its source is opened with everything around it, and stays so drawn again', async () => {
+        let n = 1;
+        const { body, phone } = stood(p => [source(p, [row('one'), row('two'), row('garden', { quiet: true, inside: q => q.rows([row('out')]) })])], () => n);
+        phone.open('out');
+        const stands = () => [isOpen(body, 'garden'), isOpen(body, 'out'), !!rowIn(body, 'out').closest('[inert]')];
+        expect(stands()).toEqual([true, true, false]);
+        const was = rowIn(body, 'out');
+        n = 2;
+        // 「[Opus 5.6] Nothing is drawn again from under a fold that moves (OPENS_MS).」
+        await new Promise(resolve => setTimeout(resolve, 600));
+        phone.draw();
+        expect(rowIn(body, 'out')).not.toBe(was);
+        expect(stands()).toEqual([true, true, false]);
+    });
+
+    test('a press in a row in a row that is not done is said there, not in the row around it', async () => {
+        const { body } = stood(p => [source(p, [row('garden', { inside: q => q.rows([row('out', { inside: r => [r.levers({
+            more: { key: 'out', says: '+10', label: 'ten more', does: async () => { throw new Error('the node is away'); } },
+            own: { key: 'out', stands: '32', label: 'its own', does: async () => {} },
+        })] })]) })])]);
+        rowIn(body, 'out').querySelector<HTMLElement>('.a')!.click();
+        await settled();
+        expect([...body.querySelectorAll('.said')].map(el => [reads(el), el.closest<HTMLElement>('.row')!.dataset.row])).toEqual([['the node is away', 'out']]);
+    });
+
     test('a row opened closes the one that was', () => {
         const { body } = stood(phone => [source(phone, [row('one'), row('two')])]);
         rowIn(body, 'one').querySelector<HTMLElement>('.head')!.click();
@@ -263,6 +288,33 @@ describe('Jenny: one at a time', () => {
         n = 2;
         phone.draw();
         expect(shut()).toBe(false);
+    });
+
+    // "i want that but for Net, Net Egress in this case,"
+    // "when i tap qntx-506807 / i expect to see two more rows, Net In, Net Out"
+    // 「[Opus 5.6] A row opens onto rows of its own, each opening in it.」
+    test('a row opens onto rows, and one of them opens while it stays open', () => {
+        const { body } = stood(phone => [source(phone, [row('garden', { inside: p => p.rows([row('in'), row('out')]) })])]);
+        rowIn(body, 'garden').querySelector<HTMLElement>('.head')!.click();
+        rowIn(body, 'in').querySelector<HTMLElement>('.head')!.click();
+        expect(['garden', 'in', 'out'].map(key => isOpen(body, key))).toEqual([true, true, false]);
+        rowIn(body, 'out').querySelector<HTMLElement>('.head')!.click();
+        expect(['garden', 'in', 'out'].map(key => isOpen(body, key))).toEqual([true, false, true]);
+    });
+
+    test('rows in a row are each drawn to their own most', () => {
+        const { body } = stood(phone => [source(phone, [row('garden', { inside: p => p.rows([row('in', { shows: { hours: [900, 900] }}), row('out', { shows: { hours: [5, 5] } })]) })])]);
+        expect(['in', 'out'].map(key => rowIn(body, key).querySelector('polyline')!.getAttribute('points'))).toEqual(['0.60,2.50 99.40,2.50', '0.60,2.50 99.40,2.50']);
+    });
+
+    test('levers with nothing to stop are more and its own number', () => {
+        const { body } = stood(phone => [source(phone, [row('one', { inside: p => [p.levers({
+            more: { key: 'one', says: '+10', label: 'ten more', does: async () => {} },
+            own: { key: 'one', stands: '32', label: 'its own', does: async () => {} },
+        })] })])]);
+        const four = body.querySelector<HTMLElement>('.four')!;
+        expect([...four.querySelectorAll('button')].map(reads)).toEqual(['+10']);
+        expect(four.querySelector('.value')!.classList.contains('to-the-end')).toBe(true);
     });
 
     test('each of two lists keeps its own show more', () => {

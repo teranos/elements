@@ -17,6 +17,7 @@ function renderPhoneSpecimen(): void {
             const until = Date.now() / 1000 + 2 * 86400;
             let ceiling = 3;
             let paused = false;
+            let sent = 11;
             const grove = (): PhoneRow => ({
                 key: 'grove', name: 'grove', number: '$3.49',
                 tone: paused ? 'held' : ceiling <= 3.49 ? 'hit' : '',
@@ -32,12 +33,21 @@ function renderPhoneSpecimen(): void {
                 ],
             });
             const phone = phoneFrom(host, {
-                stands: () => [ceiling, paused],
+                stands: () => [ceiling, paused, sent],
                 draws: it => [
                     it.heading('Spent'),
                     it.source({
                         key: 'spent', says: ['garden', '$0.72 per day', '$3.98/$20.00', 'lasts to 1 Jan'],
-                        rows: [grove(), { key: 'shelf', name: 'shelf', number: '$0.45', shows: { line: { took: 0.45, of: 3, perDay: 0.4, until }, means: 'spent' } }],
+                        rows: [grove(), { key: 'shelf', name: 'shelf', number: '$0.45', shows: { line: { took: 0.45, of: 3, perDay: 0.4, until }, means: 'spent' }, inside: phone => phone.rows([
+                            { key: 'in', name: 'In', number: '190 MB', shows: { hours: [9, 4, 0, 0, 132, 20, 0, 0, 1, 2, 3, 4] }, inside: way => [way.limit('190 MB', 'today')] },
+                            {
+                                key: 'out', name: 'Out', number: '11 MB', tone: sent <= 11 ? 'hit' : '', shows: { hours: [1, 0, 0, 0, 2, 1, 0, 0, 1, 2, 1, 1] },
+                                inside: way => [way.limit(`11/${sent} MB`, 'today'), way.levers({
+                                    more: { key: 'out', says: '+10 MB', label: '10 MB more today for Out', does: async () => { sent += 10; } },
+                                    own: { key: 'out', stands: String(sent), after: ' MB/day', label: 'Out, MB a day', does: async (n) => { sent = n; } },
+                                })],
+                            },
+                        ]) }],
                     }),
                     it.heading('Counted'),
                     it.source({
