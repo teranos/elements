@@ -29,7 +29,7 @@ function stood(draws: (phone: Phone) => Node[], stands: () => unknown = () => 0)
 }
 const row = (key: string, over: Partial<PhoneRow> = {}): PhoneRow =>
     ({ key, name: key, number: '1', shows: { hours: [0, 1, 2] }, inside: (phone) => [phone.limit('1', 'of 2')], ...over });
-const source = (phone: Phone, rows: PhoneRow[]) => phone.source({ key: 'all', says: ['a', 'b', 'c', 'd'], rows });
+const source = (phone: Phone, rows: PhoneRow[], behind: PhoneRow[] = []) => phone.source({ key: 'all', says: ['a', 'b', 'c', 'd'], rows, behind });
 const levers = (phone: Phone, does: { stop: () => Promise<void>; own: (n: number) => Promise<void> }) => phone.levers({
     more: { key: 'one', says: '+1', label: 'one more', does: async () => {} },
     own: { key: 'one', stands: '10', label: 'its own', does: does.own },
@@ -49,8 +49,8 @@ const TOOK = 'var(--elements-usage-took,#fff)', WILL = 'var(--elements-usage-wil
 const CASHED = 'var(--elements-usage-cashed,#fff)', TO_CASH = 'var(--elements-usage-to-cash,#ffffff99)';
 
 describe('Tim: a phone is drawn from what the host says', () => {
-    test('a heading, a source of four words, and its first two rows; the rest behind its name', () => {
-        const { body } = stood(phone => [phone.heading('GitHub'), source(phone, [row('one'), row('two'), row('three'), row('four', { quiet: true })])]);
+    test('a heading, a source of four words, and its rows; what the host puts behind its name, behind it', () => {
+        const { body } = stood(phone => [phone.heading('GitHub'), source(phone, [row('one'), row('two')], [row('three'), row('four')])]);
         expect(reads(body.querySelector('h2'))).toBe('GitHub');
         expect([...body.querySelectorAll('.name span')].map(reads)).toEqual(['a', 'b', 'c', 'd']);
         const behind = body.querySelector<HTMLElement>('.source > .fold')!;
@@ -60,9 +60,11 @@ describe('Tim: a phone is drawn from what the host says', () => {
         expect(behind.inert).toBe(false);
     });
 
-    test('a source that says how many stand has that many, and nothing behind its name', () => {
-        const { body } = stood(phone => [phone.source({ key: 's', says: ['a', 'b', 'c', 'd'], first: 3, rows: [row('one'), row('two'), row('three')] })]);
-        expect([...body.querySelectorAll<HTMLElement>('.source > .row, .source > * > .row')].map(el => el.dataset.row)).toEqual(['one', 'two', 'three']);
+    // "Elements should not have an opinion on how many can be in that list"
+    test('every row it is given stands, however many, whatever happened on them', () => {
+        const keys = ['one', 'two', 'three', 'four', 'five'];
+        const { body } = stood(phone => [source(phone, keys.map(key => row(key, { shows: { hours: [0, 0, 0] } })))]);
+        expect([...body.querySelectorAll<HTMLElement>('.row')].filter(el => !el.closest('.source > .fold')).map(el => el.dataset.row)).toEqual(keys);
         expect(body.querySelector('.source > .fold')).toBe(null);
     });
 
@@ -197,7 +199,7 @@ describe('Spike: what goes otherwise', () => {
     });
 
     test('a source and a row of one name open apart', () => {
-        const { body } = stood(phone => [phone.source({ key: 'grove', says: ['a', 'b', 'c', 'd'], rows: [row('grove'), row('two'), row('three')] })]);
+        const { body } = stood(phone => [phone.source({ key: 'grove', says: ['a', 'b', 'c', 'd'], rows: [row('grove')], behind: [row('two')] })]);
         body.querySelector<HTMLElement>('.name')!.click();
         expect(isOpen(body, 'grove')).toBe(false);
         expect(body.querySelector<HTMLElement>('.source > .fold')!.inert).toBe(false);
@@ -237,7 +239,7 @@ describe('Spike: what goes otherwise', () => {
 describe('Jenny: one at a time', () => {
     test('a row in a row behind its source is opened with everything around it, and stays so drawn again', async () => {
         let n = 1;
-        const { body, phone } = stood(p => [source(p, [row('one'), row('two'), row('garden', { quiet: true, inside: q => q.rows([row('out')]) })])], () => n);
+        const { body, phone } = stood(p => [source(p, [row('one'), row('two')], [row('garden', { inside: q => q.rows([row('out')]) })])], () => n);
         phone.open('out');
         const stands = () => [isOpen(body, 'garden'), isOpen(body, 'out'), !!rowIn(body, 'out').closest('[inert]')];
         expect(stands()).toEqual([true, true, false]);
@@ -268,7 +270,7 @@ describe('Jenny: one at a time', () => {
     });
 
     test('a row gone to opens, and its source with it', () => {
-        const { body, phone } = stood(p => [source(p, [row('one'), row('two'), row('three')])]);
+        const { body, phone } = stood(p => [source(p, [row('one'), row('two')], [row('three')])]);
         phone.open('three');
         expect(isOpen(body, 'three')).toBe(true);
         expect(body.querySelector('.name')!.getAttribute('aria-expanded')).toBe('true');

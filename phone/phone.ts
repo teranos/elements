@@ -22,8 +22,6 @@ export interface PhoneRow {
     shows: PhoneShows;
     /** 「[Opus 5.6] hit: at its ceiling, red. held: stopped by a person, yellow.」 */
     tone?: '' | 'hit' | 'held';
-    /** 「[Opus 5.6] Nothing happened on it: it stands behind its source's name.」 */
-    quiet?: boolean;
     inside?: (phone: Phone) => Node[];
 }
 
@@ -37,11 +35,11 @@ export interface PhoneSource {
     said?: string;
     /** 「[Opus 5.6] What can be set of it, behind its name.」 */
     sets?: Node[];
-    /** 「[Opus 5.6] The first of them, and every one hit or held, stand; the others are behind its name.」 */
+    // "Elements should not have an opinion on how many can be in that list"
     rows: PhoneRow[];
-    /** 「[Opus 5.6] How many stand, two unless it says.」 */
-    first?: number;
-    /** 「[Opus 5.6] What stands under the others, behind its name.」 */
+    /** 「[Opus 5.6] The rows the host puts behind its name.」 */
+    behind?: PhoneRow[];
+    /** 「[Opus 5.6] What stands under those, behind its name.」 */
     last?: Node[];
 }
 
@@ -102,11 +100,8 @@ export interface Phone {
     handBack(back: PhoneHandBack): HTMLElement;
 }
 
-const ROWS_FIRST = 2;
 // 「[Fable 5.2] The letters a name has room for (look.ts .head); a longer one goes on below.」
 const NAME_FITS = 13;
-
-const total = (hours: number[]) => hours.reduce((a, b) => a + b, 0);
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, said = ''): HTMLElementTagNameMap[K] {
     const el = document.createElement(tag);
@@ -442,22 +437,19 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
         open: (key) => { open.row = open.inner = key; scrollTo = key; drawn = ''; draw(); },
         heading: says => make('h2', '', says),
         said,
-        source: ({ key, says, alarm = false, said: why = '', sets = [], rows, first: standing = ROWS_FIRST, last = [] }) => {
+        source: ({ key, says, alarm = false, said: why = '', sets = [], rows, behind = [], last = [] }) => {
             const el = make('section', 'source');
-            el.style.setProperty('--num', `${Math.max(5, ...rows.map(row => row.number.length))}ch`);
-            const most = mostOf(rows);
-            const isQuiet = (row: PhoneRow) => row.quiet ?? ('hours' in row.shows && total(row.shows.hours) === 0);
-            const first = rows.filter((row, i) => !!row.tone || (i < standing && !isQuiet(row)));
-            const others = rows.filter(row => !first.includes(row));
-            const folds = others.length > 0 || sets.length > 0 || last.length > 0;
+            el.style.setProperty('--num', `${Math.max(5, ...[...rows, ...behind].map(row => row.number.length))}ch`);
+            const most = mostOf([...rows, ...behind]);
+            const folds = behind.length > 0 || sets.length > 0 || last.length > 0;
             const name = folds ? opener('name', 'all', key) : button('name', '', false, () => {});
             name.classList.toggle('wasted', alarm);
             says.forEach((one, i) => name.appendChild(make('span', i % 2 ? 'num' : '', one)));
             el.appendChild(name);
             if (why) el.appendChild(said(why));
             if (sets.length) el.appendChild(folded('all', key, sets));
-            el.append(...first.map(row => rowOf(row, most)));
-            if (others.length || last.length) el.appendChild(folded('all', key, [...others.map(row => rowOf(row, most)), ...last]));
+            el.append(...rows.map(row => rowOf(row, most)));
+            if (behind.length || last.length) el.appendChild(folded('all', key, [...behind.map(row => rowOf(row, most)), ...last]));
             return el;
         },
         card: (inside) => {
