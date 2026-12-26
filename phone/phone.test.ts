@@ -60,6 +60,12 @@ describe('Tim: a phone is drawn from what the host says', () => {
         expect(behind.inert).toBe(false);
     });
 
+    test('a source that says how many stand has that many, and nothing behind its name', () => {
+        const { body } = stood(phone => [phone.source({ key: 's', says: ['a', 'b', 'c', 'd'], first: 3, rows: [row('one'), row('two'), row('three')] })]);
+        expect([...body.querySelectorAll<HTMLElement>('.source > .row, .source > * > .row')].map(el => el.dataset.row)).toEqual(['one', 'two', 'three']);
+        expect(body.querySelector('.source > .fold')).toBe(null);
+    });
+
     test('a row shows its hours, one line, or a stamp', () => {
         const { body } = stood(phone => [source(phone, [
             row('hours'),

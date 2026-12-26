@@ -37,8 +37,10 @@ export interface PhoneSource {
     said?: string;
     /** 「[Opus 5.6] What can be set of it, behind its name.」 */
     sets?: Node[];
-    /** 「[Opus 5.6] The first two, and every one hit or held, stand; the others are behind its name.」 */
+    /** 「[Opus 5.6] The first of them, and every one hit or held, stand; the others are behind its name.」 */
     rows: PhoneRow[];
+    /** 「[Opus 5.6] How many stand, two unless it says.」 */
+    first?: number;
     /** 「[Opus 5.6] What stands under the others, behind its name.」 */
     last?: Node[];
 }
@@ -440,12 +442,12 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
         open: (key) => { open.row = open.inner = key; scrollTo = key; drawn = ''; draw(); },
         heading: says => make('h2', '', says),
         said,
-        source: ({ key, says, alarm = false, said: why = '', sets = [], rows, last = [] }) => {
+        source: ({ key, says, alarm = false, said: why = '', sets = [], rows, first: standing = ROWS_FIRST, last = [] }) => {
             const el = make('section', 'source');
             el.style.setProperty('--num', `${Math.max(5, ...rows.map(row => row.number.length))}ch`);
             const most = mostOf(rows);
             const isQuiet = (row: PhoneRow) => row.quiet ?? ('hours' in row.shows && total(row.shows.hours) === 0);
-            const first = rows.filter((row, i) => !!row.tone || (i < ROWS_FIRST && !isQuiet(row)));
+            const first = rows.filter((row, i) => !!row.tone || (i < standing && !isQuiet(row)));
             const others = rows.filter(row => !first.includes(row));
             const folds = others.length > 0 || sets.length > 0 || last.length > 0;
             const name = folds ? opener('name', 'all', key) : button('name', '', false, () => {});
