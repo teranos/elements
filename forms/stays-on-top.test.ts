@@ -11,6 +11,9 @@
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { morphDotToPanel } from './panel';
+import { canvasPlaced } from '../canvas/placed';
+import { morphCanvasPlacedToWindow } from '../canvas/window';
+import { tooltipFrom } from './tooltip';
 import { cardFrom, type CardHandle } from './card';
 import { getForm } from '../dataset';
 import type { Element } from '../element';
@@ -100,5 +103,36 @@ describe('Jenny', () => {
         await wait(SETTLED);
 
         expect(z(openCard())).toBeLessThan(z(element));
+    });
+
+    test('from the canvas into a window, it is over an open card from its first frame', async () => {
+        const canvas = document.createElement('div');
+        document.body.append(canvas);
+        const { element: placed } = canvasPlaced({
+            item: xenon({ staysOnTop: true }), className: 'xenon', defaults: { x: 0, y: 0, width: 200, height: 100 }, logLabel: 'xenon',
+        });
+        canvas.append(placed);
+        const card = openCard();
+
+        morphCanvasPlacedToWindow(placed, { title: 'Xenon', canvasId: 'c', onRestoreComplete: () => {} });
+        expect(z(placed)).toBeGreaterThan(z(card));
+
+        await wait(SETTLED);
+        expect(z(placed)).toBeGreaterThan(z(card));
+    });
+
+    test('a tooltip said from in it is over it', async () => {
+        begin({ staysOnTop: true });
+        await wait(SETTLED);
+        const anchor = document.createElement('span');
+        element.append(anchor);
+        const release = tooltipFrom(anchor, () => ({ ...xenon(), id: 'said' }), { delay: 1 });
+
+        const Ev = (globalThis.window as unknown as { Event: typeof Event }).Event;
+        anchor.dispatchEvent(new Ev('pointerenter'));
+        await wait(SETTLED);
+
+        expect(z(document.querySelector<HTMLElement>('[data-form="tooltip"]')!)).toBeGreaterThan(z(element));
+        release();
     });
 });

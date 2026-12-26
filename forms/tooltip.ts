@@ -19,7 +19,7 @@ import { createSymbolSpan } from '../symbol-span';
 import { stashContent } from '../content/stash';
 import { morphDotToWindow } from '../window/window';
 import { tray } from '../tray/tray';
-import { raise } from '../window/z-order';
+import { raise, staysWith } from '../window/z-order';
 import { gapAt } from '../gap';
 
 export interface TooltipTiming {
@@ -100,6 +100,7 @@ function sayBeside(anchor: Anchor, item: Element, text?: string): HTMLElement {
 
     element.style.position = 'fixed';
     // In front of every window: on the same stack, so the window it may become starts there.
+    staysWith(element, anchor);
     raise(element);
     element.style.backgroundColor = item.color ?? DEFAULT_COLOR;
     element.style.color = item.textColor ?? DEFAULT_TEXT_COLOR;

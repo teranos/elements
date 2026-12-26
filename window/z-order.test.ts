@@ -6,7 +6,7 @@
  */
 
 import { describe, test, expect, beforeEach } from 'bun:test';
-import { raise, raiseOnInteract, keepOnTop, currentTop, resetZOrder } from './z-order';
+import { raise, raiseOnInteract, keepOnTop, staysWith, currentTop, resetZOrder } from './z-order';
 import { configureElements, getTrayZIndex } from '../config';
 import { menuFrom } from '../menu';
 
@@ -124,5 +124,32 @@ describe('「[Opus 5.6] an element that stays on top」', () => {
         raise(el);
 
         expect(z(el)).toBeLessThan(getTrayZIndex());
+    });
+
+    test('Jenny: of two that ask, the one touched last is in front', () => {
+        const first = windowEl();
+        const second = windowEl();
+        keepOnTop(first, true);
+        keepOnTop(second, true);
+        raise(first);
+        raise(second);
+
+        raise(first);
+
+        expect(z(first)).toBeGreaterThan(z(second));
+    });
+
+    test('Jenny: what is said from in it is over it', () => {
+        const top = windowEl();
+        const anchor = document.createElement('span');
+        top.append(anchor);
+        keepOnTop(top, true);
+        raise(top);
+        const said = windowEl();
+
+        staysWith(said, anchor);
+        raise(said);
+
+        expect(z(said)).toBeGreaterThan(z(top));
     });
 });
