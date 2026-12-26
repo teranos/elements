@@ -86,7 +86,7 @@ export interface Phone {
     more(inside: Node[]): Node[];
     /** 「[Opus 5.6] A bar in a source that opens onto rows of its own.」 */
     bar(key: string, says: string, rows: PhoneRow[]): HTMLElement;
-    /** 「[Opus 5.6] Rows in a row: what a row opens onto may be rows, each opening in it, one at a time.」 */
+    /** 「[Opus 5.6] What a row opens onto may be rows, one of them open at a time. Those open onto no rows of their own.」 */
     rows(rows: PhoneRow[]): HTMLElement[];
 
     /** 「[Opus 5.6] Two short words, left and right.」 */

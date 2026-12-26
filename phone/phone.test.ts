@@ -229,14 +229,18 @@ describe('Spike: what goes otherwise', () => {
 });
 
 describe('Jenny: one at a time', () => {
-    test('a row in a row behind its source is opened with everything around it, and stays so drawn again', () => {
+    test('a row in a row behind its source is opened with everything around it, and stays so drawn again', async () => {
         let n = 1;
         const { body, phone } = stood(p => [source(p, [row('one'), row('two'), row('garden', { quiet: true, inside: q => q.rows([row('out')]) })])], () => n);
         phone.open('out');
         const stands = () => [isOpen(body, 'garden'), isOpen(body, 'out'), !!rowIn(body, 'out').closest('[inert]')];
         expect(stands()).toEqual([true, true, false]);
+        const was = rowIn(body, 'out');
         n = 2;
+        // 「[Opus 5.6] Nothing is drawn again from under a fold that moves (OPENS_MS).」
+        await new Promise(resolve => setTimeout(resolve, 600));
         phone.draw();
+        expect(rowIn(body, 'out')).not.toBe(was);
         expect(stands()).toEqual([true, true, false]);
     });
 
