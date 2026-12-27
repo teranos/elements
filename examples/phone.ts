@@ -42,10 +42,16 @@ function renderPhoneSpecimen(): void {
                             { key: 'in', name: 'In', number: '190 MB', shows: { hours: [9, 4, 0, 0, 132, 20, 0, 0, 1, 2, 3, 4] }, inside: way => [way.limit('190 MB', 'today')] },
                             {
                                 key: 'out', name: 'Out', number: '11 MB', tone: sent <= 11 ? 'hit' : '', shows: { hours: [1, 0, 0, 0, 2, 1, 0, 0, 1, 2, 1, 1] },
-                                inside: way => [way.limit(`11/${sent} MB`, 'today'), way.levers({
-                                    more: { key: 'out', says: '+10 MB', label: '10 MB more today for Out', does: async () => { sent += 10; } },
-                                    own: { key: 'out', stands: String(sent), after: ' MB/day', label: 'Out, MB a day', does: async (n) => { sent = n; } },
-                                })],
+                                inside: way => way.rows([
+                                    {
+                                        key: 'out g', name: 'g', number: '11 MB', tone: sent <= 11 ? 'hit' : '', shows: { hours: [1, 0, 0, 0, 2, 1, 0, 0, 1, 2, 1, 1] },
+                                        inside: net => [net.limit(`11/${sent} MB`, 'today'), net.levers({
+                                            more: { key: 'out g', says: '+10 MB', label: '10 MB more today for g', does: async () => { sent += 10; } },
+                                            own: { key: 'out g', stands: String(sent), after: ' MB/day', label: 'g, MB a day', does: async (n) => { sent = n; } },
+                                        })],
+                                    },
+                                    { key: 'out dgn', name: 'dgn', number: '0 MB', shows: { hours: Array<number>(12).fill(0) }, inside: net => [net.limit('0/32 MB', 'today')] },
+                                ]),
                             },
                         ]) }],
                     }),

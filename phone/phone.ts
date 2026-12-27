@@ -86,7 +86,10 @@ export interface Phone {
     more(inside: Node[]): Node[];
     /** 「[Opus 5.6] A bar in a source that opens onto rows of its own.」 */
     bar(key: string, says: string, rows: PhoneRow[]): HTMLElement;
-    /** 「[Opus 5.6] What a row opens onto may be rows, one of them open at a time. Those open onto no rows of their own.」 */
+    /**
+     * 「[Opus 5.6] What a row opens onto may be rows, one of them open at a time. Those may open onto rows once more, drawn」
+     * 「[Opus 5.6] to the most of them all, and no deeper.」
+     */
     rows(rows: PhoneRow[]): HTMLElement[];
 
     /** 「[Opus 5.6] Two short words, left and right.」 */
@@ -201,8 +204,8 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
     toTheEdge(host);
 
     // 「[Fable 5.2] One of each is open at a time: a row, a line of what drives it, and a source by its name.」
-    // 「[Opus 5.6] Shown more is each its own. A row in a row is open beside the row it is in.」
-    const open = { row: '', inner: '', why: '', all: '', bar: '' };
+    // 「[Opus 5.6] Shown more is each its own. A row in a row is open beside the row it is in, and one in that beside both.」
+    const open = { row: '', inner: '', deep: '', why: '', all: '', bar: '' };
     const shown = new Set<string>();
     const typing = new Map<string, string>();
     const busy = new Set<string>();
@@ -356,12 +359,12 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
     };
 
     const rowOf = (row: PhoneRow, most: number, kind: Kind = 'row'): HTMLElement => {
-        const el = make('div', ['row', row.tone].filter(Boolean).join(' '));
+        const el = make('div', ['row', kind === 'deep' ? 'deep' : '', row.tone].filter(Boolean).join(' '));
         el.dataset.row = row.key;
         const head = row.inside ? opener('head', kind, row.key) : button('head', '', false, () => {});
         head.append(make('span', row.name.length > NAME_FITS ? 'long' : '', row.name), graphOf(row.shows, most), make('span', 'num', row.number));
         el.appendChild(head);
-        if (row.inside) el.appendChild(folded(kind, row.key, [...row.inside(phone), ...whyOf(row.key)]));
+        if (row.inside) el.appendChild(folded(kind, row.key, [...row.inside(kind === 'inner' ? deeper : phone), ...whyOf(row.key)]));
         return el;
     };
 
@@ -396,7 +399,7 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
             later = setTimeout(draw, Math.max(wait, 400));
             return;
         }
-        const drawnFrom = JSON.stringify([stands(), [...busy], [...refused], open.row, open.inner, scrollTo]);
+        const drawnFrom = JSON.stringify([stands(), [...busy], [...refused], open.row, open.inner, open.deep, scrollTo]);
         if (drawnFrom === drawn) return;
         drawn = drawnFrom;
         const focused = inside?.dataset.focus ?? inside?.dataset.opens;
@@ -437,7 +440,7 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
     const phone: Phone = {
         body,
         draw,
-        open: (key) => { open.row = open.inner = key; scrollTo = key; drawn = ''; draw(); },
+        open: (key) => { open.row = open.inner = open.deep = key; scrollTo = key; drawn = ''; draw(); },
         heading: says => make('h2', '', says),
         said,
         source: ({ key, says, alarm = false, said: why = '', sets = [], rows, last = [] }) => {
@@ -533,5 +536,6 @@ export function phoneFrom(host: HTMLElement, { draws, stands, now = Date.now }: 
             return el;
         },
     };
+    const deeper: Phone = { ...phone, rows: rows => rows.map(row => rowOf(row, mostOf(rows), 'deep')) };
     return phone;
 }

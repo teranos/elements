@@ -307,6 +307,40 @@ describe('Jenny: one at a time', () => {
         expect(['in', 'out'].map(key => rowIn(body, key).querySelector('polyline')!.getAttribute('points'))).toEqual(['0.60,2.50 99.40,2.50', '0.60,2.50 99.40,2.50']);
     });
 
+    // "the row would be a fanout of clicking on Net Out"
+    // "on net out, on the fanout, you would see the different networds so you know immediatly which one is expending"
+    const fannedOut = () => stood(phone => [source(phone, [row('garden', { inside: p => p.rows([row('in'), row('out', {
+        tone: 'hit', inside: net => net.rows([row('g', { tone: 'hit', shows: { hours: [900, 900] } }), row('dgn', { shows: { hours: [0, 450] } })]),
+    })]) })])]);
+
+    test('a row in a row opens onto rows, and each of them opens while both stay open', () => {
+        const { body } = fannedOut();
+        for (const key of ['garden', 'out', 'g']) rowIn(body, key).querySelector<HTMLElement>('.head')!.click();
+        expect(['garden', 'out', 'g', 'dgn'].map(key => isOpen(body, key))).toEqual([true, true, true, false]);
+        rowIn(body, 'dgn').querySelector<HTMLElement>('.head')!.click();
+        expect(['garden', 'out', 'g', 'dgn'].map(key => isOpen(body, key))).toEqual([true, true, false, true]);
+    });
+
+    test('the rows a row in a row opens onto are drawn to the most of them all', () => {
+        const { body } = fannedOut();
+        expect(['g', 'dgn'].map(key => rowIn(body, key).querySelector('polyline')!.getAttribute('points'))).toEqual(['0.60,2.50 99.40,2.50', '0.60,26.50 99.40,14.50']);
+    });
+
+    test('a row that is not hit is not red in one that is', () => {
+        const red = PHONE_LOOK.split('\n').filter(line => line.startsWith('.hit') && line.includes('.graph') && line.includes('{')).map(line => line.slice(0, line.indexOf('{')).split('::')[0]!);
+        const { body } = fannedOut();
+        const graphOf = (key: string) => rowIn(body, key).querySelector('.head .graph')!;
+        expect(red.length).toBeGreaterThan(0);
+        expect(red.some(one => graphOf('g').matches(one))).toBe(true);
+        expect(red.some(one => graphOf('dgn').matches(one))).toBe(false);
+    });
+
+    test('going to a row in a row in a row opens all it is in', () => {
+        const { body, phone } = fannedOut();
+        phone.open('dgn');
+        expect(['garden', 'out', 'g', 'dgn'].map(key => isOpen(body, key))).toEqual([true, true, false, true]);
+    });
+
     test('levers with nothing to stop are more and its own number', () => {
         const { body } = stood(phone => [source(phone, [row('one', { inside: p => [p.levers({
             more: { key: 'one', says: '+10', label: 'ten more', does: async () => {} },
