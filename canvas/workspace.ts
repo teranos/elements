@@ -15,6 +15,7 @@ import { type Element, DEFAULT_COLOR, DEFAULT_TEXT_COLOR } from '../element';
 import { wearIdentity, wearShadow } from '../paint';
 import { beginMorphToBox, beginMorphToDot } from '../morph-transaction';
 import { getOpenDuration, getRestDuration } from '../element';
+import { pressFrom } from '../forms/press';
 import { prepareMorphTo, calculateTrayTarget, resetElement } from '../forms/morphology';
 import { sizeText } from '../text';
 
@@ -69,17 +70,19 @@ export function morphDotToWorkspace(
         // Morph class leaves with the morph; settled fullscreen class stays
         morph.commitClass('canvas-fullscreen-adjusted');
 
-        // Add minimize button (floating, top-right corner)
-        const minimizeBtn = document.createElement('button');
-        minimizeBtn.textContent = '\u2212';
-        minimizeBtn.className = 'canvas-minimize-btn';
-        minimizeBtn.onclick = () => morphWorkspaceToDot(
-            element,
-            item,
-            verifyElement,
-            onMinimize
-        );
-        element.appendChild(minimizeBtn);
+        // "You would think this should have been the square button"
+        // A press is positioned for itself, so its place is what floats.
+        const minimize = document.createElement('div');
+        minimize.className = 'canvas-minimize';
+        Object.assign(minimize.style, { position: 'absolute', top: '12px', right: '12px', zIndex: '10001' });
+        minimize.appendChild(pressFrom({
+            id: `minimize-${item.id}`,
+            title: 'Minimize',
+            mark: '\u2212',
+            square: true,
+            does: () => morphWorkspaceToDot(element, item, verifyElement, onMinimize),
+        }).element);
+        element.appendChild(minimize);
 
         // Add content (fills viewport)
         try {
