@@ -51,6 +51,36 @@ describe('Tim: a number moved along a line', () => {
     });
 });
 
+// "Sure, but can you also show me a stepped one?"
+describe('Tim: on one line', () => {
+    const ONE: Slider = { id: 'zoom', label: 'zoom', max: 3, steps: 60, value: 1.35, oneLine: true };
+
+    test('its label, its line and its number stand beside each other, in that order, with no ends under them', () => {
+        const { element } = placed(ONE);
+        expect(element.style.getPropertyValue('display')).toBe('grid');
+        expect(Array.from(element.children, (part) => part.textContent)).toEqual(['zoom', '', '1.35']);
+        expect(ends(element)).toEqual([]);
+    });
+
+    test('it is the same slider: called by its label, as tall as a finger, and moved', () => {
+        const { element, input, value } = placed(ONE);
+        expect(input.labels![0]!.textContent).toBe('zoom');
+        expect([input.min, input.max, input.style.getPropertyValue('height')]).toEqual(['0', '3', '44px']);
+        move(input, '2');
+        expect([value(), said(element)]).toEqual([2, '2.00']);
+    });
+
+    test('its number has room for the longest it says, so the line keeps its length as it is moved', () => {
+        const room = (slider: Slider) => placed(slider).element.style.getPropertyValue('grid-template-columns');
+        expect(room(ONE)).toContain('minmax(5ch, auto)');
+        expect(room({ id: 'far', label: 'far', min: -20000, max: 100, steps: 10, value: 0, oneLine: true })).toContain('minmax(6ch, auto)');
+    });
+
+    test('not asked for, it stays as it was: the label and number over the line, the ends under it', () => {
+        expect(ends(placed({ ...ONE, oneLine: false }).element)).toEqual(['0', '3']);
+    });
+});
+
 describe('Spike: what it is stopped on, and what is between', () => {
     for (const [what, wrong] of [
         ['no name', { id: '' }],
@@ -60,6 +90,7 @@ describe('Spike: what it is stopped on, and what is between', () => {
         ['a most under its least', { min: 2 }],
         ['steps that are no whole number', { steps: 1.5 }],
         ['no steps at all', { steps: 0 }],
+        ['one line that is neither yes nor no', { oneLine: 'yes' }],
         ['a number that is none', { value: Number.NaN }],
         ['a number past its end', { value: 7 }],
     ] as const) {

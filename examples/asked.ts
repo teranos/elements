@@ -1,11 +1,12 @@
 // "Slider and date time input are approved actually"
 // 「[Opus 5.6] Asked specimen: Ruthenium. A number and a moment, asked for by an agent: A2UI's Slider and DateTimeInput, and a press」
-// 「[Opus 5.6] that says what they stand at. Examples only: no agent says this.」
+// 「[Opus 5.6] that says what they stand at. Under them, sliders on one line. Examples only: no agent says this.」
 
 import { canvasPlaced } from '../canvas/placed';
 import { declareScroller } from '../content/scroll';
 import { surfaceFrom } from '../content/surface';
 import type { Element } from '../element';
+import { sliderFrom } from '../forms/slider';
 import { gapAt } from '../gap';
 
 export function renderAskedSpecimen(): void {
@@ -14,7 +15,7 @@ export function renderAskedSpecimen(): void {
 
     const area = document.createElement('div');
     area.style.position = 'relative';
-    area.style.height = '720px';
+    area.style.height = '880px';
     area.dataset.canvasId = 'asked-canvas';
     root.appendChild(area);
 
@@ -29,10 +30,18 @@ export function renderAskedSpecimen(): void {
         item,
         className: 'canvas-asked-specimen',
         // 「[Opus 5.6] No wider than the screen: a phone keeps its page.」
-        defaults: { x: 16, y: 16, width: Math.min(460, window.innerWidth - 32), height: 680 },
+        defaults: { x: 16, y: 16, width: Math.min(460, window.innerWidth - 32), height: 840 },
         titleBar: { label: 'Ruthenium' },
         logLabel: 'AskedSpecimen',
     });
+
+    // 「[Opus 5.6] Many under each other, each on one line, as a host makes them.」
+    const many = document.createElement('div');
+    for (const each of [
+        { id: 'zoom', label: 'zoom', max: 3, steps: 60, value: 1.35 },
+        { id: 'turn', label: 'turn', max: 360, steps: 72, value: 40 },
+        { id: 'glow', label: 'how much it glows', max: 1, steps: 20, value: 0.2 },
+    ]) many.append(sliderFrom({ ...each, oneLine: true }).element);
 
     const told = document.createElement('div');
     const asked = surfaceFrom({
@@ -57,7 +66,7 @@ export function renderAskedSpecimen(): void {
     body.className = 'content-area';
     declareScroller(body);
     gapAt(body, 'md');
-    body.append(asked.element, told);
+    body.append(asked.element, told, many);
     element.appendChild(body);
     area.appendChild(element);
 }

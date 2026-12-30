@@ -11,7 +11,7 @@ import { HELD } from './press';
 export interface Slider {
     /** Its name: data-slider. */
     id: string;
-    /** What the number is of, shown over the line. */
+    /** What the number is of, shown over the line, or before it on one line. */
     label: string;
     /** The least it is. Default 0. */
     min?: number;
@@ -21,6 +21,8 @@ export interface Slider {
     steps?: number;
     /** Where it stands. */
     value: number;
+    /** Its label, its line and its number beside each other, where many stand under each other. Its two ends are not shown. Default: no. */
+    oneLine?: boolean;
 }
 
 export interface SliderHandle {
@@ -36,7 +38,7 @@ export interface SliderHandle {
     retitle(label: string): void;
 }
 
-const KEYS = new Set(['id', 'label', 'min', 'max', 'steps', 'value']);
+const KEYS = new Set(['id', 'label', 'min', 'max', 'steps', 'value', 'oneLine']);
 
 /** 「[Opus 5.6] Each slider's own id, so a label points to its own range and no other.」 */
 let sliders = 0;
@@ -55,6 +57,7 @@ function refuse(slider: Slider): void {
     if (said.steps !== undefined && !(Number.isInteger(said.steps) && (said.steps as number) > 0)) {
         throw new TypeError(`slider ${said.id}: steps is a whole number above none, and it says ${String(said.steps)}`);
     }
+    if (said.oneLine !== undefined && typeof said.oneLine !== 'boolean') throw new TypeError(`slider ${said.id}: oneLine is yes or no, and it says ${String(said.oneLine)}`);
 }
 
 // 「[Opus 5.6] Written important on the node itself: no stylesheet, layered or not, says otherwise.」
@@ -75,7 +78,7 @@ const THUMB = 22;
 export function sliderFrom(slider: Slider): SliderHandle {
     refuse(slider);
     const min = slider.min ?? 0;
-    const { max, steps } = slider;
+    const { max, steps, oneLine = false } = slider;
     const step = steps === undefined ? null : whole((max - min) / steps);
     const range = max - min;
     const says = (n: number): string =>
@@ -83,8 +86,11 @@ export function sliderFrom(slider: Slider): SliderHandle {
 
     const element = document.createElement('div');
     element.dataset.slider = slider.id;
-    pin(element, { display: 'flex', 'flex-direction': 'column', 'min-width': '0' });
-    gapAt(element, 'none');
+    // 「[Opus 5.6] On one line, the label and the line share what the number leaves: under each other, their lines start together.」
+    pin(element, oneLine
+        ? { display: 'grid', 'align-items': 'center', 'min-width': '0' }
+        : { display: 'flex', 'flex-direction': 'column', 'min-width': '0' });
+    gapAt(element, oneLine ? 'lg' : 'none');
 
     const input = document.createElement('input');
     input.type = 'range';
@@ -99,7 +105,6 @@ export function sliderFrom(slider: Slider): SliderHandle {
         gapAt(made, 'lg');
         return made;
     };
-    const over = row();
     const label = document.createElement('label');
     label.htmlFor = input.id;
     sizeText(label, 'sm');
@@ -107,7 +112,6 @@ export function sliderFrom(slider: Slider): SliderHandle {
     number.dataset.sliderValue = '';
     sizeText(number, 'sm');
     pin(number, { color: AX.ink, 'font-variant-numeric': 'tabular-nums' });
-    over.append(label, number);
 
     // 「[Opus 5.6] The line and the thumb are drawn here, and the browser's own range lies over them unseen: it is what a finger,」
     // 「[Opus 5.6] a key and a screen reader find. A range's own thumb can only be drawn from a stylesheet, which a shadow root shuts out.」
@@ -125,15 +129,28 @@ export function sliderFrom(slider: Slider): SliderHandle {
     input.addEventListener('blur', () => { line.style.removeProperty('outline'); });
     preventDrag(input);
 
-    const under = row();
-    for (const end of [min, max]) {
-        const at = document.createElement('span');
-        at.dataset.sliderEnd = '';
-        at.textContent = String(end);
-        sizeText(at, 'xs');
-        under.appendChild(at);
+    if (oneLine) {
+        // 「[Opus 5.6] As wide as the longest it says: the line is as long at one end as at the other. The column keeps that room, and」
+        // 「[Opus 5.6] not the number: what an element holds has no least width of its own (fit.ts).」
+        const longest = Math.max(5, says(min).length, says(max).length);
+        sizeText(element, 'sm');
+        pin(element, { 'grid-template-columns': `minmax(0, 6fr) minmax(0, 16fr) minmax(${longest}ch, auto)` });
+        pin(number, { 'text-align': 'right' });
+        pin(label, { 'overflow-wrap': 'anywhere' });
+        element.append(label, line, number);
+    } else {
+        const over = row();
+        over.append(label, number);
+        const under = row();
+        for (const end of [min, max]) {
+            const at = document.createElement('span');
+            at.dataset.sliderEnd = '';
+            at.textContent = String(end);
+            sizeText(at, 'xs');
+            under.appendChild(at);
+        }
+        element.append(over, line, under);
     }
-    element.append(over, line, under);
 
     let stands = slider.value;
     const show = () => {
