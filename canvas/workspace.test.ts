@@ -1,9 +1,9 @@
 // "You would think this should have been the square button"
 //
 // Personas:
-// - Tim: a workspace's minimize is the square press, and takes it back to its dot
-// - Spike: it stands in its corner whatever the host's stylesheet says, and is named for a screen reader
-// - Jenny: opened again after it was minimized, it has the one press
+// 「[Opus 5.6] - Tim: a workspace's minimize is the square press, and takes it back to its dot」
+// 「[Opus 5.6] - Spike: it stands in its corner whatever the host's stylesheet says, and is named for a screen reader」
+// 「[Opus 5.6] - Jenny: opened again after it was minimized, it has the one press」
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { tray } from '../tray/tray';
