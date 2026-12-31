@@ -225,7 +225,7 @@ export function imageFrom(image: Image): ImageHandle {
         picture.dataset.imagePicture = '';
         picture.alt = description || 'Image';
         picture.setAttribute('referrerpolicy', 'no-referrer');
-        Object.assign(picture.style, { display: 'block', width: '100%', height: '100%', visibility: 'hidden' });
+        Object.assign(picture.style, { display: 'block', width: '100%', height: '100%' });
         // 「[Opus 5.6] A press on it is its own only where one does something.」
         if (grows && !tiny) preventDrag(picture);
         picture.draggable = false;
@@ -235,7 +235,6 @@ export function imageFrom(image: Image): ImageHandle {
             const own: readonly [number, number] = picture.naturalWidth && picture.naturalHeight ? [picture.naturalWidth, picture.naturalHeight] : shape?.(url) ?? SHAPE;
             const cut = lie(own);
             picture.style.objectFit = FITS[image.fit ?? cut ?? 'fill'];
-            picture.style.visibility = '';
             for (const name of ['background-color', 'box-shadow', 'color']) element.style.removeProperty(name);
             element.removeAttribute('role');
             element.removeAttribute('aria-label');
@@ -247,12 +246,11 @@ export function imageFrom(image: Image): ImageHandle {
         });
         picture.addEventListener('error', () => {
             if (late() || element.dataset.imageState === 'there') return;
-            if (typeof brought === 'string') { picture.remove(); again(); return; }
+            if (typeof brought === 'string') { again(); return; }
             // 「[Opus 5.6] The bytes are here, and asked for again would be the same.」
             says('undrawable', `This browser does not draw ${kind || 'this kind of picture'}`);
         });
-        // 「[Opus 5.6] In the page while it loads, unseen: its place still says what it is of.」
-        element.append(picture);
+        // 「[Opus 5.6] Not in the page until it is there, and measured: in it, WebKit says of an SVG that it is as large as its box.」
         picture.src = held ?? brought as string;
     };
 

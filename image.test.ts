@@ -9,7 +9,7 @@
  * 「[Opus 5.6] - Jenny: Complex scenarios — another picture said before the first came, and an image let go of」
  */
 
-import { describe, test, expect, afterEach } from 'bun:test';
+import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { imageFrom, type Image, type ImageHandle } from './image';
 
 const HASH = `sha256:${'ab'.repeat(32)}`;
@@ -23,9 +23,17 @@ const placed = (image: Partial<Image> = {}): ImageHandle => {
     return made;
 };
 const state = (of: ImageHandle) => of.element.dataset.imageState;
+/** 「[Opus 5.6] The pictures that were begun, the last one last: until one is there it is not in the page.」 */
+const begun: HTMLImageElement[] = [];
+const make = document.createElement.bind(document);
+beforeEach(() => {
+    begun.length = 0;
+    document.createElement = ((tag: string) => { const made = make(tag); if (tag === 'img') begun.push(made as HTMLImageElement); return made; }) as typeof document.createElement;
+});
+afterEach(() => { document.createElement = make; });
 const trying = (of: ImageHandle) => of.element.querySelector<HTMLImageElement>('img[data-image-picture]');
 /** 「[Opus 5.6] No test DOM draws a picture: what the browser would say of it is said here.」 */
-const browserSays = async (of: ImageHandle, what: 'load' | 'error') => { await settled(); trying(of)!.dispatchEvent(new Event(what)); await settled(); };
+const browserSays = async (of: ImageHandle, what: 'load' | 'error') => { await settled(); begun.at(-1)!.dispatchEvent(new Event(what)); await settled(); };
 
 const all: ImageHandle[] = [];
 afterEach(() => { all.splice(0).forEach((one) => one.dispose()); document.body.replaceChildren(); });
@@ -42,6 +50,16 @@ describe('Tim: a picture, by its name', () => {
         expect(state(image)).toBe('there');
         expect(trying(image)!.alt).toBe('A harbour');
         expect(trying(image)!.src).toStartWith('blob:');
+    });
+
+    // 「[Opus 5.6] In the page, WebKit says of an SVG that it is as large as the box it is in: every picture was 3 by 2 on an iPhone.」
+    test('it is measured before it is in the page', async () => {
+        const image = placed();
+        await settled();
+        expect(begun).toHaveLength(1);
+        expect(begun[0]!.isConnected).toBe(false);
+        await browserSays(image, 'load');
+        expect(begun[0]!.isConnected).toBe(true);
     });
 
     test('an address the host answers with is the browser\'s to load, and is not told where from', async () => {
@@ -147,7 +165,7 @@ describe('Jenny: said again, and let go of', () => {
         expect(left).toEqual(['one']);
         waits.get('one')!(svg());
         await settled();
-        expect(trying(image)).toBeNull();
+        expect(begun).toEqual([]);
         waits.get('two')!(svg());
         await browserSays(image, 'load');
         expect(state(image)).toBe('there');

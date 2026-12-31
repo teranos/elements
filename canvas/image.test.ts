@@ -31,6 +31,15 @@ const host: CanvasHost = {
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 const placed: HTMLElement[] = [];
 
+/** 「[Opus 5.6] The pictures that were begun, the last one last: until one is there it is not in the page.」 */
+const begun: HTMLImageElement[] = [];
+const make = document.createElement.bind(document);
+beforeEach(() => {
+    begun.length = 0;
+    document.createElement = ((tag: string) => { const made = make(tag); if (tag === 'img') begun.push(made as HTMLImageElement); return made; }) as typeof document.createElement;
+});
+afterEach(() => { document.createElement = make; });
+
 /** 「[Opus 5.6] A picture 1600 by 1000, on a canvas. No test DOM draws one: that it is there is said here.」 */
 async function put(says: Partial<Element> = {}, get = async (): Promise<Blob> => new Blob(['<svg/>'], { type: 'image/svg+xml' })) {
     const item: Element = { id: 'quay', title: 'The quay', symbol: 'img', x: 40, y: 30, renderContent: () => document.createElement('div'), ...says };
@@ -38,7 +47,7 @@ async function put(says: Partial<Element> = {}, get = async (): Promise<Blob> =>
     placed.push(made.element);
     document.body.appendChild(made.element);
     await settled();
-    const picture = made.element.querySelector<HTMLImageElement>('img[data-image-picture]');
+    const picture = begun.at(-1);
     if (picture) {
         Object.defineProperty(picture, 'naturalWidth', { value: 1600 });
         Object.defineProperty(picture, 'naturalHeight', { value: 1000 });
@@ -58,7 +67,7 @@ describe('Tim: the picture is the element', () => {
         expect(element.querySelector('.title-bar')).toBeNull();
         expect([element.style.left, element.style.top]).toEqual(['40px', '30px']);
         expect([element.style.width, element.style.height]).toEqual(['480px', '300px']);
-        expect(element.contains(picture)).toBe(true);
+        expect(element.contains(picture!)).toBe(true);
     });
 
     test('how large it turned out is kept, with what the canvas already keeps of it', async () => {
@@ -112,7 +121,7 @@ describe('Jenny: off the canvas before it came', () => {
         element.remove();
         bring(new Blob(['<svg/>'], { type: 'image/svg+xml' }));
         await settled();
-        expect(element.querySelector('img')).toBeNull();
+        expect(begun).toEqual([]);
         expect(kept).toEqual([]);
     });
 });
