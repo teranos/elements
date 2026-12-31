@@ -79,3 +79,17 @@ describe('Spike: a field by the tray takes the touch', () => {
         expect(host.proximity.isTouchBrowsing).toBe(false);
     });
 });
+
+describe('Jenny: what is all of the screen has all of it', () => {
+    test('a swipe over a picture, begun where the tray lies behind it, is the picture\'s', () => {
+        const picture = document.createElement('div');
+        picture.setAttribute('aria-modal', 'true');
+        picture.innerHTML = '<div><i></i></div>';
+        document.body.appendChild(picture);
+
+        const e = touchDown(picture.querySelector('i')!);
+
+        expect(e.defaultPrevented).toBe(false);
+        expect(host.proximity.isTouchBrowsing).toBe(false);
+    });
+});

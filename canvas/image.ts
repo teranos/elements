@@ -4,7 +4,7 @@
 
 import { getCanvasHost } from '../config';
 import type { Element } from '../element';
-import { imageFrom, type ImageHandle, type ImageHost } from '../image';
+import { hosted, imageFrom, type ImageHandle, type ImageHost } from '../image';
 import { storeCleanup } from './cleanup';
 import type { MakeDraggableOptions } from './element-ui';
 import { canvasPlaced } from './placed';
@@ -55,12 +55,9 @@ export function imagePlaced({ item, className, url, description, images, logLabe
         ...(draggableOptions ? { draggableOptions } : {}),
     });
 
-    const { get, refuses } = images;
     const image = imageFrom({
-        id: item.id, url, get: get.bind(images), fills: true,
+        ...hosted(images), id: item.id, url, grows: false, fills: true,
         ...(description === undefined ? {} : { description }),
-        ...(images.shape ? { shape: images.shape.bind(images) } : {}),
-        ...(refuses ? { refuses: refuses.bind(images) } : {}),
         onThere(wide, high) {
             shape = [wide, high];
             if (had) return;

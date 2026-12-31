@@ -7,6 +7,7 @@ import { declareScroller } from '../content/scroll';
 import { surfaceFrom } from '../content/surface';
 import type { Element } from '../element';
 import type { ImageHost } from '../image';
+import { picturesFrom, type Picture } from '../pictures';
 
 const HARBOUR = {
     day: 'sha256:3f1551078d1a6797ebe30245488c8112de49aec7d27b505e93af35f6c69f7801',
@@ -116,4 +117,63 @@ export function renderPicturesOnCanvas(): void {
             put(`picture-dropped-${crypto.randomUUID()}`, url, file.name, { x: at.x + i * 30, y: at.y + i * 30 });
         });
     });
+}
+
+/** 「[Opus 5.6] Nine pictures, gone through on the whole screen: Palladium. Here the page itself keeps which were deleted; a reload has them all.」 */
+export function renderPicturesSpecimen(): void {
+    const root = document.getElementById('root');
+    if (!root) return;
+    const area = document.createElement('div');
+    Object.assign(area.style, { position: 'relative', height: '640px' });
+    area.dataset.canvasId = 'through-canvas';
+    root.appendChild(area);
+    const item: Element = { id: 'pictures-specimen', title: 'Palladium', symbol: 'Pd', renderContent: () => document.createElement('div') };
+    const { element } = canvasPlaced({
+        item, className: 'canvas-pictures-specimen',
+        defaults: { x: 16, y: 16, width: Math.min(560, window.innerWidth - 32), height: 600 },
+        titleBar: { label: 'Palladium' }, logLabel: 'PicturesSpecimen',
+    });
+
+    let here: Picture[] = [
+        { url: HARBOUR.day, description: 'The harbour at noon' },
+        { url: 'sha256:75486bc7aa5ca1f0745cab63ef447ace1adc709cee609e6985202442f36644b7', description: 'The lighthouse' },
+        { url: 'sha256:f60f7a3329ca687640aae1f53f0af5c795cfc644d8f992b9ec25fab0d8ac12ee', description: 'The Marigold, coming in' },
+        { url: 'sha256:0b593bbae7b4b96c68921d67ac86692ffc0623483d58c4a5eb45be90837889bb', description: 'The cat on the bakery' },
+        { url: HARBOUR.evening, description: 'The harbour in the evening' },
+        { url: 'sha256:47a41cf52fe473588db69527b5a3d87d8032e9fb69e80d4af1d64d7e40687e45', description: 'The Wren, and who rows it' },
+        { url: 'sha256:5b96c04088749c11e619bd133af4a1bbecc02577fa11303f1a55e4701bddad20', description: 'A kite over the roofs' },
+        { url: HARBOUR.night, description: 'The harbour at midnight' },
+        { url: HARBOUR.morning, description: 'The harbour in the mist' },
+    ];
+    let gone: Picture[] = [];
+    const says = document.createElement('div');
+    const said = () => { says.textContent = gone.length ? 'Deleted here, and kept by the server:' : ''; };
+    const shown = picturesFrom({
+        id: 'palladium', pictures: here, images,
+        async shares(picture, brought) {
+            const file = brought instanceof Blob ? new File([brought], `${picture.description}.svg`, { type: brought.type }) : null;
+            if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+            else console.info(`[Shared] ${picture.url}`);
+        },
+        deletes(picture) {
+            here = here.filter((one) => one.url !== picture.url);
+            deleted.say(gone = [picture, ...gone]);
+            said();
+        },
+    });
+    const deleted = picturesFrom({
+        id: 'palladium-deleted', pictures: gone, images,
+        restores(picture) {
+            gone = gone.filter((one) => one.url !== picture.url);
+            shown.say(here = [...here, picture]);
+            said();
+        },
+    });
+
+    const body = document.createElement('div');
+    body.className = 'content-area';
+    declareScroller(body);
+    body.append(shown.element, says, deleted.element);
+    element.appendChild(body);
+    area.appendChild(element);
 }

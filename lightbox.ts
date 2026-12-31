@@ -1,12 +1,13 @@
 // 「[Opus 5.6] Lightbox: a picture that is the screen once pressed, gone into with two fingers, a wheel or a slider, and moved over.」
 
+import { getTrayZIndex } from './config';
 import { preventDrag } from './canvas/drag';
 import { AX } from './forms/ax';
 import { cardFrom, type CardHandle } from './forms/card';
 import { pressFrom } from './forms/press';
 import { sliderFrom } from './forms/slider';
-import { glideFrom } from './glide';
 import { holdTextSize } from './text';
+import { MOST, zoomFrom } from './zoom';
 
 export interface Lightbox {
     id: string;
@@ -25,15 +26,6 @@ export interface LightboxHandle {
     /** It is shown no longer: shut, and deaf to the window. */
     dispose(): void;
 }
-
-/** 「[Opus 5.6] How many times larger than the screen it goes.」 */
-const MOST = 8;
-/** 「[Opus 5.6] How far a double tap goes in.」 */
-const TAPPED = 3.5;
-/** ms, and px: two taps in one place are one double tap. */
-const TWICE = { within: 320, near: 40, still: 12 };
-/** px an arrow moves it. */
-const ARROW = 120;
 
 const RULE_ID = 'elements-lightbox';
 
@@ -68,9 +60,10 @@ function holdRule(): void {
     document.head.appendChild(style);
 }
 
-const clamp = (n: number, least: number, most: number): number => Math.min(most, Math.max(least, n));
+const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 
-const cross = (): SVGSVGElement => {
+/** The mark of the way back. */
+export const cross = (): SVGSVGElement => {
     const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     for (const [name, says] of Object.entries({ width: '18', height: '18', viewBox: '0 0 18 18', 'aria-hidden': 'true' })) mark.setAttribute(name, says);
     mark.innerHTML = '<path d="M2 2l14 14M16 2 2 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
@@ -85,21 +78,10 @@ export function lightboxFrom({ id, title, picture, ratio }: Lightbox): LightboxH
     // 「[Opus 5.6] It scrolls both ways, itself (content/scroll.ts).」
     stage.append(picture);
 
-    let zoom = 1;
     /** 「[Opus 5.6] Says anew where in the picture the screen is.」 */
     let after = () => {};
+    const zoom = zoomFrom({ stage, picture, on: () => grown(), told: () => after() });
     const fits = () => stage.style.setProperty('--fits', `${Math.min(window.innerWidth, window.innerHeight * ratio)}px`);
-    /** 「[Opus 5.6] As large as said, and what is at a point of the screen stays at it.」 */
-    const put = (next: number, x = window.innerWidth / 2, y = window.innerHeight / 2) => {
-        const was = picture.getBoundingClientRect();
-        const across = clamp((x - was.left) / was.width, 0, 1), down = clamp((y - was.top) / was.height, 0, 1);
-        zoom = clamp(next, 1, MOST);
-        stage.style.setProperty('--zoom', String(zoom));
-        const is = picture.getBoundingClientRect();
-        stage.scrollLeft += is.left + across * is.width - x;
-        stage.scrollTop += is.top + down * is.height - y;
-        after();
-    };
     fits();
 
     const tools = (): HTMLElement => {
@@ -133,18 +115,18 @@ export function lightboxFrom({ id, title, picture, ratio }: Lightbox): LightboxH
         const bar = document.createElement('div');
         bar.dataset.lightboxBar = '';
         const slider = sliderFrom({ id: `${id}-zoom`, label: 'zoom', min: 1, max: MOST, value: 1, oneLine: true });
-        slider.input.addEventListener('input', () => put(slider.value()));
+        slider.input.addEventListener('input', () => zoom.put(slider.value()));
         bar.append(slider.element);
         made.append(corner, over, bar);
 
         after = () => {
-            slider.set(zoom);
+            slider.set(zoom.by);
             const whole = picture.getBoundingClientRect();
-            const part = (n: number) => `${clamp(n, 0, 1) * 100}%`;
-            const left = clamp(-whole.left / whole.width, 0, 1), top = clamp(-whole.top / whole.height, 0, 1);
-            const right = clamp((window.innerWidth - whole.left) / whole.width, 0, 1), bottom = clamp((window.innerHeight - whole.top) / whole.height, 0, 1);
+            const part = (n: number) => `${clamp(n) * 100}%`;
+            const left = clamp(-whole.left / whole.width), top = clamp(-whole.top / whole.height);
+            const right = clamp((window.innerWidth - whole.left) / whole.width), bottom = clamp((window.innerHeight - whole.top) / whole.height);
             Object.assign(here.style, { left: part(left), top: part(top), width: part(right - left), height: part(bottom - top) });
-            over.style.visibility = zoom > 1.02 ? 'visible' : 'hidden';
+            over.style.visibility = zoom.by > 1.02 ? 'visible' : 'hidden';
         };
         after();
         return made;
@@ -155,79 +137,12 @@ export function lightboxFrom({ id, title, picture, ratio }: Lightbox): LightboxH
     const element = card.element;
     element.dataset.lightbox = id;
     const grown = () => element.dataset.form === 'cardOpen';
-    card.onGrown((part) => {
-        if (part !== 0 || zoom === 1) return;
-        zoom = 1;
-        stage.style.setProperty('--zoom', '1');
-        stage.scrollTo(0, 0);
-        after();
-    });
-    stage.addEventListener('scroll', () => after(), { passive: true });
+    // 「[Opus 5.6] Over the tray as well, while it is the screen.」
+    card.onGrown((part) => { if (part === 0) zoom.back(); else element.style.zIndex = String(getTrayZIndex() + 1); });
     const turned = () => { fits(); after(); };
     window.addEventListener('resize', turned);
 
-    // 「[Opus 5.6] A double tap goes in where it was, and out again. A mouse says a double click; a finger's two taps are counted here,」
-    // 「[Opus 5.6] as not every phone says one.」
-    const inOrOut = (x: number, y: number) => {
-        if (!grown()) return;
-        const from = zoom, to = zoom > 1.5 ? 1 : TAPPED;
-        void glideFrom(0, (part) => put(from * (to / from) ** part, x, y)).to(1, 260);
-    };
-    let by = '', tap = { at: 0, x: 0, y: 0 }, down = { x: 0, y: 0 };
-    stage.addEventListener('pointerdown', (e) => { by = e.pointerType; down = { x: e.clientX, y: e.clientY }; });
-    stage.addEventListener('pointerup', (e) => {
-        if (e.pointerType === 'mouse' || !grown() || Math.hypot(e.clientX - down.x, e.clientY - down.y) > TWICE.still) return;
-        const now = { at: performance.now(), x: e.clientX, y: e.clientY };
-        if (now.at - tap.at < TWICE.within && Math.hypot(now.x - tap.x, now.y - tap.y) < TWICE.near) {
-            tap = { at: 0, x: 0, y: 0 };
-            inOrOut(now.x, now.y);
-        } else tap = now;
-    });
-    stage.addEventListener('dblclick', (e) => { if (by === 'mouse') inOrOut(e.clientX, e.clientY); });
-    stage.addEventListener('wheel', (e) => {
-        // 「[Opus 5.6] Gone into, a wheel moves it over the screen as it moves any page; pinched on a trackpad it says ctrl.」
-        if (!grown() || !(e.ctrlKey || e.metaKey || zoom === 1)) return;
-        e.preventDefault();
-        put(zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY);
-    }, { passive: false });
-
-    // 「[Opus 5.6] Two fingers.」
-    let pinch: { far: number; zoom: number } | null = null;
-    const two = (e: TouchEvent) => {
-        const [a, b] = [e.touches[0]!, e.touches[1]!];
-        return { far: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
-    };
-    stage.addEventListener('touchstart', (e) => { pinch = grown() && e.touches.length === 2 ? { far: two(e).far, zoom } : null; }, { passive: true });
-    stage.addEventListener('touchmove', (e) => {
-        if (!pinch || e.touches.length !== 2) return;
-        e.preventDefault();
-        const now = two(e);
-        put(pinch.zoom * (now.far / pinch.far), now.x, now.y);
-    }, { passive: false });
-    for (const end of ['touchend', 'touchcancel']) stage.addEventListener(end, () => { pinch = null; });
-
-    // 「[Opus 5.6] A mouse takes hold of it; a finger scrolls it.」
-    let hold: { x: number; y: number } | null = null;
-    stage.addEventListener('pointerdown', (e) => {
-        if (!grown() || e.pointerType !== 'mouse' || zoom <= 1) return;
-        hold = { x: e.clientX, y: e.clientY };
-        stage.setPointerCapture(e.pointerId);
-    });
-    stage.addEventListener('pointermove', (e) => {
-        if (!hold) return;
-        stage.scrollLeft -= e.clientX - hold.x;
-        stage.scrollTop -= e.clientY - hold.y;
-        hold = { x: e.clientX, y: e.clientY };
-    });
-    for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, () => { hold = null; });
-
-    element.addEventListener('keydown', (e) => {
-        if (!grown() || e.target !== element) return;
-        const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-        if (way) { e.preventDefault(); stage.scrollBy({ left: way[0]! * ARROW, top: way[1]! * ARROW }); }
-        if (e.key === '+' || e.key === '=') put(zoom * 1.3);
-        if (e.key === '-') put(zoom / 1.3);
-    });
+    element.addEventListener('keydown', (e) => { if (grown() && e.target === element) zoom.key(e); });
 
     return {
         element,

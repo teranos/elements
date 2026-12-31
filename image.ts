@@ -49,6 +49,8 @@ export interface Image extends ImageHost {
     fit?: ImageFit;
     /** Its place is given it: it is as wide and as high as what holds it, which it is laid over (canvas/image.ts). */
     fills?: boolean;
+    /** Not fetched until it is near the screen, or is told to come. */
+    later?: boolean;
     /** Told how wide and high it is, once it is there. */
     onThere?(wide: number, high: number): void;
 }
@@ -58,11 +60,15 @@ export interface ImageHandle {
     element: HTMLElement;
     /** Another picture, or other words for this one: only another is fetched. */
     say(url: string, description?: string): void;
+    /** It is wanted now: one that waited to be near the screen is fetched. */
+    come(): void;
+    /** What its host brought, while it is there: its bytes, or its address. */
+    brought(): Blob | string | null;
     /** It is shown no longer: what is under way is stopped, and what it held is given back. */
     dispose(): void;
 }
 
-const KEYS = new Set(['id', 'url', 'description', 'size', 'fit', 'get', 'shape', 'refuses', 'grows', 'fills', 'onThere']);
+const KEYS = new Set(['id', 'url', 'description', 'size', 'fit', 'get', 'shape', 'refuses', 'grows', 'fills', 'later', 'onThere']);
 
 /** What a caller with no types is stopped on, where the compiler stops a typed one. */
 function refuse(image: Image): void {
@@ -75,6 +81,12 @@ function refuse(image: Image): void {
     if (said.size !== undefined && !isImageSize(said.size)) throw new TypeError(`image ${said.id}: ${String(said.size)} is no size; the sizes are ${SIZES.join(', ')}`);
     if (said.fit !== undefined && !isImageFit(said.fit)) throw new TypeError(`image ${said.id}: ${String(said.fit)} is no fit; they are ${Object.keys(FITS).join(', ')}`);
 }
+
+/** A host's side, with its own `this`, for what draws several with it. */
+export const hosted = (of: ImageHost): ImageHost => ({
+    get: of.get.bind(of),
+    ...(of.shape ? { shape: of.shape.bind(of) } : {}), ...(of.refuses ? { refuses: of.refuses.bind(of) } : {}), ...(of.grows === undefined ? {} : { grows: of.grows }),
+});
 
 type State = 'waiting' | 'refused' | 'undrawable' | 'there';
 
@@ -129,6 +141,9 @@ export function imageFrom(image: Image): ImageHandle {
     /** 「[Opus 5.6] What is held of the browser for it, given back once it is shown no longer.」 */
     let held: string | null = null;
     let grown: LightboxHandle | null = null;
+    let here: Blob | string | null = null;
+    /** 「[Opus 5.6] Whether it is to be fetched yet.」 */
+    let due = image.later !== true || typeof IntersectionObserver === 'undefined';
     /** 「[Opus 5.6] Says anew what it says, in the words it has now.」 */
     let anew = () => {};
 
@@ -141,6 +156,7 @@ export function imageFrom(image: Image): ImageHandle {
         grown = null;
         if (held !== null) URL.revokeObjectURL(held);
         held = null;
+        here = null;
     };
 
     const is = (state: State) => {
@@ -172,7 +188,7 @@ export function imageFrom(image: Image): ImageHandle {
                 over.append(because);
             }
             element.replaceChildren(over);
-            if (state !== 'waiting') return;
+            if (state !== 'waiting' || !due) return;
             const track = document.createElement('div');
             track.dataset.imageTrack = '';
             Object.assign(track.style, { position: 'absolute', left: '0', right: '0', bottom: '0', height: '3px', overflow: 'hidden' });
@@ -239,6 +255,7 @@ export function imageFrom(image: Image): ImageHandle {
             element.removeAttribute('role');
             element.removeAttribute('aria-label');
             is('there');
+            here = brought;
             if (grows && !tiny) grown = lightboxFrom({ id: `${id}-grown`, title: description || 'Image', picture, ratio: own[0] / own[1] });
             element.replaceChildren(grown?.element ?? picture);
             onThere?.(own[0], own[1]);
@@ -261,9 +278,18 @@ export function imageFrom(image: Image): ImageHandle {
         lie(shape?.(url) ?? SHAPE);
         const why = refuses?.(url) ?? null;
         if (why !== null) { says('refused', why); return; }
-        void fetched();
+        if (due) void fetched(); else says('waiting', null);
     };
     begin();
+
+    const come = () => {
+        if (due) return;
+        due = true;
+        near?.disconnect();
+        if (element.dataset.imageState === 'waiting') begin();
+    };
+    const near = due ? null : new IntersectionObserver((seen) => { if (seen.some((one) => one.isIntersecting)) come(); }, { rootMargin: '50%' });
+    near?.observe(element);
 
     return {
         element,
@@ -275,6 +301,8 @@ export function imageFrom(image: Image): ImageHandle {
             url = next;
             begin();
         },
-        dispose() { window.removeEventListener('online', back); letGo(); },
+        come,
+        brought: () => here,
+        dispose() { window.removeEventListener('online', back); near?.disconnect(); letGo(); },
     };
 }

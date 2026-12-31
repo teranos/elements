@@ -14,7 +14,7 @@
 
 import { checkboxFrom } from '../forms/checkbox';
 import { dividerFrom } from '../divider';
-import { imageFrom, isImageFit, isImageSize, type ImageHandle, type ImageHost } from '../image';
+import { hosted, imageFrom, isImageFit, isImageSize, type ImageHandle, type ImageHost } from '../image';
 import { pressFrom } from '../forms/press';
 import { failure, sayOver } from '../forms/said';
 import { pillFrom } from '../forms/pill';
@@ -441,11 +441,9 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             hadPictures.delete(as);
             if (image) image.say(url, about);
             else {
-                const { get, shape, refuses, grows } = images;
                 image = imageFrom({
-                    id: name, url, description: about, get: get.bind(images),
-                    ...(shape ? { shape: shape.bind(images) } : {}), ...(refuses ? { refuses: refuses.bind(images) } : {}),
-                    ...(grows === undefined ? {} : { grows }), ...(variant === undefined ? {} : { size: variant }), ...(fit === undefined ? {} : { fit }),
+                    id: name, url, description: about, ...hosted(images),
+                    ...(variant === undefined ? {} : { size: variant }), ...(fit === undefined ? {} : { fit }),
                 });
                 image.element.dataset.surfaceComponent = componentId;
             }

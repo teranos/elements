@@ -41,6 +41,8 @@ test('Tim: pressed it is the screen, and back it is where it was', async ({ page
     await expect.poll(async () => Math.round((await grown(page).boundingBox())!.width)).toBe(screen.width);
     const open = (await grown(page).locator('[data-lightbox-stage] > img').boundingBox())!;
     expect(Math.abs(open.width - Math.min(screen.width, screen.height * 1.6))).toBeLessThan(2);
+    // 「[Opus 5.6] Nothing of the page lies over it.」
+    expect(await page.locator('.tray').evaluate((tray) => { const at = tray.getBoundingClientRect(); return !!document.elementFromPoint(at.left + at.width / 2, at.top + 20)?.closest('[data-lightbox]'); })).toBe(true);
     await page.locator('[data-press="rhodium-evening-grown-out"]').click();
     await expect(grown(page)).toHaveAttribute('data-form', 'card');
     const is = (await picture.boundingBox())!;

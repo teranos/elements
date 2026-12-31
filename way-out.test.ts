@@ -92,3 +92,30 @@ describe('Jenny: under the finger', () => {
         expect(last(said)).toBe('menu out');
     });
 });
+
+describe('Jenny: out of what is swiped sideways itself', () => {
+    test('down is a way out of what says so, and right is still where nothing is scrolled', async () => {
+        const said: string[] = [];
+        step('pictures', said, { towards: ['down', 'right'] });
+        await finger(document.body, 0, 400);
+        await finger(document.body, 200, 0);
+        await finger(document.body, 0, -400);
+        expect(said.filter((s) => s.endsWith('out'))).toEqual(['pictures out', 'pictures out']);
+    });
+    test('scrolled sideways, right is the strip and down is out; gone into, neither is', async () => {
+        const said: string[] = [];
+        let free = true;
+        step('pictures', said, { towards: ['down', 'right'], free: () => free });
+        document.body.innerHTML = '<div><i></i></div>';
+        Object.defineProperty(document.body.firstElementChild!, 'scrollLeft', { value: 390 });
+        const on = document.querySelector('i')!;
+        await finger(on, 200, 0);
+        expect(said).toEqual([]);
+        await finger(on, 0, 400);
+        expect(last(said)).toBe('pictures out');
+        said.length = 0;
+        free = false;
+        await finger(on, 0, 400);
+        expect(said).toEqual([]);
+    });
+});

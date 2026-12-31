@@ -477,8 +477,8 @@ describe('Spike: "To be clear that you\'re arming the button and can then press 
 });
 
 describe('Jenny: "I just want a preselection of sizes"', () => {
-    test('there are three boxes and the square, each a width and a height', () => {
-        expect(Object.keys(PRESS_SIZES)).toEqual(['sm', 'md', 'lg', 'square']);
+    test('there are three boxes, the square and the circle, each a width and a height', () => {
+        expect(Object.keys(PRESS_SIZES)).toEqual(['sm', 'md', 'lg', 'square', 'circle']);
         for (const box of Object.values(PRESS_SIZES)) {
             expect(box.width).toBeGreaterThan(0);
             expect(box.height).toBeGreaterThanOrEqual(44);
@@ -584,5 +584,35 @@ describe('"the square buttons you know, each with their logo and so on,"', () =>
         for (const name of ['width', 'height', 'padding', 'border-color', 'background-color']) {
             expect(element.style.getPropertyValue(name)).toBe('');
         }
+    });
+});
+
+// "two circle buttons could represent the respective meanings ios already uses"
+describe('a press that is a circle', () => {
+    const untyped = (press: unknown) => () => pressFrom(press as Press);
+
+    test('Tim: it wears its mark, says its name to who cannot see it, and does it', async () => {
+        const done: string[] = [];
+        const { element } = pressFrom({ id: 'shares', title: 'Share', circle: true, mark: 'S', does: () => { done.push('shared'); } });
+        document.body.appendChild(element);
+        expect(element.dataset.pressCircle).toBe('');
+        expect(element.getAttribute('aria-label')).toBe('Share');
+        element.click();
+        await Promise.resolve();
+        expect(done).toEqual(['shared']);
+    });
+
+    test('Tim: it is as large as a square, and round', () => {
+        pressFrom({ id: 'shares', title: 'Share', circle: true, mark: 'S', does: () => {} });
+        const rule = document.getElementById('elements-press-size')!.textContent!;
+        expect(PRESS_SIZES.circle).toEqual(PRESS_SIZES.square);
+        expect(rule).toMatch(/\[data-press-circle\] \{ width: 52px !important; height: 52px !important;[^}]*border-radius: 50% !important/);
+    });
+
+    test('Spike: a circle has a mark and one stage, and is no square', () => {
+        expect(untyped({ id: 'a', title: 'Share', circle: true, does: () => {} })).toThrow(TypeError);
+        expect(untyped({ id: 'b', title: 'Share', circle: false, mark: 'S', does: () => {} })).toThrow(TypeError);
+        expect(untyped({ id: 'c', title: 'Share', circle: true, mark: 'S', again: 'x', does: () => {} })).toThrow(TypeError);
+        expect(untyped({ id: 'd', title: 'Share', circle: true, square: true, mark: 'S', does: () => {} })).toThrow(TypeError);
     });
 });
