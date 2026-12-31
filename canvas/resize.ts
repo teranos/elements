@@ -15,6 +15,8 @@ export interface MakeResizableOptions {
     minWidth?: number;
     /** Minimum height in pixels (default: 120). */
     minHeight?: number;
+    /** How wide it is for its height, kept however it is pulled. Null or omitted: both are free. */
+    ratio?: () => number | null;
 }
 
 /**
@@ -31,7 +33,7 @@ export function makeResizable(
     item: Element,
     opts: MakeResizableOptions = {},
 ): () => void {
-    const { logLabel = 'Element', minWidth = 200, minHeight = 120 } = opts;
+    const { logLabel = 'Element', minWidth = 200, minHeight = 120, ratio } = opts;
     const log = getLogger();
     const seg = getLogSegment();
     const canvasHost = getCanvasHost();
@@ -52,8 +54,12 @@ export function makeResizable(
         const deltaX = (e.clientX - startX) / scale;
         const deltaY = (e.clientY - startY) / scale;
 
-        const newWidth = Math.max(minWidth, startWidth + deltaX);
-        const newHeight = Math.max(minHeight, startHeight + deltaY);
+        const kept = ratio?.() ?? null;
+        // 「[Opus 5.6] In its own shape it follows whichever way it is pulled furthest.」
+        const newWidth = kept === null
+            ? Math.max(minWidth, startWidth + deltaX)
+            : Math.max(minWidth, minHeight * kept, startWidth + (Math.abs(deltaX) >= Math.abs(deltaY * kept) ? deltaX : deltaY * kept));
+        const newHeight = kept === null ? Math.max(minHeight, startHeight + deltaY) : newWidth / kept;
 
         element.style.width = `${newWidth}px`;
         element.style.height = `${newHeight}px`;

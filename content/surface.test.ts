@@ -1548,3 +1548,84 @@ describe('Jenny: a DateTimeInput whose surface goes on', () => {
         expect(told[0]!.context).toEqual({ it: '2026-12-30T14:30' });
     });
 });
+
+// "i want it to be directly accesible"
+const BY_BYTES = `sha256:${'cd'.repeat(32)}`;
+const PICTURED = (says: Record<string, unknown>, dataModel: Record<string, unknown> = {}, more: unknown[] = []) => ({
+    version: '1.0',
+    createSurface: { surfaceId: 'pictured', catalogId: CATALOG, components: [{ id: 'root', component: 'Column', children: ['it', 'about'] }, { id: 'it', component: 'Image', ...says }, { id: 'about', component: 'Text', text: 'the quay' }, ...more], dataModel },
+});
+const tellPictured = (kind: string, says: Record<string, unknown>) => [{ version: '1.0', [kind]: { surfaceId: 'pictured', ...says } }];
+function pictured(says: Record<string, unknown>, dataModel: Record<string, unknown> = {}) {
+    const asked: string[] = [], left: string[] = [];
+    const surface = surfaceFrom({
+        messages: [PICTURED(says, dataModel)],
+        images: { get: (url, signal) => { asked.push(url); signal.addEventListener('abort', () => left.push(url)); return new Promise(() => {}); } },
+    });
+    document.body.appendChild(surface.element);
+    return { ...surface, asked, left, image: () => surface.element.querySelector<HTMLElement>('[data-image]') };
+}
+
+describe('Tim: an Image is a picture its host fetches', () => {
+    test('the host is asked for what the agent named, once, and what it is of is on screen', () => {
+        const { asked, image } = pictured({ url: BY_BYTES, description: 'A quay' });
+        expect(asked).toEqual([BY_BYTES]);
+        expect(image()!.dataset.image).toBe('pictured-it');
+        expect(image()!.dataset.surfaceComponent).toBe('it');
+        expect(image()!.textContent).toBe('A quay');
+    });
+
+    test('it follows the data it is bound to', () => {
+        const { asked, left, say } = pictured({ url: AT_IT }, { it: 'one' });
+        say(tellPictured('updateDataModel', { path: '/it', value: 'two' }));
+        expect([asked, left]).toEqual([['one', 'two'], ['one']]);
+    });
+});
+
+describe('Spike: an Image with less than it needs', () => {
+    for (const [why, says, data] of [
+        ['Image of nothing yet is not drawn', { url: AT_IT }, {}],
+        ['Image with a function call is not drawn yet', { url: { '@call': 'find', args: {} } }, {}],
+        ['Image whose url is no text is not drawn', { url: AT_IT }, { it: 7 }],
+        ['Image huge is not drawn', { url: BY_BYTES, variant: 'huge' }, {}],
+        ['Image that is to squash is not drawn', { url: BY_BYTES, fit: 'squash' }, {}],
+    ] as [string, Record<string, unknown>, Record<string, unknown>][]) {
+        test(why, () => {
+            const { element, asked } = pictured(says, data);
+            expect(undrawnIn(element, 'Image')).toBe(why);
+            expect(asked).toEqual([]);
+        });
+    }
+
+    test('where the host fetches none, it is said, and the browser is asked for nothing', () => {
+        const { element } = drawn([PICTURED({ url: 'https://pictures.example/a.png?said=the+door+code' })]);
+        expect(undrawnIn(element, 'Image')).toBe('Image is not drawn: nobody here fetches a picture');
+        expect(element.querySelector('img')).toBeNull();
+    });
+
+    test('named later, it is drawn then', () => {
+        const { asked, image, say } = pictured({ url: AT_IT });
+        say(tellPictured('updateDataModel', { path: '/it', value: BY_BYTES }));
+        expect(asked).toEqual([BY_BYTES]);
+        expect(image()).not.toBeNull();
+    });
+});
+
+describe('Jenny: an Image while its agent says more', () => {
+    test('told more around it, it is the same node, and is fetched no second time', () => {
+        const { asked, left, image, say } = pictured({ url: BY_BYTES, description: 'A quay' });
+        const was = image();
+        say(tellPictured('updateComponents', { components: [{ id: 'about', component: 'Text', text: 'the quay at noon' }] }));
+        expect(image()).toBe(was);
+        expect([asked, left]).toEqual([[BY_BYTES], []]);
+    });
+
+    test('taken out, or its surface deleted, it is waited for no longer', () => {
+        const taken = pictured({ url: BY_BYTES });
+        taken.say(tellPictured('updateComponents', { components: [{ id: 'root', component: 'Column', children: ['about'] }] }));
+        expect(taken.left).toEqual([BY_BYTES]);
+        const deleted = pictured({ url: BY_BYTES });
+        deleted.say(tellPictured('deleteSurface', {}));
+        expect(deleted.left).toEqual([BY_BYTES]);
+    });
+});

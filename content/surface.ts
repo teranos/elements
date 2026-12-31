@@ -14,6 +14,7 @@
 
 import { checkboxFrom } from '../forms/checkbox';
 import { dividerFrom } from '../divider';
+import { imageFrom, isImageFit, isImageSize, type ImageHandle, type ImageHost } from '../image';
 import { pressFrom } from '../forms/press';
 import { failure, sayOver } from '../forms/said';
 import { pillFrom } from '../forms/pill';
@@ -56,6 +57,8 @@ export interface Surface {
     messages: readonly unknown[];
     /** Handed each action. A throw is said beside the press that was pressed. */
     onAction?: (action: SurfaceAction) => void | Promise<void>;
+    /** The host's side of a picture (image.ts): what the agent named is asked of it, and of nobody else. Without it no Image is drawn. */
+    images?: ImageHost;
     /** Told whenever what the surface says of itself may have changed: its title, or that it is deleted. */
     onChange?: () => void;
 }
@@ -188,6 +191,9 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     let shows: (() => void)[] = [];
     /** 「[Opus 5.6] Where in the data each list is that was drawn.」 */
     const lists = new Set<string>();
+    /** 「[Opus 5.6] The pictures that are drawn, each by its name and how it is drawn: drawn anew it is the same one, and is not fetched again.」 */
+    let pictures = new Map<string, ImageHandle>();
+    let hadPictures = new Map<string, ImageHandle>();
     /** 「[Opus 5.6] All is being drawn anew: an input that loses the focus by being taken out was not left by anybody.」 */
     let drawing = false;
 
@@ -406,6 +412,53 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             const line = dividerFrom({ axis });
             line.dataset.surfaceComponent = componentId;
             return line;
+        }
+
+        // 「[Opus 5.6] The package's image (image.ts). Which picture is the agent's to name, and the host's to fetch.」
+        if (kind === 'Image') {
+            const images = surface.images;
+            if (!images) return undrawn(kind, 'Image is not drawn: nobody here fetches a picture');
+            const said = () => value(c.url, scope);
+            const cannot = (): string | null => {
+                const url = said();
+                if (url === CALLED) return 'Image with a function call is not drawn yet';
+                if (url === undefined || url === null || url === '') return 'Image of nothing yet is not drawn';
+                return typeof url === 'string' ? null : 'Image whose url is no text is not drawn';
+            };
+            const { variant, fit } = c;
+            if (variant !== undefined && !isImageSize(variant)) return undrawn(kind, `Image ${String(variant)} is not drawn`);
+            if (fit !== undefined && !isImageFit(fit)) return undrawn(kind, `Image that is to ${String(fit)} is not drawn`);
+            const why = cannot();
+            if (why !== null) {
+                readers.push(() => cannot() !== why);
+                return undrawn(kind, why);
+            }
+            const url = said() as string;
+            const about = words(c.description, scope);
+            let as = JSON.stringify([name, scope, variant, fit]);
+            while (pictures.has(as)) as += ' ';
+            let image = hadPictures.get(as);
+            hadPictures.delete(as);
+            if (image) image.say(url, about);
+            else {
+                const { get, shape, refuses, grows } = images;
+                image = imageFrom({
+                    id: name, url, description: about, get: get.bind(images),
+                    ...(shape ? { shape: shape.bind(images) } : {}), ...(refuses ? { refuses: refuses.bind(images) } : {}),
+                    ...(grows === undefined ? {} : { grows }), ...(variant === undefined ? {} : { size: variant }), ...(fit === undefined ? {} : { fit }),
+                });
+                image.element.dataset.surfaceComponent = componentId;
+            }
+            pictures.set(as, image);
+            const shown = image;
+            let was = [url, about];
+            readers.push(() => {
+                if (cannot() !== null) return true;
+                const now = [said() as string, words(c.description, scope)];
+                if (now.some((one, i) => one !== was[i])) { was = now; shown.say(now[0]!, now[1]!); }
+                return false;
+            });
+            return image.element;
         }
 
         if (kind === 'Button') {
@@ -932,11 +985,15 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         pressChecks = new Map();
         fieldsAt.clear();
         const were = new Set(lists);
+        hadPictures = pictures;
+        pictures = new Map();
         lists.clear();
         drawing = true;
         element.replaceChildren();
         drawing = false;
         if (components.has('root')) element.appendChild(drawn('root', '', new Set(), ''));
+        for (const image of hadPictures.values()) image.dispose();
+        hadPictures.clear();
         // 「[Opus 5.6] A list drawn no longer is not followed: what was so of its items is not kept.」
         for (const list of were) if (!lists.has(list)) forget(list);
         // 「[Opus 5.6] A press that is gone, or no longer checks that, waits for nothing there.」

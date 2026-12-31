@@ -170,6 +170,9 @@ export { pressFrom, pressSizeFor, AtField, MEANS, ON_MEANS, HELD, CREATES, SQUAR
 export { fieldFrom, KEYBOARDS } from './forms/field';
 export { checkboxFrom } from './forms/checkbox';
 export { sliderFrom } from './forms/slider';
+export { imageFrom } from './image';
+export { imagePlaced } from './canvas/image';
+export type { ImagePlacedConfig, ImagePlacedResult } from './canvas/image';
 export { dateTimeFrom } from './forms/date-time';
 export { dividerFrom } from './divider';
 export { cardFrom } from './forms/card';
@@ -186,6 +189,7 @@ export type { Flow, FlowStep, FlowHandle } from './forms/flow';
 export type { Field, FieldHandle, Keyboard } from './forms/field';
 export type { Checkbox, CheckboxHandle } from './forms/checkbox';
 export type { Slider, SliderHandle } from './forms/slider';
+export type { Image, ImageHandle, ImageHost, ImageSize, ImageFit } from './image';
 export type { DateTime, DateTimeHandle } from './forms/date-time';
 export type { Divider } from './divider';
 export type { Press, OnePress, SquarePress, SquareHandle, TwoPress, UndoablePress, IrrevocablePress, CreatingPress, PressHandle, PressSize } from './forms/press';
