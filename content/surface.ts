@@ -18,6 +18,8 @@ import { pressFrom } from '../forms/press';
 import { failure, sayOver } from '../forms/said';
 import { pillFrom } from '../forms/pill';
 import { fieldFrom } from '../forms/field';
+import { sliderFrom } from '../forms/slider';
+import { dateTimeFrom, dateTimeRefused, type DateTime } from '../forms/date-time';
 import { sizeText } from '../text';
 import { gapAt } from '../gap';
 import { approvalFrom, renderApprovals, MARKS, type Approval, type ApprovalHandle, type ApprovalOption, type ApprovalRoll, type ApprovalStep } from '../approvals/approvals';
@@ -788,6 +790,85 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 box.retitle(label());
                 return false;
             });
+            return node;
+        }
+
+        // 「[Opus 5.6] The package's slider (forms/slider.ts). Where it stands is kept on the surface, as a tick is.」
+        if (kind === 'Slider') {
+            const label = () => words(c.label, scope);
+            const min = c.min ?? 0;
+            const stands = () => value(c.value, scope) ?? min;
+            // 「[Opus 5.6] Why it cannot be drawn as it is said now, or null: a number it cannot stand at is never shown as another.」
+            const cannot = (): string | null => {
+                const at = stands();
+                if (!label()) return 'Slider with no label is not drawn yet';
+                if (typeof min !== 'number' || typeof c.max !== 'number' || c.max <= min) return 'Slider with no max above its min is not drawn';
+                if (c.steps !== undefined && !(Number.isInteger(c.steps) && (c.steps as number) > 0)) return 'Slider whose steps are no whole number is not drawn';
+                if (at === CALLED) return 'Slider with a function call is not drawn yet';
+                if (typeof at !== 'number' || !Number.isFinite(at)) return 'Slider whose value is no number is not drawn';
+                if (at < min || at > c.max) return `Slider at ${at} is not between ${min} and ${c.max}`;
+                return Array.isArray(c['@checks']) && c['@checks'].length === 0 || c['@checks'] === undefined ? null : 'Slider with checks is not drawn yet';
+            };
+            const why = cannot();
+            if (why !== null) {
+                readers.push(() => cannot() !== why);
+                return undrawn(kind, why);
+            }
+            const path = bound(c.value, scope);
+            const slider = sliderFrom({ id: name, label: label(), min: min as number, max: c.max as number, value: stands() as number, ...(c.steps === undefined ? {} : { steps: c.steps as number }) });
+            if (path !== null) slider.input.addEventListener('input', () => write(path, slider.value()));
+            node.appendChild(slider.element);
+            readers.push(() => {
+                if (cannot() !== null) return true;
+                if (path !== null && slider.value() !== stands()) slider.set(stands() as number);
+                slider.retitle(label());
+                return false;
+            });
+            return node;
+        }
+
+        // 「[Opus 5.6] The package's day and time (forms/date-time.ts). Half filled in, the surface holds nothing yet, as A2UI's empty string.」
+        if (kind === 'DateTimeInput') {
+            const checks = checksOf(c, scope);
+            if (typeof checks === 'string') return undrawn(kind, `${kind} ${checks}`);
+            if (c.enableDate !== true && c.enableTime !== true) return undrawn(kind, 'DateTimeInput that asks for neither a day nor a time is not drawn');
+            if ([c.value, c.min, c.max].some((said) => value(said, scope) === CALLED)) return undrawn(kind, 'DateTimeInput with a function call is not drawn yet');
+            const asks = (): DateTime => ({
+                id: name,
+                ...(words(c.label, scope) ? { label: words(c.label, scope) } : {}),
+                date: c.enableDate === true,
+                time: c.enableTime === true,
+                value: words(c.value, scope),
+                min: words(c.min, scope),
+                max: words(c.max, scope),
+            });
+            const drawnOf = asks();
+            const why = dateTimeRefused(drawnOf);
+            if (why !== null) {
+                readers.push(() => dateTimeRefused(asks()) !== why);
+                return undrawn(kind, `DateTimeInput: ${why}`);
+            }
+            const path = bound(c.value, scope);
+            let said = drawnOf.value!;
+            const moment = dateTimeFrom({ ...drawnOf, onChange: (is) => { if (path !== null) { said = is; write(path, is); } } });
+            node.appendChild(moment.element);
+            if (path !== null) fieldsAt.add(path);
+            readers.push(() => {
+                const now = asks();
+                if (dateTimeRefused(now) !== null || now.label !== drawnOf.label || now.min !== drawnOf.min || now.max !== drawnOf.max) return true;
+                // 「[Opus 5.6] Only what the data says anew: what is half typed is not in it, and stays.」
+                if (now.value !== said) moment.set(said = now.value!);
+                return false;
+            });
+            // 「[Opus 5.6] As a field: never wrong before a person has been in it and left, or pressed what waits for it.」
+            const show = () => { moment.wrong((beenIn.has(key) ? failing(checks) : null) ?? (path === null ? null : askedOf(path))); };
+            moment.element.addEventListener('focusout', (e) => {
+                if (drawing || moment.element.contains(e.relatedTarget as Node | null) || moment.element.contains(document.activeElement)) return;
+                beenIn.set(key, scope);
+                show();
+            });
+            shows.push(show);
+            readers.push(show);
             return node;
         }
 

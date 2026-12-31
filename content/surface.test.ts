@@ -230,14 +230,14 @@ describe('Spike: what is no surface, or not drawn', () => {
                 surfaceId: 's', catalogId: CATALOG,
                 components: [
                     { id: 'root', component: 'Column', children: ['a', 'b'] },
-                    { id: 'a', component: 'Slider', value: 3, max: 10 },
+                    { id: 'a', component: 'Tabs', value: 3, max: 10 },
                     { id: 'b', component: 'Text', text: 'still here' },
                 ],
             },
         }]);
         const undrawn = element.querySelector<HTMLElement>('[data-surface-undrawn]')!;
-        expect(undrawn.dataset.surfaceUndrawn).toBe('Slider');
-        expect(undrawn.textContent).toBe('Slider is not drawn yet');
+        expect(undrawn.dataset.surfaceUndrawn).toBe('Tabs');
+        expect(undrawn.textContent).toBe('Tabs is not drawn yet');
         expect(element.querySelector('[data-surface-component="b"]')!.textContent).toBe('still here');
     });
 
@@ -1401,5 +1401,150 @@ describe('Tim: a Divider is a line between two things', () => {
     test('an axis there is none of is said, never guessed', () => {
         const { element } = drawn([between('Column', { axis: 'diagonal' })]);
         expect(element.querySelector('[data-surface-undrawn="Divider"]')!.textContent).toBe('Divider with axis diagonal is not drawn');
+    });
+});
+
+// "Slider and date time input are approved actually"
+const ASKED = (component: string, says: Record<string, unknown>, dataModel: Record<string, unknown> = {}) => ({
+    version: '1.0',
+    createSurface: {
+        surfaceId: 'asked', catalogId: CATALOG,
+        components: [
+            { id: 'root', component: 'Column', children: ['it', 'send'] },
+            { id: 'it', component, ...says },
+            { id: 'send', component: 'Button', child: 'send_says', action: { event: { name: 'kept', context: { it: { '@path': '/it' } } } } },
+            { id: 'send_says', component: 'Text', text: 'keep' },
+        ],
+        dataModel,
+    },
+});
+const tellAsked = (value: unknown) => [{ version: '1.0', updateDataModel: { surfaceId: 'asked', path: '/it', value } }];
+const rangeIn = (root: HTMLElement) => root.querySelector<HTMLInputElement>('input[type="range"]');
+const undrawnIn = (root: HTMLElement, kind: string) => root.querySelector(`[data-surface-undrawn="${kind}"]`)?.textContent;
+const typedIn = (input: HTMLInputElement, says: string) => { input.value = says; input.dispatchEvent(new Event('input', { bubbles: true })); };
+const AT_IT = { '@path': '/it' };
+
+describe('Tim: a Slider is a number moved along a line', () => {
+    test('moved, nothing is sent until a press tells the host its number', async () => {
+        const told: SurfaceAction[] = [];
+        const { element } = drawn([ASKED('Slider', { label: 'How alike', min: 0, max: 1, steps: 20, value: AT_IT }, { it: 0.6 })], (action) => { told.push(action); });
+        expect(element.querySelector('[data-slider="asked-it"] [data-slider-value]')!.textContent).toBe('0.60');
+        typedIn(rangeIn(element)!, '0.25');
+        await settled();
+        expect(told).toEqual([]);
+        element.querySelector<HTMLButtonElement>('[data-press="asked-send"]')!.click();
+        await settled();
+        expect(told[0]!.context).toEqual({ it: 0.25 });
+    });
+});
+
+describe('Spike: a Slider with less than it needs', () => {
+    test('data that says nothing yet stands at its least', () => {
+        const { element } = drawn([ASKED('Slider', { label: 'Beds', min: 2, max: 12, value: AT_IT })]);
+        expect(rangeIn(element)!.value).toBe('2');
+    });
+
+    for (const [says, slider, data] of [
+        ['Slider with no label is not drawn yet', { max: 1, value: 0 }, {}],
+        ['Slider with a function call is not drawn yet', { label: 'Beds', max: 1, value: { '@call': 'half', args: {} } }, {}],
+        ['Slider whose value is no number is not drawn', { label: 'Beds', max: 1, value: AT_IT }, { it: 'most' }],
+        ['Slider at 7 is not between 0 and 1', { label: 'Beds', max: 1, value: AT_IT }, { it: 7 }],
+        ['Slider with no max above its min is not drawn', { label: 'Beds', min: 3, max: 1, value: 3 }, {}],
+        ['Slider with checks is not drawn yet', { label: 'Beds', max: 1, value: AT_IT, '@checks': [{ condition: { '@call': 'required', args: { value: AT_IT } }, message: 'how many' }] }, {}],
+    ] as const) {
+        test(says, () => {
+            const { element } = drawn([ASKED('Slider', slider, data)]);
+            expect(rangeIn(element)).toBeNull();
+            expect(undrawnIn(element, 'Slider')).toBe(says);
+        });
+    }
+});
+
+describe('Jenny: a Slider whose agent says more', () => {
+    test('the same one follows its data, is said in place while it cannot, and comes back', () => {
+        const { element, say } = drawn([ASKED('Slider', { label: 'How alike', max: 1, steps: 20, value: AT_IT }, { it: 0.6 })]);
+        const before = rangeIn(element);
+        say(tellAsked(0.1));
+        expect(rangeIn(element)).toBe(before);
+        expect(element.querySelector('[data-slider-value]')!.textContent).toBe('0.10');
+        say(tellAsked(9));
+        expect(rangeIn(element)).toBeNull();
+        say(tellAsked(1));
+        expect(rangeIn(element)!.value).toBe('1');
+    });
+});
+
+const dayField = (root: HTMLElement) => root.querySelector<HTMLInputElement>('[data-field="asked-it-day"] input')!;
+const timeField = (root: HTMLElement) => root.querySelector<HTMLInputElement>('[data-field="asked-it-time"] input')!;
+
+describe('Tim: a DateTimeInput is a day and a time', () => {
+    test('a day pressed is on the surface, and a press tells the host', async () => {
+        const told: SurfaceAction[] = [];
+        const { element } = drawn([ASKED('DateTimeInput', { value: AT_IT, enableDate: true, enableTime: true }, { it: '2026-12-30T14:30' })], (action) => { told.push(action); });
+        element.querySelector<HTMLButtonElement>('[data-day="2026-12-25"]')!.click();
+        await settled();
+        expect(told).toEqual([]);
+        element.querySelector<HTMLButtonElement>('[data-press="asked-send"]')!.click();
+        await settled();
+        expect(told[0]!.context).toEqual({ it: '2026-12-25T14:30' });
+    });
+});
+
+describe('Spike: a DateTimeInput with less than it needs', () => {
+    for (const [says, asks, data] of [
+        ['DateTimeInput that asks for neither a day nor a time is not drawn', { value: AT_IT }, {}],
+        ['DateTimeInput with a function call is not drawn yet', { value: { '@call': 'now', args: {} }, enableDate: true }, {}],
+        ['DateTimeInput: "soon" is no day', { value: AT_IT, enableDate: true }, { it: 'soon' }],
+    ] as const) {
+        test(says, () => {
+            const { element } = drawn([ASKED('DateTimeInput', asks, data)]);
+            expect(element.querySelector('[data-day]')).toBeNull();
+            expect(undrawnIn(element, 'DateTimeInput')).toBe(says);
+        });
+    }
+
+    test('data that says nothing yet is empty', () => {
+        expect(dayField(drawn([ASKED('DateTimeInput', { value: AT_IT, enableDate: true })]).element).value).toBe('');
+    });
+});
+
+describe('Jenny: a DateTimeInput whose surface goes on', () => {
+    const BOTH = { value: AT_IT, enableDate: true, enableTime: true };
+
+    test('half of it filled in stays when something else on the surface changes', () => {
+        const { element, say } = drawn([ASKED('DateTimeInput', BOTH, { it: '' })]);
+        typedIn(timeField(element), '08:');
+        say([{ version: '1.0', updateDataModel: { surfaceId: 'asked', path: '/other', value: 1 } }]);
+        expect(timeField(element).value).toBe('08:');
+    });
+
+    test('it follows its data, the same one', () => {
+        const { element, say } = drawn([ASKED('DateTimeInput', BOTH, { it: '2026-12-30T14:30' })]);
+        const before = dayField(element);
+        say(tellAsked('2027-01-04T09:00'));
+        expect(dayField(element)).toBe(before);
+        expect([dayField(element).value, timeField(element).value]).toEqual(['2027-01-04', '09:00']);
+        say(tellAsked('soon'));
+        expect(dayField(element)).toBeNull();
+    });
+
+    test('required and empty, a press that waits for it is held, and its fields show it', async () => {
+        const told: SurfaceAction[] = [];
+        const check = [{ condition: { '@call': 'required', args: { value: AT_IT } }, message: 'when is it' }];
+        const asked = ASKED('DateTimeInput', { ...BOTH, '@checks': check }, { it: '' });
+        Object.assign(asked.createSurface.components.find((c) => c.id === 'send')!, { '@checks': check });
+        const { element } = drawn([asked], (action) => { told.push(action); });
+        expect(dayField(element).getAttribute('aria-invalid')).toBeNull();
+        element.querySelector<HTMLButtonElement>('[data-press="asked-send"]')!.click();
+        await settled();
+        expect(told).toEqual([]);
+        expect([dayField(element), timeField(element)].map((f) => f.getAttribute('aria-invalid'))).toEqual(['true', 'true']);
+        typedIn(dayField(element), '2026-12-30');
+        expect([dayField(element), timeField(element)].map((f) => f.getAttribute('aria-invalid'))).toEqual([null, 'true']);
+        typedIn(timeField(element), '14:30');
+        expect(timeField(element).getAttribute('aria-invalid')).toBeNull();
+        element.querySelector<HTMLButtonElement>('[data-press="asked-send"]')!.click();
+        await settled();
+        expect(told[0]!.context).toEqual({ it: '2026-12-30T14:30' });
     });
 });

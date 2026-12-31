@@ -216,3 +216,12 @@ test.describe('Jenny: every example, opened', () => {
         expect(found).toEqual({});
     });
 });
+
+test.describe('Spike: a number and a moment asked for', () => {
+    // 「[Opus 5.6] The ends of the line, the weeks' numbers, the days beside the month, and the one that is pressed.」
+    test('ruthenium\'s slider and month are readable', async ({ page }) => {
+        const el = page.locator('[data-element-id="asked-specimen"]');
+        await el.scrollIntoViewIfNeeded();
+        expect(await unreadable(page, '[data-element-id="asked-specimen"]')).toEqual([]);
+    });
+});
