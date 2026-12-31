@@ -118,6 +118,8 @@ export { stashContent, restoreContent, hasStash } from './content/stash';
 export { declareScroller, watchScroll, expectScroll, expectFits } from './content/scroll';
 // A chat's field takes the bottom of its element, the whole width (content/say.ts)
 export { declareSay, sayFrom } from './content/say';
+// 「[Opus 5.6] The bottom of an element, held by a package outside this one: teranos/agentic-chat (content/bottom.ts)」
+export { holdBottomWith, type HoldBottom } from './content/bottom';
 export { choicesFrom, type Choice, type ChoiceOfOne, type ChoiceOfMany, type Choices } from './content/choices';
 export { pillFrom, pillIn, PILL_RESTED, type PillHandle } from './forms/pill';
 // 「[Fable 5.2] A surface an agent says, drawn: A2UI v1.0 (content/surface.ts)」
