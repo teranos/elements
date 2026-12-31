@@ -71,7 +71,7 @@ export function morphDotToWorkspace(
         morph.commitClass('canvas-fullscreen-adjusted');
 
         // "You would think this should have been the square button"
-        // A press is positioned for itself, so its place is what floats.
+        // 「[Opus 5.6] A press is positioned for itself, so its place is what floats.」
         const minimize = document.createElement('div');
         minimize.className = 'canvas-minimize';
         Object.assign(minimize.style, { position: 'absolute', top: '12px', right: '12px', zIndex: '10001' });
