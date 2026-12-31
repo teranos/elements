@@ -9,7 +9,10 @@ export type HoldBottom = (element: HTMLElement) => void;
 
 let holder: HoldBottom | null = null;
 
-/** 「[Opus 5.6] Holds the bottom of every element drawn from now on. What it returns lets go.」 */
+/** 「[Opus 5.6] Who holds each element: the first who did, for as long as it lives.」 */
+const heldBy = new WeakMap<HTMLElement, HoldBottom>();
+
+/** 「[Opus 5.6] Holds the bottom of every element first drawn from now on. What it returns lets go of those still to be drawn.」 */
 export function holdBottomWith(hold: HoldBottom): () => void {
     if (holder) throw new Error('the bottom of an element is held already: let go of it first');
     const mine: HoldBottom = (element) => hold(element);
@@ -19,5 +22,7 @@ export function holdBottomWith(hold: HoldBottom): () => void {
 
 /** 「[Opus 5.6] The bottom of this element, held by whoever holds it (content/render.ts).」 */
 export function holdBottom(element: HTMLElement): void {
-    (holder ?? holdSay)(element);
+    const hold = heldBy.get(element) ?? holder ?? holdSay;
+    heldBy.set(element, hold);
+    hold(element);
 }

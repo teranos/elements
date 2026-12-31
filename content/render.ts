@@ -134,7 +134,24 @@ export function renderContent(
     // Where it scrolls is the package's to say (content/scroll.ts).
     watchScroll(element, item.title);
     // 「[Opus 5.6] Its bottom, held by whoever holds it (content/bottom.ts).」
-    holdBottom(element);
+    element.querySelector(':scope > [data-bottom-refused]')?.remove();
+    try {
+        holdBottom(element);
+    } catch (error) {
+        // 「[Opus 5.6] What holds it is another package's: that it failed is said in the element, which keeps its controls and what it holds.」
+        const says = error instanceof Error ? error.message : String(error);
+        log.error(seg, `[${logLabel} ${item.id}] Error holding the bottom: ${says}`);
+        const refused = document.createElement('div');
+        refused.dataset.bottomRefused = '';
+        refused.setAttribute('role', 'alert');
+        refused.style.flex = 'none';
+        refused.style.color = 'var(--color-error)';
+        refused.style.fontFamily = 'var(--font-mono)';
+        refused.style.padding = `${CANVAS_ELEMENT_CONTENT_PADDING}px`;
+        sizeText(refused, 'sm');
+        refused.textContent = `Error holding the bottom: ${says}`;
+        element.appendChild(refused);
+    }
     // A chat opens at what was said last (content/end.ts).
     if (item.opensAt === 'end') openAtEnd(element);
     else stopFollowing(element);

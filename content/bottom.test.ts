@@ -49,7 +49,7 @@ describe('Tim: a package holds the bottom', () => {
             return said;
         });
         expect(held.length).toBe(1);
-        expect(held[0]!.element).toBe(element);
+        expect(held[0]!.element === element).toBe(true);
         expect(held[0]!.words).toContain('what was said');
     });
 });
@@ -57,15 +57,15 @@ describe('Tim: a package holds the bottom', () => {
 describe('Spike: who holds it', () => {
     test('nobody said so: the package holds its own field, as it did', () => {
         const element = drawn(withField);
-        expect(element.querySelector('[data-say-pinned]')).not.toBeNull();
+        expect(element.querySelectorAll('[data-say-pinned]').length).toBe(1);
     });
 
     test('let go, the package holds it again', () => {
         const held: HTMLElement[] = [];
         holdBottomWith((element) => { held.push(element); })();
         const element = drawn(withField);
-        expect(held).toEqual([]);
-        expect(element.querySelector('[data-say-pinned]')).not.toBeNull();
+        expect(held.length).toBe(0);
+        expect(element.querySelectorAll('[data-say-pinned]').length).toBe(1);
     });
 
     test('a second one is refused, and the first still holds', () => {
@@ -73,7 +73,7 @@ describe('Spike: who holds it', () => {
         letGo = holdBottomWith((element) => { held.push(element); });
         expect(() => holdBottomWith(() => {})).toThrow('the bottom of an element is held already');
         const element = drawn(withField);
-        expect(held).toEqual([element]);
+        expect(held.map((e) => e === element)).toEqual([true]);
     });
 
     test('letting go twice does not let go of the one after it', () => {
@@ -84,7 +84,7 @@ describe('Spike: who holds it', () => {
         first();
         const element = document.createElement('div');
         holdBottom(element);
-        expect(held).toEqual([element]);
+        expect(held.map((e) => e === element)).toEqual([true]);
     });
 
     test('what it throws reaches who drew the element, unchanged', () => {
@@ -96,11 +96,57 @@ describe('Spike: who holds it', () => {
     });
 });
 
+// 「[Opus 5.6] CodeRabbit on #155: drawn before a package said it holds the bottom, then opened again, an element was held by both.」
+describe('Jenny: drawn before anyone outside said so, and opened again after', () => {
+    test('who held it first still holds it, alone', () => {
+        const element = drawn(withField);
+        const held: HTMLElement[] = [];
+        letGo = holdBottomWith((e) => { held.push(e); });
+        holdBottom(element);
+        expect(held.length).toBe(0);
+        expect(element.querySelectorAll('[data-say-pinned]').length).toBe(1);
+    });
+
+    test('the same the other way: let go, what was held from outside stays held from outside', () => {
+        const held: HTMLElement[] = [];
+        const off = holdBottomWith((e) => { held.push(e); });
+        const element = drawn(withField);
+        off();
+        holdBottom(element);
+        expect(held.map((e) => e === element)).toEqual([true, true]);
+        expect(element.querySelectorAll('[data-say-pinned]').length).toBe(0);
+    });
+});
+
+// 「[Opus 5.6] CodeRabbit on #155: a hold that threw left a window with no minimize and no close, and said so only in the log.」
+describe('Spike: a hold that throws while an element is drawn', () => {
+    test('what was drawn stands, with its title bar, and the element says what went wrong', () => {
+        letGo = holdBottomWith(() => { throw new Error('no room at the bottom'); });
+        const element = document.createElement('div');
+        document.body.appendChild(element);
+        const { titleBar, contentElement } = renderContent(element, { id: 'xenon', title: 'Xenon', renderContent: withField }, 'Window');
+        disarmContentWatch(element);
+        expect(titleBar.isConnected).toBe(true);
+        expect(contentElement!.querySelectorAll('[data-say]').length).toBe(1);
+        const said = element.querySelector('[role="alert"]');
+        expect(said?.textContent).toContain('no room at the bottom');
+        expect(element.lastElementChild === said).toBe(true);
+    });
+
+    test('drawn again, it is said once', () => {
+        letGo = holdBottomWith(() => { throw new Error('no room at the bottom'); });
+        const element = drawn(withField);
+        renderContent(element, { id: 'xenon', title: 'Xenon', renderContent: withField }, 'Window');
+        disarmContentWatch(element);
+        expect(element.querySelectorAll('[role="alert"]').length).toBe(1);
+    });
+});
+
 describe('Jenny: a field declared here, held from outside', () => {
     test('the package does not pin it as well', () => {
         letGo = holdBottomWith(() => {});
         const element = drawn(withField);
-        expect(element.querySelector('[data-say]')).not.toBeNull();
-        expect(element.querySelector('[data-say-pinned]')).toBeNull();
+        expect(element.querySelectorAll('[data-say]').length).toBe(1);
+        expect(element.querySelectorAll('[data-say-pinned]').length).toBe(0);
     });
 });
