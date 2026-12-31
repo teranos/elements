@@ -157,6 +157,14 @@ describe('Spike: a picture that is not there', () => {
 });
 
 describe('Jenny: said again, and let go of', () => {
+    test('while it waits it is no scroller in an element that has its own (content/scroll.ts)', async () => {
+        const { element, dispose } = imageFrom({ id: 'shed', url: 'sha256:0a', description: 'The shed', get: () => new Promise(() => {}) });
+        const says = element.querySelector<HTMLElement>('[data-image-says]')!;
+        expect(says.textContent).toBe('The shed');
+        expect(says.style.overflow).toBe('hidden');
+        dispose();
+    });
+
     test('the first that comes late is not drawn over the second', async () => {
         const waits = new Map<string, (b: Blob) => void>();
         const left: string[] = [];

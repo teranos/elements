@@ -177,9 +177,10 @@ export function imageFrom(image: Image): ImageHandle {
                 element.replaceChildren();
                 return;
             }
+            // 「[Opus 5.6] Why it is not there is read whole, however small its place. What it is of is only its name: nothing scrolls for it.」
             const over = document.createElement('div');
             over.dataset.imageSays = '';
-            Object.assign(over.style, { position: 'absolute', inset: '0', boxSizing: 'border-box', padding: '12px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', overflow: 'auto' });
+            Object.assign(over.style, { position: 'absolute', inset: '0', boxSizing: 'border-box', padding: '12px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', overflow: why === null ? 'hidden' : 'auto' });
             gapAt(over, 'md');
             if (description) over.append(words(description));
             if (why !== null) {
