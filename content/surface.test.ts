@@ -1640,4 +1640,29 @@ describe('Jenny: an Image while its agent says more', () => {
         deleted.say(tellPictured('deleteSurface', {}));
         expect(deleted.left).toEqual([BY_BYTES]);
     });
+
+    test('its host is done with the surface, and its pictures are let go of; taken from the page and put back, they are not', () => {
+        const { element, handed, left, image, say, dispose } = pictured({ url: BY_BYTES });
+        element.remove();
+        document.body.append(element);
+        expect([left, image()!.isConnected]).toEqual([[], true]);
+        dispose();
+        dispose();
+        expect(left).toEqual([BY_BYTES]);
+        // 「[Opus 5.6] What its agent says late brings none back.」
+        say(tellPictured('updateComponents', { components: [{ id: 'about', component: 'Text', text: 'the quay at noon' }] }));
+        expect(handed).toHaveLength(1);
+    });
+
+    test('so are a pill\'s, and those of a surface that turned out to be no pill', () => {
+        const left: string[] = [];
+        const image = ({ url }: SurfaceImage) => ({ element: document.createElement('figure'), say() {}, dispose: () => { left.push(url); } });
+        const pill = surfacePillFrom({ image, messages: [{ version: '1.0', createSurface: { surfaceId: 'quay', catalogId: ELEMENTS_CATALOG, components: [
+            { id: 'root', component: 'Pill', title: 'The quay', child: 'it' }, { id: 'it', component: 'Image', url: 'sha256:01' },
+        ] } }] });
+        pill.dispose();
+        expect(left).toEqual(['sha256:01']);
+        expect(() => surfacePillFrom({ image, messages: [PICTURED({ url: 'sha256:02' })] })).toThrow('is no pill');
+        expect(left).toEqual(['sha256:01', 'sha256:02']);
+    });
 });

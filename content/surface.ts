@@ -97,6 +97,8 @@ export interface SurfaceHandle {
     title(): string | null;
     /** Its agent deleted it. */
     deleted(): boolean;
+    /** Its host shows it no more: what draws its pictures lets go of them, and what is said after draws nothing. Not for one only taken from the page to be put elsewhere. */
+    dispose(): void;
 }
 
 /** A surface as a pill: what an agent keeps standing in a chat's input field while the thing it is about lasts. */
@@ -104,6 +106,8 @@ export interface SurfacePill {
     /** The pill: one node for its whole life (forms/pill.ts). Gone from sight once its surface is deleted. */
     element: HTMLElement;
     say(messages: readonly unknown[]): void;
+    /** As its surface's. */
+    dispose(): void;
 }
 
 const STATES: readonly string[] = ['waiting', 'running', 'done', 'failed'];
@@ -1027,7 +1031,9 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         for (const show of shows) show();
     }
 
+    let left = false;
     const say = (messages: readonly unknown[]): void => {
+        if (left) return;
         let anew = false;
         for (const { kind, says } of understood(messages)) {
             if (kind === 'createSurface') {
@@ -1064,8 +1070,14 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         return words(root.title, '') || null;
     };
 
+    const dispose = (): void => {
+        left = true;
+        for (const image of pictures.values()) image.dispose();
+        pictures.clear();
+    };
+
     say(surface.messages);
-    return { element, say, title, deleted: () => deleted };
+    return { element, say, title, deleted: () => deleted, dispose };
 }
 
 /**
@@ -1089,9 +1101,12 @@ export function surfacePillFrom(surface: Surface): SurfacePill {
     held = drawn;
     const title = drawn.title();
     const name = drawn.element.dataset.surface!;
-    if (title === null) throw new TypeError(`surface ${name} is no pill: its root is not the package's Pill, or says nothing`);
+    if (title === null) {
+        drawn.dispose();
+        throw new TypeError(`surface ${name} is no pill: its root is not the package's Pill, or says nothing`);
+    }
     pill = pillFrom({ id: name, title, renderContent: () => drawn.element });
     pill.element.dataset.surfacePill = name;
     look();
-    return { element: pill.element, say: drawn.say };
+    return { element: pill.element, say: drawn.say, dispose: drawn.dispose };
 }

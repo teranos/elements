@@ -36,6 +36,9 @@ const SLOP = 6;
 
 const steps: Step[] = [];
 let listening = false;
+/** 「[Opus 5.6] The one a finger is on now, and the way it goes: taken away, it is told nothing more, and that finger is for nothing else.」 */
+let step: Step | null = null;
+let way: Way | null = null;
 
 /** Whether a finger set down here is this step's. A slider, a canvas and another element move themselves. */
 function isFor(step: Step, on: Element | null): boolean {
@@ -56,9 +59,7 @@ const waysOf = (step: Step): readonly Way[] => (step.towards === undefined ? ['r
 function listen(): void {
     if (listening) return;
     listening = true;
-    let step: Step | null = null;
     let on: Element | null = null;
-    let way: Way | null = null;
     let x = 0, y = 0, at = 0, gone = 0;
 
     document.addEventListener('touchstart', (e) => {
@@ -106,11 +107,12 @@ function listen(): void {
 }
 
 /** What the next swipe is for, until what is returned is called. */
-export function wayOut(step: Step): () => void {
+export function wayOut(mine: Step): () => void {
     listen();
-    steps.push(step);
+    steps.push(mine);
     return () => {
-        const i = steps.indexOf(step);
+        const i = steps.indexOf(mine);
         if (i >= 0) steps.splice(i, 1);
+        if (step === mine) step = way = null;
     };
 }
