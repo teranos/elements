@@ -5,18 +5,23 @@
 // 「[Opus 5.6] A card grown to the screen, a level gone into and the menu at the left each stand here while they are what the swipe is for;」
 // 「[Opus 5.6] the last to come is the first to go. The numbers are QNTX Web's (ts/sidebar.ts), where the menu was.」
 
+/** 「[Opus 5.6] Down is out of a picture that is the screen, as a phone's own pictures are.」 */
+export type Way = 'right' | 'left' | 'down';
+
 export interface Step {
     /** px the finger has gone, 0 and more, while it is down. */
-    follow(px: number): void;
+    follow(px: number, way: Way): void;
     /** Let go far enough, or with a flick. */
     out(): void;
     /** Let go short of it. */
     stay(): void;
     /** The way it goes. Default: right. The menu, open, goes left. */
-    towards?: 'right' | 'left';
+    towards?: Way | readonly Way[];
     /** What it is of. A finger on a window or a panel that does not hold this moves that. */
     element?: HTMLElement;
-    /** px it has to go all the way. Default: the screen's width. */
+    /** Whether it can be gone out of now. Default: it can. */
+    free?: () => boolean;
+    /** px it has to go all the way. Default: the screen's width, or down it its height. */
     reach?: () => number;
 }
 
@@ -31,30 +36,39 @@ const SLOP = 6;
 
 const steps: Step[] = [];
 let listening = false;
+/** 「[Opus 5.6] The one a finger is on now, and the way it goes: taken away, it is told nothing more, and that finger is for nothing else.」 */
+let step: Step | null = null;
+let way: Way | null = null;
 
-/** Whether a finger set down here is this step's. A slider, a canvas, a strip scrolled sideways and another element move themselves. */
+/** Whether a finger set down here is this step's. A slider, a canvas and another element move themselves. */
 function isFor(step: Step, on: Element | null): boolean {
-    if (!on) return false;
+    if (!on || step.free?.() === false) return false;
     if (on.closest('input, textarea, select, [data-switch], [data-canvas-id]')) return false;
     const held = on.closest<HTMLElement>('[data-form="window"], [data-form="panel"]');
-    if (held && !(step.element && held.contains(step.element))) return false;
-    for (let box: Element | null = on; box && box !== document.body; box = box.parentElement) if (box.scrollLeft > 0) return false;
-    return true;
+    return !(held && !(step.element && held.contains(step.element)));
 }
+
+/** 「[Opus 5.6] A strip scrolled sideways moves itself, and so does what is scrolled down.」 */
+function scrolled(on: Element | null, way: Way): boolean {
+    for (let box = on; box && box !== document.body; box = box.parentElement) if ((way === 'down' ? box.scrollTop : box.scrollLeft) > 0) return true;
+    return false;
+}
+
+const waysOf = (step: Step): readonly Way[] => (step.towards === undefined ? ['right'] : typeof step.towards === 'string' ? [step.towards] : step.towards);
 
 function listen(): void {
     if (listening) return;
     listening = true;
-    let step: Step | null = null;
+    let on: Element | null = null;
     let x = 0, y = 0, at = 0, gone = 0;
-    let moving = false;
 
     document.addEventListener('touchstart', (e) => {
-        if (moving && step) step.stay();
+        if (way && step) step.stay();
         step = null;
-        moving = false;
+        way = null;
         const top = steps[steps.length - 1];
-        if (!top || e.touches.length !== 1 || !isFor(top, e.target as Element)) return;
+        on = e.target as Element;
+        if (!top || e.touches.length !== 1 || !isFor(top, on)) return;
         step = top;
         x = e.touches[0]!.clientX;
         y = e.touches[0]!.clientY;
@@ -64,27 +78,27 @@ function listen(): void {
 
     document.addEventListener('touchmove', (e) => {
         if (!step) return;
-        if (e.touches.length !== 1) { if (moving) step.stay(); step = null; moving = false; return; }
-        const across = (e.touches[0]!.clientX - x) * (step.towards === 'left' ? -1 : 1);
-        const down = Math.abs(e.touches[0]!.clientY - y);
-        if (!moving) {
-            if (Math.abs(across) < SLOP && down < SLOP) return;
-            // 「[Opus 5.6] More down than across is what is there scrolling.」
-            if (across <= 0 || down > across) { step = null; return; }
-            moving = true;
+        if (e.touches.length !== 1) { if (way) step.stay(); step = null; way = null; return; }
+        const across = e.touches[0]!.clientX - x, down = e.touches[0]!.clientY - y;
+        const along = { right: across, left: -across, down };
+        if (!way) {
+            if (Math.abs(across) < SLOP && Math.abs(down) < SLOP) return;
+            // 「[Opus 5.6] The way it goes most. Any other is what is there scrolling.」
+            const most: Way | null = Math.abs(down) > Math.abs(across) ? (down > 0 ? 'down' : null) : across > 0 ? 'right' : across < 0 ? 'left' : null;
+            if (!most || !waysOf(step).includes(most) || scrolled(on, most)) { step = null; return; }
+            way = most;
         }
         e.preventDefault();
-        gone = Math.max(0, across);
-        step.follow(gone);
+        gone = Math.max(0, along[way]);
+        step.follow(gone, way);
     }, { passive: false });
 
     const end = () => {
-        const was = step;
-        const swiped = moving;
+        const was = step, went = way;
         step = null;
-        moving = false;
-        if (!was || !swiped) return;
-        const far = gone >= (was.reach?.() ?? window.innerWidth) * FAR;
+        way = null;
+        if (!was || !went) return;
+        const far = gone >= (was.reach?.() ?? (went === 'down' ? window.innerHeight : window.innerWidth)) * FAR;
         const flick = gone >= FLICK_MIN && gone / Math.max(1, performance.now() - at) >= FLICK_SPEED;
         if (far || flick) was.out(); else was.stay();
     };
@@ -93,11 +107,12 @@ function listen(): void {
 }
 
 /** What the next swipe is for, until what is returned is called. */
-export function wayOut(step: Step): () => void {
+export function wayOut(mine: Step): () => void {
     listen();
-    steps.push(step);
+    steps.push(mine);
     return () => {
-        const i = steps.indexOf(step);
+        const i = steps.indexOf(mine);
         if (i >= 0) steps.splice(i, 1);
+        if (step === mine) step = way = null;
     };
 }

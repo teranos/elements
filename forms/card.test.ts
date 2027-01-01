@@ -207,3 +207,45 @@ describe('Jenny: one element, one body', () => {
         for (let n: HTMLElement | null = face; n && n !== card.element; n = n.parentElement) expect([n.style.visibility, n.style.transform]).toEqual(['', '']);
     });
 });
+
+describe('Jenny: a card its host is done with', () => {
+    const resting = () => cardFrom({ id: 'left', title: 'left', face: () => document.createElement('b'), renderContent: () => document.createElement('p') });
+    test('open or not, it is gone from the page at once, and its place with it', () => {
+        for (const opens of [false, true]) {
+            const left = resting();
+            page.append(left.element);
+            if (opens) left.open();
+            left.dispose();
+            expect(left.element.isConnected).toBe(false);
+            expect(document.querySelector('[data-card-place]')).toBeNull();
+        }
+    });
+    test('pressed or opened after, it does not come back', () => {
+        const left = resting();
+        page.append(left.element);
+        left.dispose();
+        left.open();
+        left.element.click();
+        expect(left.element.isConnected).toBe(false);
+        expect(getForm(left.element)).toBe('card');
+    });
+    test('the page and the window are not listened to for it any more', () => {
+        const heard: string[] = [];
+        const were = [document, window].map((on) => {
+            const { addEventListener: add, removeEventListener: remove } = on;
+            on.addEventListener = function (type: string, tell: EventListener, how?: AddEventListenerOptions) {
+                heard.push(type);
+                how?.signal?.addEventListener('abort', () => heard.splice(heard.indexOf(type), 1));
+                add.call(on, type, tell, how);
+            } as typeof on.addEventListener;
+            on.removeEventListener = function (type: string, tell: EventListener) { heard.splice(heard.indexOf(type), 1); remove.call(on, type, tell); } as typeof on.removeEventListener;
+            return () => { on.addEventListener = add; on.removeEventListener = remove; };
+        });
+        const left = resting();
+        const while_ = [...heard].sort();
+        left.dispose();
+        were.forEach((back) => back());
+        expect(while_).toEqual(['keydown', 'resize']);
+        expect(heard).toEqual([]);
+    });
+});

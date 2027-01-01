@@ -39,7 +39,7 @@ export interface CanvasPlacedConfig {
     /** Extra options forwarded to makeDraggable. */
     draggableOptions?: Partial<MakeDraggableOptions>;
     /** Enable resize handle. Pass object for custom min dimensions. */
-    resizable?: boolean | { minWidth?: number; minHeight?: number };
+    resizable?: boolean | { minWidth?: number; minHeight?: number; ratio?: () => number | null };
     /** Extra CSS class(es) for how the resize handle looks (e.g. 'resize-handle--small'). */
     resizeHandleClass?: string;
     /** Size of the resize handle in pixels. Default: CORNER_SIZE. */

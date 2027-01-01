@@ -43,6 +43,8 @@ export interface CardHandle {
     shut(): void;
     /** Told how far it has grown, 0 the card and 1 the screen, for a page that gives way behind it. */
     onGrown(tell: (part: number) => void): void;
+    /** Shown no more: gone from the page as it is, grown or not, and deaf to it. */
+    dispose(): void;
 }
 
 const CARD_MS = 320;
@@ -67,6 +69,8 @@ export function cardFrom(card: Card): CardHandle {
     const carry = carryFrom(element, face);
 
     const told: ((part: number) => void)[] = [];
+    /** 「[Opus 5.6] The page and the window, listened to until it is shown no more.」 */
+    const page = new AbortController();
     let place: HTMLElement | null = null;
     let from = { left: 0, top: 0, width: 0, height: 0, round: 0 };
     let off: (() => void) | null = null;
@@ -103,7 +107,7 @@ export function cardFrom(card: Card): CardHandle {
     };
 
     const open = () => {
-        if (getForm(element) !== 'card') return;
+        if (page.signal.aborted || getForm(element) !== 'card') return;
         if (!held) { held = true; more.append(card.renderContent()); }
         const style = window.getComputedStyle(element);
         from.round = parseFloat(style.borderTopLeftRadius) || 0;
@@ -160,15 +164,27 @@ export function cardFrom(card: Card): CardHandle {
         e.preventDefault();
         open();
     });
-    document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !off) return; const level = deepest(body); if (level) void level.out(); else shut(); });
+    document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !off) return; const level = deepest(body); if (level) void level.out(); else shut(); }, { signal: page.signal });
     // 「[Opus 5.6] The screen turned, or grew: it is the screen still.」
     window.addEventListener('resize', () => {
         if (getForm(element) !== 'cardOpen' || !off) return;
         Object.assign(body.style, { width: `${window.innerWidth}px`, height: `${window.innerHeight}px` });
         stands();
         glide.at(glide.part);
-    });
+    }, { signal: page.signal });
 
     rest();
-    return { element, body, open, shut, onGrown: (tell) => { told.push(tell); } };
+    return {
+        element, body, open, shut, onGrown: (tell) => { told.push(tell); },
+        dispose() {
+            page.abort();
+            off?.();
+            off = null;
+            outOfAll(body);
+            // 「[Opus 5.6] On its way to the card or to the screen, it stops: nothing is put back in a place that is gone.」
+            glide.at(glide.part);
+            place?.remove();
+            element.remove();
+        },
+    };
 }

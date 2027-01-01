@@ -20,6 +20,8 @@ export function misuse(): void {
     pressFrom({ id: 'google', title: 'Google', square: true, does: () => {} });
     // @ts-expect-error 「[Opus 5.6] a square has one stage」
     pressFrom({ id: 'google', title: 'Google', square: true, mark: 'G', again: 'linked', does: () => {} });
+    // @ts-expect-error 「[Opus 5.6] a circle wears a mark」
+    pressFrom({ id: 'share', title: 'Share', circle: true, does: () => {} });
     // @ts-expect-error 「[Opus 5.6] only a square is picked out of the ones beside it」
     pressFrom({ id: 'save', title: 'Save', does: () => {} }).pick(true);
 }

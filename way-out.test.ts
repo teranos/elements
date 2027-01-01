@@ -69,6 +69,18 @@ describe('Spike: what is no way out', () => {
 });
 
 describe('Jenny: under the finger', () => {
+    test('taken away with the finger still down, it is told nothing more, and nor is what is under it', () => {
+        const said: string[] = [];
+        step('menu', said);
+        const off = wayOut({ follow: (dx) => said.push(`card ${dx}`), out: () => said.push('card out'), stay: () => said.push('card stays') });
+        const touch = (type: string, ...x: number[]) => document.body.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches: x.map((clientX) => ({ clientX, clientY: 100 })) }));
+        touch('touchstart', 100);
+        touch('touchmove', 150);
+        off();
+        touch('touchmove', 300);
+        touch('touchend');
+        expect(said).toEqual(['card 50']);
+    });
     test('it is told how far the finger is, never less than 0', async () => {
         const said: string[] = [];
         step('card', said);
@@ -90,5 +102,32 @@ describe('Jenny: under the finger', () => {
         expect(said).toEqual([]);
         await finger(document.body, -200, 0);
         expect(last(said)).toBe('menu out');
+    });
+});
+
+describe('Jenny: out of what is swiped sideways itself', () => {
+    test('down is a way out of what says so, and right is still where nothing is scrolled', async () => {
+        const said: string[] = [];
+        step('pictures', said, { towards: ['down', 'right'] });
+        await finger(document.body, 0, 400);
+        await finger(document.body, 200, 0);
+        await finger(document.body, 0, -400);
+        expect(said.filter((s) => s.endsWith('out'))).toEqual(['pictures out', 'pictures out']);
+    });
+    test('scrolled sideways, right is the strip and down is out; gone into, neither is', async () => {
+        const said: string[] = [];
+        let free = true;
+        step('pictures', said, { towards: ['down', 'right'], free: () => free });
+        document.body.innerHTML = '<div><i></i></div>';
+        Object.defineProperty(document.body.firstElementChild!, 'scrollLeft', { value: 390 });
+        const on = document.querySelector('i')!;
+        await finger(on, 200, 0);
+        expect(said).toEqual([]);
+        await finger(on, 0, 400);
+        expect(last(said)).toBe('pictures out');
+        said.length = 0;
+        free = false;
+        await finger(on, 0, 400);
+        expect(said).toEqual([]);
     });
 });

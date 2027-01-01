@@ -43,6 +43,7 @@ export interface OnePress extends Said {
     creates?: never;
     armedForMs?: never;
     square?: never;
+    circle?: never;
 }
 
 // "the square buttons you know, each with their logo and so on,"
@@ -55,6 +56,20 @@ export interface SquarePress extends Said {
     irrevocable?: never;
     creates?: never;
     armedForMs?: never;
+    circle?: never;
+}
+
+// "two circle buttons could represent the respective meanings ios already uses"
+
+/** One press, round, wearing its mark, as the circle button does (teranos/circle-button): glass, over whatever it lies on. */
+export interface CirclePress extends Said {
+    circle: true;
+    mark: SVGSVGElement | string;
+    again?: never;
+    irrevocable?: never;
+    creates?: never;
+    armedForMs?: never;
+    square?: never;
 }
 
 /** The first press arms and says what the second does; the second does it. */
@@ -64,6 +79,7 @@ interface Second extends Said {
     /** Default ARMED_FOR_MS. */
     armedForMs?: number;
     square?: never;
+    circle?: never;
 }
 
 /** The second press can be undone: armed, it stays white. */
@@ -86,7 +102,7 @@ export interface CreatingPress extends Second {
 
 export type TwoPress = UndoablePress | IrrevocablePress | CreatingPress;
 
-export type Press = OnePress | TwoPress | SquarePress;
+export type Press = OnePress | TwoPress | SquarePress | CirclePress;
 
 export interface PressHandle {
     element: HTMLButtonElement;
@@ -130,11 +146,13 @@ export const PRESS_SIZES: Readonly<{
     md: { readonly width: 128; readonly height: 44 };
     lg: { readonly width: 152; readonly height: 44 };
     square: { readonly width: 52; readonly height: 52 };
+    circle: { readonly width: 52; readonly height: 52 };
 }> = Object.freeze({
     sm: Object.freeze({ width: 104, height: 44 } as const),
     md: Object.freeze({ width: 128, height: 44 } as const),
     lg: Object.freeze({ width: 152, height: 44 } as const),
     square: Object.freeze({ width: 52, height: 52 } as const),
+    circle: Object.freeze({ width: 52, height: 52 } as const),
 });
 
 /** A box from the set. */
@@ -188,6 +206,16 @@ ${it} svg { display: block !important; filter: saturate(0) !important; opacity: 
 ${it}:is(:hover, :focus-visible, [data-picked]):not([aria-disabled="true"]) svg { filter: saturate(1) !important; opacity: 1 !important; }`;
 }
 
+// 「[Opus 5.6] The circle button's own (teranos/circle-button), as deep as it is once a person has come far: its mark is read on a picture too.」
+function circleRule(): string {
+    const it = '[data-press][data-press-circle]';
+    return `${it} { ${boxed('circle')} padding: 0 !important; border: 1px solid #666666 !important; border-radius: 50% !important; cursor: pointer !important; color: #dfdfdf !important; background: rgba(6, 6, 6, 0.58) !important; -webkit-backdrop-filter: blur(7px) !important; backdrop-filter: blur(7px) !important; transition: border-color 200ms ease !important; }
+${it}:hover { border-color: #fff !important; }
+${it}:focus-visible { outline: 2px solid #fff !important; outline-offset: 2px !important; }
+${it}[aria-disabled="true"] { color: ${HELD} !important; }
+${it} svg { display: block !important; }`;
+}
+
 // Layered and important, as text sizes are: no host stylesheet or style attribute sizes a press.
 // The bare page first, then the wide forms, then the narrow: a press in a window on a workspace is
 // the window's, the later rule of two that both match.
@@ -198,6 +226,7 @@ ${(['md', 'sm'] as const).map((size) => {
     return `${forms.map((form) => `[data-form="${form}"] [data-press]`).join(', ')} { ${boxed(size)} }`;
 }).join('\n')}
 ${squareRule()}
+${circleRule()}
 }`;
 
 /** The boxes, in the page once. */
@@ -211,7 +240,7 @@ function holdPressSizes(): void {
 
 type Stage = 'rest' | 'armed' | 'doing';
 
-const KEYS = new Set(['id', 'title', 'mark', 'does', 'again', 'irrevocable', 'creates', 'armedForMs', 'square']);
+const KEYS = new Set(['id', 'title', 'mark', 'does', 'again', 'irrevocable', 'creates', 'armedForMs', 'square', 'circle']);
 
 /** 「[Opus 5.6] Armed to create: what its host fills it with, and the words on it. It shimmers lighter, whatever that is.」 */
 export const CREATES: Readonly<{ fill: string; ink: string }> =
@@ -249,11 +278,13 @@ function refuse(press: Press): void {
     if (said.creates !== undefined && !('again' in said)) {
         throw new TypeError(`press ${said.id}: a single press cannot create; that is a second stage's to say`);
     }
-    if ('square' in said) {
-        if (said.square !== true) throw new TypeError(`press ${said.id}: square is true, or not said`);
-        if (!said.mark) throw new TypeError(`press ${said.id}: a square wears a mark`);
-        if ('again' in said) throw new TypeError(`press ${said.id}: a square has one stage`);
+    for (const shape of ['square', 'circle']) {
+        if (!(shape in said)) continue;
+        if (said[shape] !== true) throw new TypeError(`press ${said.id}: ${shape} is true, or not said`);
+        if (!said.mark) throw new TypeError(`press ${said.id}: a ${shape} wears a mark`);
+        if ('again' in said) throw new TypeError(`press ${said.id}: a ${shape} has one stage`);
     }
+    if ('square' in said && 'circle' in said) throw new TypeError(`press ${said.id} is a square or a circle, not both`);
     if (said.creates !== undefined && said.irrevocable !== undefined) {
         throw new TypeError(`press ${said.id}: a second press creates, or cannot be undone, not both`);
     }
@@ -287,6 +318,8 @@ export function pressFrom(press: Press): SquareHandle {
     holdPressSizes();
     const two = press.again !== undefined;
     const square = press.square === true;
+    /** 「[Opus 5.6] Its look is a rule's and not pinned on the node.」 */
+    const shaped = square || press.circle === true;
 
     const element = document.createElement('button');
     element.type = 'button';
@@ -301,13 +334,13 @@ export function pressFrom(press: Press): SquareHandle {
         'text-align': 'center',
         'vertical-align': 'top',
         position: 'relative',
-        ...(square ? {} : { 'border-width': '0', 'border-style': 'none', 'border-radius': getWindowBorderRadius() }),
+        ...(shaped ? {} : { 'border-width': '0', 'border-style': 'none', 'border-radius': getWindowBorderRadius() }),
         'font-family': 'var(--font-mono, monospace)',
         'font-weight': 'normal',
         'touch-action': 'manipulation',
     });
-    if (square) {
-        element.dataset.pressSquare = '';
+    if (shaped) {
+        element.dataset[square ? 'pressSquare' : 'pressCircle'] = '';
         element.title = press.title;
     }
     preventDrag(element);
@@ -393,7 +426,7 @@ export function pressFrom(press: Press): SquareHandle {
             seen(runsOut, lit);
             pin(runsOut, { 'animation-name': lit && !stillness() ? RUNS_OUT : 'none' });
         }
-        if (!square) pin(element, {
+        if (!shaped) pin(element, {
             'border-color': no ? MEANS.no : creates ? CREATES.fill : lit ? AX.ink : AX.frame,
             color: no ? ON_MEANS.no : creates ? CREATES.ink : lit ? '#000' : held !== null ? HELD : AX.ink,
             'background-color': no ? MEANS.no : creates ? CREATES.fill : lit ? AX.ink : AX.ground,
