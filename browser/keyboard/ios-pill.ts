@@ -1,6 +1,8 @@
 /**
  * 「[Fable 5.2] Mobile Safari in the iOS Simulator, a finger on the pill of what one agent said in xenon.」
  *
+ * 「[Opus 5.6] First the finger is drawn sideways across the pills: an emulated phone scrolls a strip that an iPhone does not.」
+ *
  * 「[Fable 5.2] The finger is idb's, as in ios.ts: it opens the pill, presses delay, and presses edit. The page is the harness's」
  * 「[Fable 5.2] at /pill (pill-page.ts), which reports what it sees. The screen — setter, keyboard and all — is taken by simctl.」
  *
@@ -8,7 +10,7 @@
  */
 
 import { mkdirSync, writeFileSync } from 'fs';
-import { judgePill, type PillState } from './scene';
+import { judgePill, judgeStrip, type PillState } from './scene';
 
 const UDID = process.env.UDID!;
 const OUT = process.env.OUT ?? 'keyboard-shots';
@@ -91,6 +93,24 @@ try {
     report.pageOffset = offset;
     const on = (at: { x: number; y: number }) => tap(offset!.x + at.x, offset!.y + at.y);
 
+    // 「[Opus 5.6] The finger drawn across the pills, and back: off the screen's edges, where Safari takes it for its own.」
+    const drawn = (strip: NonNullable<PillState['strip']>, way: 'on' | 'back') => {
+        const [from, to] = way === 'on' ? [strip.right - 60, strip.left + 60] : [strip.left + 60, strip.right - 60];
+        const y = String(Math.round(offset!.y + strip.y));
+        idb('ui', 'swipe', String(Math.round(offset!.x + from)), y, String(Math.round(offset!.x + to)), y, '--duration', '0.4');
+    };
+    const before = (await latest()).state;
+    if (!before.strip) throw new Error('the page has no strip of pills');
+    drawn(before.strip, 'on');
+    const dragged = await until((s) => (s.strip?.scrolled ?? 0) > 20, 5000);
+    report.dragged = { before: before.strip, after: dragged.strip };
+    shot('0-dragged');
+    const across = judgeStrip(before, dragged);
+    for (let i = 0; i < 5 && ((await latest()).state.strip?.scrolled ?? 0) > 1; i++) {
+        drawn(before.strip, 'back');
+        await sleep(1500);
+    }
+
     /** The pill pressed open, by a finger on it where it rests. */
     const opened = async (): Promise<PillState> => {
         const resting = (await latest()).state;
@@ -125,7 +145,7 @@ try {
     report.up = up;
     shot('3-keyboard-up');
 
-    failed = judgePill(open, setter, up);
+    failed = [...across, ...judgePill(open, setter, up)];
     report.failed = failed;
 } finally {
     report.events = (await reports().catch(() => [])).filter((r) => r.event !== 'tick')
@@ -138,4 +158,4 @@ if (failed.length) {
     console.log(`\nFAILED on iOS, the pill:\n- ${failed.join('\n- ')}`);
     process.exit(1);
 }
-console.log('\niOS, the pill: a finger opened it, delay reached the setter, and edit brought the keyboard with the field seen.');
+console.log('\niOS, the pill: a finger scrolled its strip and opened it, delay reached the setter, and edit brought the keyboard with the field seen.');

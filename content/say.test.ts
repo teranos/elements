@@ -189,6 +189,14 @@ describe('Tim: an input field', () => {
         expect(rule).toContain('[data-element-id] [data-say-pills]:not(:has(> :not([hidden]))) { display: none !important; }');
     });
 
+    // 「[Opus 5.6] iOS scrolls no scroller that has pointer-events: none, whatever its children say.」
+    test('its pills\' strip takes the finger that drags it; the row around it lets one through', () => {
+        const rule = fitRule('[data-element-id]').split('\n');
+        const says = (value: string) => rule.find((line) => line.endsWith(`{ pointer-events: ${value} !important; }`))!;
+        expect(says('none')).not.toContain('[data-say-pills]');
+        expect(says('auto')).toContain('[data-say-pills][data-scroller="sideways"]');
+    });
+
     // "IF THERE ARE MESSAGES PENDING TO BE SENT, AS A COLLECTED BATCH, I SEE IT": what waits is a pill, not an overlay
     // "taking over everything for no good reason". It is first, and seen whether or not anything is being said.
     test('what waits is first among its pills, seen though nothing is being said', () => {
