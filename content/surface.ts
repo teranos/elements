@@ -1017,9 +1017,13 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         drawing = true;
         element.replaceChildren();
         drawing = false;
-        if (components.has('root')) element.appendChild(drawn('root', '', new Set(), ''));
-        for (const image of hadPictures.values()) image.dispose();
-        hadPictures.clear();
+        try {
+            if (components.has('root')) element.appendChild(drawn('root', '', new Set(), ''));
+        } finally {
+            // 「[Opus 5.6] Drawn no longer, whether or not all of it could be drawn.」
+            for (const image of hadPictures.values()) image.dispose();
+            hadPictures.clear();
+        }
         // 「[Opus 5.6] A list drawn no longer is not followed: what was so of its items is not kept.」
         for (const list of were) if (!lists.has(list)) forget(list);
         // 「[Opus 5.6] A press that is gone, or no longer checks that, waits for nothing there.」
@@ -1076,7 +1080,13 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
         pictures.clear();
     };
 
-    say(surface.messages);
+    try {
+        say(surface.messages);
+    } catch (err) {
+        // 「[Opus 5.6] Nobody is handed this one, to let go of it.」
+        dispose();
+        throw err;
+    }
     return { element, say, title, deleted: () => deleted, dispose };
 }
 

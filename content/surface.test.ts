@@ -1654,6 +1654,24 @@ describe('Jenny: an Image while its agent says more', () => {
         expect(handed).toHaveLength(1);
     });
 
+    test('whoever draws them throws at one, and the others are let go of all the same', () => {
+        const left: string[] = [];
+        const image = ({ url }: SurfaceImage) => {
+            if (url === 'sha256:03') throw new Error('no such picture');
+            return { element: document.createElement('figure'), say() {}, dispose: () => { left.push(url); } };
+        };
+        const of = (...urls: string[]) => [{ id: 'root', component: 'Column', children: urls.map((_, i) => `p${urls.length}${i}`) }, ...urls.map((url, i) => ({ id: `p${urls.length}${i}`, component: 'Image', url }))];
+        const opened = (...urls: string[]) => [{ version: '1.0', createSurface: { surfaceId: 'pictured', catalogId: CATALOG, components: of(...urls) } }];
+        const { say, dispose } = surfaceFrom({ image, messages: opened('sha256:01', 'sha256:02') });
+        expect(() => say(tellPictured('updateComponents', { components: of('sha256:04', 'sha256:05', 'sha256:03') }))).toThrow('no such picture');
+        expect(left).toEqual(['sha256:01', 'sha256:02']);
+        dispose();
+        expect(left).toEqual(['sha256:01', 'sha256:02', 'sha256:04', 'sha256:05']);
+        left.length = 0;
+        expect(() => surfaceFrom({ image, messages: opened('sha256:01', 'sha256:03') })).toThrow('no such picture');
+        expect(left).toEqual(['sha256:01']);
+    });
+
     test('so are a pill\'s, and those of a surface that turned out to be no pill', () => {
         const left: string[] = [];
         const image = ({ url }: SurfaceImage) => ({ element: document.createElement('figure'), say() {}, dispose: () => { left.push(url); } });

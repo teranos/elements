@@ -220,6 +220,15 @@ describe('Jenny: a card its host is done with', () => {
             expect(document.querySelector('[data-card-place]')).toBeNull();
         }
     });
+    test('pressed or opened after, it does not come back', () => {
+        const left = resting();
+        page.append(left.element);
+        left.dispose();
+        left.open();
+        left.element.click();
+        expect(left.element.isConnected).toBe(false);
+        expect(getForm(left.element)).toBe('card');
+    });
     test('the page and the window are not listened to for it any more', () => {
         const heard: string[] = [];
         const were = [document, window].map((on) => {

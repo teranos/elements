@@ -69,6 +69,8 @@ export function cardFrom(card: Card): CardHandle {
     const carry = carryFrom(element, face);
 
     const told: ((part: number) => void)[] = [];
+    /** 「[Opus 5.6] The page and the window, listened to until it is shown no more.」 */
+    const page = new AbortController();
     let place: HTMLElement | null = null;
     let from = { left: 0, top: 0, width: 0, height: 0, round: 0 };
     let off: (() => void) | null = null;
@@ -105,7 +107,7 @@ export function cardFrom(card: Card): CardHandle {
     };
 
     const open = () => {
-        if (getForm(element) !== 'card') return;
+        if (page.signal.aborted || getForm(element) !== 'card') return;
         if (!held) { held = true; more.append(card.renderContent()); }
         const style = window.getComputedStyle(element);
         from.round = parseFloat(style.borderTopLeftRadius) || 0;
@@ -162,7 +164,6 @@ export function cardFrom(card: Card): CardHandle {
         e.preventDefault();
         open();
     });
-    const page = new AbortController();
     document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !off) return; const level = deepest(body); if (level) void level.out(); else shut(); }, { signal: page.signal });
     // 「[Opus 5.6] The screen turned, or grew: it is the screen still.」
     window.addEventListener('resize', () => {
