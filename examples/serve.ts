@@ -10,13 +10,6 @@ import { join } from 'path';
 const dir = import.meta.dir;
 const PORT = 5180;
 
-// 「[Opus 5.6] The pictures, each by the name its bytes have, as a node serves one (QNTX ADR-058).」
-const PICTURES = join(dir, 'pictures');
-const pictures = new Map<string, string>();
-for (const file of new Bun.Glob('*.svg').scanSync(PICTURES)) {
-    pictures.set(`sha256:${new Bun.CryptoHasher('sha256').update(await Bun.file(join(PICTURES, file)).bytes()).digest('hex')}`, join(PICTURES, file));
-}
-
 Bun.serve({
     port: PORT,
     async fetch(req) {
@@ -46,11 +39,6 @@ Bun.serve({
 
         // 「[Opus 5.6] The colours, which the page gives as any host does.」
         if (path === '/colours.css') return new Response(Bun.file(join(dir, 'colours.css')), { headers: { 'Content-Type': 'text/css' } });
-
-        if (path.startsWith('/files/')) {
-            const file = pictures.get(decodeURIComponent(path.slice('/files/'.length)));
-            return file ? new Response(Bun.file(file), { headers: { 'Content-Type': 'image/svg+xml' } }) : new Response('nobody here holds it', { status: 404 });
-        }
 
         if (path === '/card') return new Response(Bun.file(join(dir, 'card.html')), { headers: { 'Content-Type': 'text/html' } });
 

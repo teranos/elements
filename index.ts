@@ -14,7 +14,7 @@
  */
 
 // Configuration / dependency injection
-export { configureElements, getLogger, getLogSegment, getPersistence, getCanvasHost, getCanvasBridge, getDotGeometry, removeCanvasElement } from './config';
+export { configureElements, getLogger, getLogSegment, getPersistence, getCanvasHost, getCanvasBridge, getDotGeometry, getTrayZIndex, removeCanvasElement } from './config';
 export type { ElementConfig, Logger, Persistence, DotGeometry, CanvasElementData, CanvasHost, CanvasCoordinateBridge } from './config';
 
 // Element primitive — interface + constants
@@ -123,7 +123,7 @@ export { holdBottomWith, type HoldBottom } from './content/bottom';
 export { choicesFrom, type Choice, type ChoiceOfOne, type ChoiceOfMany, type Choices } from './content/choices';
 export { pillFrom, pillIn, PILL_RESTED, type PillHandle } from './forms/pill';
 // 「[Fable 5.2] A surface an agent says, drawn: A2UI v1.0 (content/surface.ts)」
-export { surfaceFrom, surfacePillFrom, SURFACE_CATALOG, ELEMENTS_CATALOG, type Surface, type SurfaceAction, type SurfaceHandle, type SurfacePill } from './content/surface';
+export { surfaceFrom, surfacePillFrom, SURFACE_CATALOG, ELEMENTS_CATALOG, type Surface, type SurfaceAction, type SurfaceHandle, type SurfaceImage, type SurfaceImageHandle, type SurfacePill } from './content/surface';
 
 export { renderContent } from './content/render';
 export type { RenderContentResult } from './content/render';
@@ -172,11 +172,6 @@ export { pressFrom, pressSizeFor, AtField, MEANS, ON_MEANS, HELD, CREATES, SQUAR
 export { fieldFrom, KEYBOARDS } from './forms/field';
 export { checkboxFrom } from './forms/checkbox';
 export { sliderFrom } from './forms/slider';
-export { imageFrom } from './image';
-export { imagePlaced } from './canvas/image';
-export { picturesFrom } from './pictures';
-export type { Picture, Pictures, PicturesHandle } from './pictures';
-export type { ImagePlacedConfig, ImagePlacedResult } from './canvas/image';
 export { dateTimeFrom } from './forms/date-time';
 export { dividerFrom } from './divider';
 export { cardFrom } from './forms/card';
@@ -187,13 +182,15 @@ export { deeper } from './levels';
 export type { Level } from './levels';
 export { wayOut } from './way-out';
 export type { Step } from './way-out';
+// 「[Opus 5.6] A way a finger can hold anywhere along it, for a package that draws on this one: teranos/media-assets (glide.ts)」
+export { glideFrom } from './glide';
+export type { Glide } from './glide';
 export { flowFrom } from './forms/flow';
 export { AX } from './forms/ax';
 export type { Flow, FlowStep, FlowHandle } from './forms/flow';
 export type { Field, FieldHandle, Keyboard } from './forms/field';
 export type { Checkbox, CheckboxHandle } from './forms/checkbox';
 export type { Slider, SliderHandle } from './forms/slider';
-export type { Image, ImageHandle, ImageHost, ImageSize, ImageFit } from './image';
 export type { DateTime, DateTimeHandle } from './forms/date-time';
 export type { Divider } from './divider';
 export type { Press, OnePress, SquarePress, SquareHandle, CirclePress, TwoPress, UndoablePress, IrrevocablePress, CreatingPress, PressHandle, PressSize } from './forms/press';
@@ -296,7 +293,7 @@ export { createInput, createButton, createStatusLine } from './canvas/ui-primiti
 export { renderSparkline, wireLineTooltips, stepAt } from './sparkline';
 
 // Text size — the package's, entirely: a size from the set, or it does not compile
-export { TEXT_SIZES, FIELD_TEXT_SIZE, sizeText } from './text';
+export { TEXT_SIZES, FIELD_TEXT_SIZE, sizeText, holdTextSize } from './text';
 export type { TextSize } from './text';
 // "elements should own gaps right? So no consumers can disagree"
 export { GAPS, gapAt } from './gap';

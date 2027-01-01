@@ -14,7 +14,6 @@
 
 import { checkboxFrom } from '../forms/checkbox';
 import { dividerFrom } from '../divider';
-import { hosted, imageFrom, isImageFit, isImageSize, type ImageHandle, type ImageHost } from '../image';
 import { pressFrom } from '../forms/press';
 import { failure, sayOver } from '../forms/said';
 import { pillFrom } from '../forms/pill';
@@ -52,13 +51,39 @@ export interface SurfaceAction {
     userMessage?: string;
 }
 
+const IMAGE_SIZES = ['icon', 'avatar', 'smallFeature', 'mediumFeature', 'largeFeature', 'header'] as const;
+const IMAGE_FITS = ['contain', 'cover', 'fill', 'none', 'scaleDown'] as const;
+
+/** An Image as the agent said it, in A2UI's names, each one that A2UI has. */
+export interface SurfaceImage {
+    id: string;
+    /** Which picture: whatever the agent named it by. */
+    url: string;
+    /** What is on it, in words; empty where the agent said nothing of it. */
+    description: string;
+    size?: typeof IMAGE_SIZES[number];
+    fit?: typeof IMAGE_FITS[number];
+}
+
+/** A picture, drawn. */
+export interface SurfaceImageHandle {
+    /** One node for its whole life. */
+    element: HTMLElement;
+    /** Another picture, or other words for this one. */
+    say(url: string, description: string): void;
+    /** It is shown no longer. */
+    dispose(): void;
+}
+
+const among = <T extends string>(all: readonly T[], said: unknown): said is T => (all as readonly unknown[]).includes(said);
+
 export interface Surface {
     /** A2UI messages, in order; one of them creates the surface. */
     messages: readonly unknown[];
     /** Handed each action. A throw is said beside the press that was pressed. */
     onAction?: (action: SurfaceAction) => void | Promise<void>;
-    /** The host's side of a picture (image.ts): what the agent named is asked of it, and of nobody else. Without it no Image is drawn. */
-    images?: ImageHost;
+    /** Who draws an Image: a package outside this one, teranos/media-assets. Without it none is drawn, and nobody is asked for it. */
+    image?: (said: SurfaceImage) => SurfaceImageHandle;
     /** Told whenever what the surface says of itself may have changed: its title, or that it is deleted. */
     onChange?: () => void;
 }
@@ -191,9 +216,9 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
     let shows: (() => void)[] = [];
     /** 「[Opus 5.6] Where in the data each list is that was drawn.」 */
     const lists = new Set<string>();
-    /** 「[Opus 5.6] The pictures that are drawn, each by its name and how it is drawn: drawn anew it is the same one, and is not fetched again.」 */
-    let pictures = new Map<string, ImageHandle>();
-    let hadPictures = new Map<string, ImageHandle>();
+    /** 「[Opus 5.6] The pictures that are drawn, each by its name and how it is drawn: drawn anew it is the same one.」 */
+    let pictures = new Map<string, SurfaceImageHandle>();
+    let hadPictures = new Map<string, SurfaceImageHandle>();
     /** 「[Opus 5.6] All is being drawn anew: an input that loses the focus by being taken out was not left by anybody.」 */
     let drawing = false;
 
@@ -414,10 +439,9 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             return line;
         }
 
-        // 「[Opus 5.6] The package's image (image.ts). Which picture is the agent's to name, and the host's to fetch.」
+        // 「[Opus 5.6] Which picture is the agent's to name; a package outside this one draws it (teranos/media-assets).」
         if (kind === 'Image') {
-            const images = surface.images;
-            if (!images) return undrawn(kind, 'Image is not drawn: nobody here fetches a picture');
+            if (!surface.image) return undrawn(kind, 'Image is not drawn: nobody here draws a picture');
             const said = () => value(c.url, scope);
             const cannot = (): string | null => {
                 const url = said();
@@ -426,8 +450,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
                 return typeof url === 'string' ? null : 'Image whose url is no text is not drawn';
             };
             const { variant, fit } = c;
-            if (variant !== undefined && !isImageSize(variant)) return undrawn(kind, `Image ${String(variant)} is not drawn`);
-            if (fit !== undefined && !isImageFit(fit)) return undrawn(kind, `Image that is to ${String(fit)} is not drawn`);
+            if (variant !== undefined && !among(IMAGE_SIZES, variant)) return undrawn(kind, `Image ${String(variant)} is not drawn`);
+            if (fit !== undefined && !among(IMAGE_FITS, fit)) return undrawn(kind, `Image that is to ${String(fit)} is not drawn`);
             const why = cannot();
             if (why !== null) {
                 readers.push(() => cannot() !== why);
@@ -441,8 +465,8 @@ export function surfaceFrom(surface: Surface): SurfaceHandle {
             hadPictures.delete(as);
             if (image) image.say(url, about);
             else {
-                image = imageFrom({
-                    id: name, url, description: about, ...hosted(images),
+                image = surface.image({
+                    id: name, url, description: about,
                     ...(variant === undefined ? {} : { size: variant }), ...(fit === undefined ? {} : { fit }),
                 });
                 image.element.dataset.surfaceComponent = componentId;

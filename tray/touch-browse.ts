@@ -87,7 +87,7 @@ export function setupTouchBrowse(host: TouchBrowseHost): void {
         const target = e.target as HTMLElement | null;
         if (target && typeof target.closest === 'function') {
             if (target.closest('button, input, textarea, select, [contenteditable]')) return;
-            // 「[Opus 5.6] What is the whole screen has all of it: the tray lies behind it (pictures.ts, lightbox.ts).」
+            // 「[Opus 5.6] What is the whole screen has all of it: the tray lies behind it (a picture, teranos/media-assets).」
             if (target.closest('[aria-modal="true"]')) return;
             const owner = target.closest('[data-element-id]') as HTMLElement | null;
             if (owner && !owner.classList.contains('dot')) return;

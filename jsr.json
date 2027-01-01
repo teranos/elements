@@ -9,7 +9,6 @@
   "publish": {
     "exclude": [
       "browser",
-      "examples/pictures",
       "**/*.misuse.ts"
     ]
   }

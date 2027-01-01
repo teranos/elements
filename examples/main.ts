@@ -18,7 +18,6 @@ import { renderUsageSpecimen } from './usage';
 import { renderChronographSpecimen } from './chronograph';
 import { renderRequiredSpecimen } from './required';
 import { renderAskedSpecimen } from './asked';
-import { renderImageSpecimen, renderPicturesOnCanvas, renderPicturesSpecimen } from './image';
 
 // 「[Opus 5.5] What is open is kept in this browser, so a reload comes back where it was left.」
 // "What I think is a fair expectation is to come back where you left off"
@@ -66,6 +65,3 @@ renderUsageSpecimen();
 renderChronographSpecimen();
 renderRequiredSpecimen();
 renderAskedSpecimen();
-renderImageSpecimen();
-renderPicturesOnCanvas();
-renderPicturesSpecimen();

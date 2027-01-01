@@ -8,7 +8,7 @@
  */
 
 import { describe, test, expect, afterEach } from 'bun:test';
-import { surfaceFrom, surfacePillFrom, ELEMENTS_CATALOG, type SurfaceAction } from './surface';
+import { surfaceFrom, surfacePillFrom, ELEMENTS_CATALOG, type SurfaceAction, type SurfaceImage } from './surface';
 import { MEANS, CREATES } from '../forms/press';
 
 afterEach(() => { document.body.innerHTML = ''; });
@@ -1556,29 +1556,41 @@ const PICTURED = (says: Record<string, unknown>, dataModel: Record<string, unkno
     createSurface: { surfaceId: 'pictured', catalogId: CATALOG, components: [{ id: 'root', component: 'Column', children: ['it', 'about'] }, { id: 'it', component: 'Image', ...says }, { id: 'about', component: 'Text', text: 'the quay' }, ...more], dataModel },
 });
 const tellPictured = (kind: string, says: Record<string, unknown>) => [{ version: '1.0', [kind]: { surfaceId: 'pictured', ...says } }];
+/** 「[Opus 5.6] Somebody outside the package who draws pictures: what it is handed is kept, and what it is of is drawn in words.」 */
 function pictured(says: Record<string, unknown>, dataModel: Record<string, unknown> = {}) {
-    const asked: string[] = [], left: string[] = [];
+    const handed: SurfaceImage[] = [], asked: string[] = [], left: string[] = [];
     const surface = surfaceFrom({
         messages: [PICTURED(says, dataModel)],
-        images: { get: (url, signal) => { asked.push(url); signal.addEventListener('abort', () => left.push(url)); return new Promise(() => {}); } },
+        image(said) {
+            handed.push(said);
+            const element = document.createElement('figure');
+            let now = said.url;
+            const say = (url: string, description: string) => { asked.push(url); now = url; element.textContent = description; };
+            say(said.url, said.description);
+            return { element, say, dispose: () => { left.push(now); } };
+        },
     });
     document.body.appendChild(surface.element);
-    return { ...surface, asked, left, image: () => surface.element.querySelector<HTMLElement>('[data-image]') };
+    return { ...surface, handed, asked, left, image: () => surface.element.querySelector<HTMLElement>('figure') };
 }
 
-describe('Tim: an Image is a picture its host fetches', () => {
-    test('the host is asked for what the agent named, once, and what it is of is on screen', () => {
-        const { asked, image } = pictured({ url: BY_BYTES, description: 'A quay' });
-        expect(asked).toEqual([BY_BYTES]);
-        expect(image()!.dataset.image).toBe('pictured-it');
+// 「[Opus 5.6] An Image is drawn by a package outside this one: teranos/media-assets.」
+describe('Tim: an Image is drawn by whoever its host says draws one', () => {
+    test('it is handed what the agent named, once, and what it draws is on screen', () => {
+        const { handed, image } = pictured({ url: BY_BYTES, description: 'A quay', variant: 'header', fit: 'scaleDown' });
+        expect(handed).toEqual([{ id: 'pictured-it', url: BY_BYTES, description: 'A quay', size: 'header', fit: 'scaleDown' }]);
         expect(image()!.dataset.surfaceComponent).toBe('it');
         expect(image()!.textContent).toBe('A quay');
+    });
+
+    test('what the agent said nothing of is left out', () => {
+        expect(pictured({ url: BY_BYTES }).handed).toEqual([{ id: 'pictured-it', url: BY_BYTES, description: '' }]);
     });
 
     test('it follows the data it is bound to', () => {
         const { asked, left, say } = pictured({ url: AT_IT }, { it: 'one' });
         say(tellPictured('updateDataModel', { path: '/it', value: 'two' }));
-        expect([asked, left]).toEqual([['one', 'two'], ['one']]);
+        expect([asked, left]).toEqual([['one', 'two'], []]);
     });
 });
 
@@ -1597,9 +1609,9 @@ describe('Spike: an Image with less than it needs', () => {
         });
     }
 
-    test('where the host fetches none, it is said, and the browser is asked for nothing', () => {
+    test('where nobody draws one, it is said, and the browser is asked for nothing', () => {
         const { element } = drawn([PICTURED({ url: 'https://pictures.example/a.png?said=the+door+code' })]);
-        expect(undrawnIn(element, 'Image')).toBe('Image is not drawn: nobody here fetches a picture');
+        expect(undrawnIn(element, 'Image')).toBe('Image is not drawn: nobody here draws a picture');
         expect(element.querySelector('img')).toBeNull();
     });
 
@@ -1612,15 +1624,15 @@ describe('Spike: an Image with less than it needs', () => {
 });
 
 describe('Jenny: an Image while its agent says more', () => {
-    test('told more around it, it is the same node, and is fetched no second time', () => {
-        const { asked, left, image, say } = pictured({ url: BY_BYTES, description: 'A quay' });
+    test('told more around it, it is the same node, and is drawn no second time', () => {
+        const { handed, left, image, say } = pictured({ url: BY_BYTES, description: 'A quay' });
         const was = image();
         say(tellPictured('updateComponents', { components: [{ id: 'about', component: 'Text', text: 'the quay at noon' }] }));
         expect(image()).toBe(was);
-        expect([asked, left]).toEqual([[BY_BYTES], []]);
+        expect([handed.length, left]).toEqual([1, []]);
     });
 
-    test('taken out, or its surface deleted, it is waited for no longer', () => {
+    test('taken out, or its surface deleted, it is let go of', () => {
         const taken = pictured({ url: BY_BYTES });
         taken.say(tellPictured('updateComponents', { components: [{ id: 'root', component: 'Column', children: ['about'] }] }));
         expect(taken.left).toEqual([BY_BYTES]);
