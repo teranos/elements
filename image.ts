@@ -24,8 +24,8 @@ export const isImageSize = (said: unknown): said is ImageSize => (SIZES as reado
 /** The host's side of a picture. */
 export interface ImageHost {
     /**
-     * Brings it: its bytes, or an address the browser is to load it from. After a throw it is asked again, by itself, until it
-     * comes. The signal says it is waited for no longer.
+     * 「[Opus 5.6] Brings it: its bytes, or an address the browser is to load it from. After a throw it is asked again, by itself, until it」
+     * 「[Opus 5.6] comes. The signal says it is waited for no longer.」
      */
     get(url: string, signal: AbortSignal): Promise<Blob | string>;
     /** How wide and how high it is, where the host knows before it is there: its place is then its own from the start. */
