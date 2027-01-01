@@ -40,6 +40,9 @@ export function takeOffFit(node: Element): void {
 
 // "ban unstyled inputfield"
 // A field a host made by hand wears the field look all the same (forms/field.ts); the chat's field is its own (content/say.ts).
+// 「[Opus 5.6] The row a chat's field is pinned in lets a finger through to what was said; what is in it takes it, the strip of pills too:」
+// 「[Opus 5.6] iOS scrolls nothing that has pointer-events: none. The strip is named closely enough to win over a copy of this rule that」
+// 「[Opus 5.6] still says none of it, whichever is later in the page.」
 /** The package's fit for the elements `element` selects, laid into its layer by text.ts. */
 export function fitRule(element: string): string {
     return `${element} * { text-wrap-mode: wrap !important; max-width: 100% !important; min-width: 0 !important; }
@@ -50,8 +53,8 @@ ${element} .title-bar button { box-sizing: border-box !important; width: ${TITLE
 ${element} .title-bar .title-bar-presses, ${element} .title-bar .window-controls { display: inline-flex !important; align-items: center !important; gap: ${TITLE_INSET}px !important; flex: none !important; margin-left: auto !important; }
 ${element} .title-bar .title-bar-presses + .window-controls { margin-left: ${TITLE_INSET}px !important; }
 ${element} :is([data-scroller="body"], [data-scroller="declared"]) button:not([data-element-id]):not([data-press]):not([data-say-press]):not([data-own-box]) { box-sizing: border-box !important; padding: 0.5em 1em !important; }
-${element} [data-say-pinned], ${element} [data-say-pinned] [data-say-pills] { pointer-events: none !important; }
-${element} [data-say-pinned] > :not([data-say-pills]), ${element} [data-say-pinned] [data-say-pills] > *, ${element} [data-say-pinned][data-say-box], ${element} [data-say-pinned][data-say] { pointer-events: auto !important; }
+${element} [data-say-pinned] { pointer-events: none !important; }
+${element} [data-say-pinned] > *, ${element} [data-say-pinned] [data-say-pills][data-scroller="sideways"], ${element} [data-say-pinned] [data-say-pills] > *, ${element} [data-say-pinned][data-say-box], ${element} [data-say-pinned][data-say] { pointer-events: auto !important; }
 ${element} [data-say-box] [data-say] { color: inherit; }
 ${element} [data-say-box] [data-say] { outline: none; }
 ${element} [data-say-box]:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }

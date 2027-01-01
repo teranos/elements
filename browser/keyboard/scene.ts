@@ -135,9 +135,12 @@ export function pillState(): Record<string, unknown> {
     const field = pill?.querySelector('textarea') ?? null;
     const setter = pill?.querySelector('input[type="datetime-local"]') ?? null;
     const f = field?.getBoundingClientRect();
+    const strip = document.querySelector('[data-element-id="chat-specimen"] [data-say-pills]');
+    const s = strip?.getBoundingClientRect();
     return {
         innerHeight: window.innerHeight,
         visualViewport: { height: vv.height, offsetTop: vv.offsetTop, scale: vv.scale },
+        strip: strip && s ? { left: s.left, right: s.right, y: (s.top + s.bottom) / 2, scrolled: strip.scrollLeft, most: strip.scrollWidth - strip.clientWidth } : null,
         pill: { form: pill?.dataset.form ?? null, moving: pill?.dataset.pillMoving !== undefined, at: middle(pill) },
         edit: middle(pill?.querySelector('[data-act="edit"]')),
         delay: middle(pill?.querySelector('[data-act="delay"]')),
@@ -151,6 +154,8 @@ export function pillState(): Record<string, unknown> {
 export interface PillState {
     innerHeight: number;
     visualViewport: { height: number; offsetTop: number; scale: number };
+    /** 「[Opus 5.6] The strip its pills are in: where a finger finds it, how far it is scrolled and how far it can be.」 */
+    strip: { left: number; right: number; y: number; scrolled: number; most: number } | null;
     pill: { form: string | null; moving: boolean; at: { x: number; y: number } | null };
     edit: { x: number; y: number } | null;
     delay: { x: number; y: number } | null;
@@ -158,6 +163,16 @@ export interface PillState {
     fieldFocused: boolean;
     setterFocused: boolean;
     devicePixelRatio: number;
+}
+
+/** 「[Opus 5.6] What a real finger drawn sideways across the pills must leave true: they moved. Empty when they did.」 */
+export function judgeStrip(before: PillState, dragged: PillState): string[] {
+    if (!before.strip || !dragged.strip) return ['the page has no strip of pills'];
+    if (!(before.strip.most > 20)) return [`the pills all fit: the strip has ${before.strip.most} to scroll`];
+    if (!(dragged.strip.scrolled > before.strip.scrolled + 20)) {
+        return [`a finger drawn across the pills did not scroll them: ${before.strip.scrolled} before, ${dragged.strip.scrolled} after, of ${before.strip.most}`];
+    }
+    return [];
 }
 
 /**

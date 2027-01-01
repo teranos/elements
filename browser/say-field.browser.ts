@@ -132,15 +132,9 @@ test.describe('Tim: the pill', () => {
         // 「[Fable 5.2] Seven pills are wider than one drag across a strip this narrow reaches: a finger drags it again.」
         // 「[Opus 5.5] On a busy CI runner a drag can carry the strip less far than here: the finger drags it again until the last is seen.」
         for (let drag = 0; drag < 20 && !(await seen()); drag++) {
-            // 「[Opus 5.6] On a pill: between two pills of a pinned field a finger goes through to what is behind. A runner's first drag」
-            // 「[Opus 5.6] stopped with such a gap under where the finger came down, and every drag after it moved nothing.」
-            const from = await strip.evaluate((s) => {
-                const edge = s.getBoundingClientRect().right - 10;
-                return Math.max(...Array.from(s.children, (pill) => pill.getBoundingClientRect())
-                    .filter((pill) => pill.width > 0 && pill.left < edge).map((pill) => Math.min(edge, pill.right - 10)));
-            });
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(from), y }] });
-            for (let x = Math.round(from) - 10; x >= b.x - 200; x -= 10) {
+            const from = Math.round(b.x + b.width - 10);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y }] });
+            for (let x = from - 10; x >= b.x - 200; x -= 10) {
                 await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: Math.max(1, x), y }] });
             }
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -148,6 +142,20 @@ test.describe('Tim: the pill', () => {
         }
         await expect.poll(seen).toBe(true);
         expect(await page.evaluate(() => document.activeElement?.hasAttribute('data-say') ?? false)).toBe(true);
+    });
+
+    // "Make pill side scrolling work on mobile, it's not doing it for me"
+    // 「[Opus 5.6] iOS turns a scroller off for the finger when it has pointer-events: none, whatever its children say (WebKit,」
+    // 「[Opus 5.6] RenderLayerBacking::updateAfterDescendants). Emulated, it still scrolled from a pill, so what is asked is the strip itself.」
+    test('the strip takes the finger itself, on a pill and between two', async ({ page }) => {
+        await open(page);
+        const strip = page.locator(`${XENON} [data-say-pills]`);
+        await expect(strip).toHaveCSS('pointer-events', 'auto');
+        const between = await strip.evaluate((s) => {
+            const [first, second] = Array.from(s.children, (pill) => pill.getBoundingClientRect()).filter((pill) => pill.width > 0);
+            return document.elementFromPoint((first!.right + second!.left) / 2, (first!.top + first!.bottom) / 2) === s;
+        });
+        expect(between).toBe(true);
     });
 });
 
@@ -269,7 +277,8 @@ test.describe('Jenny: what was said moves behind the field', () => {
             for (let x = Math.ceil(r.left) + 1; x < r.right - 1; x += 7) {
                 // 「[Fable 5.2] A point on a pill's very edge is the pill's: WebKit gives it the pill, whose left is a fraction past it.」
                 if (covering.some(p => { const b = p.getBoundingClientRect(); return x >= b.left - 1 && x <= b.right + 1 && y >= b.top - 1 && y <= b.bottom + 1; })) continue;
-                const at = document.elementFromPoint(x, y);
+                // 「[Opus 5.6] The strip takes the finger that drags its pills, and paints nothing: what is seen there is what is under it.」
+                const at = document.elementsFromPoint(x, y).find((el) => !el.matches('[data-say-pills]'));
                 // 「[Opus 5.5] A line itself, one of the conversation's: not the scroller or the log that hold them all.」
                 const line = !!at && at.closest('[data-said]') !== null && at.closest('.content') !== null;
                 if (at) seen.push(line ? 'line' : (row.contains(at) || at === row ? 'row' : 'other'));
